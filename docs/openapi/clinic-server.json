@@ -689,6 +689,43 @@
         }
       }
     },
+    "/api/v1/inpatient/wards/{id}" : {
+      "put" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "updateWard",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WardRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WardResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/conclusions/{id}" : {
       "get" : {
         "tags" : [ "conclusion-controller" ],
@@ -1925,6 +1962,220 @@
         }
       }
     },
+    "/api/v1/inpatient/wards" : {
+      "get" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "wards",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WardResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "createWard",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WardRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WardResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inpatient/stays" : {
+      "get" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "byPatient_1",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StayResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "admit",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdmitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inpatient/stays/{id}/notes" : {
+      "post" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "note",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inpatient/stays/{id}/discharge" : {
+      "post" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "discharge",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionOnly"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inpatient/stays/{id}/days" : {
+      "post" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "addDays",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DaysRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/imports/{kind}/preview" : {
       "post" : {
         "tags" : [ "import-controller" ],
@@ -1998,7 +2249,7 @@
     "/api/v1/conclusions" : {
       "get" : {
         "tags" : [ "conclusion-controller" ],
-        "operationId" : "byPatient_1",
+        "operationId" : "byPatient_2",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -2867,7 +3118,7 @@
     "/api/v1/lab/results" : {
       "get" : {
         "tags" : [ "lab-result-controller" ],
-        "operationId" : "byPatient_2",
+        "operationId" : "byPatient_3",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -2915,6 +3166,54 @@
                 "schema" : {
                   "type" : "string",
                   "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inpatient/stays/{id}" : {
+      "get" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "get_7",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inpatient/board" : {
+      "get" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "board",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WardBoardResponse"
+                  }
                 }
               }
             }
@@ -3045,7 +3344,7 @@
     "/api/v1/cashier/shifts/{id}" : {
       "get" : {
         "tags" : [ "shift-controller" ],
-        "operationId" : "get_7",
+        "operationId" : "get_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3111,7 +3410,7 @@
     "/api/v1/cashier/payments/{id}" : {
       "get" : {
         "tags" : [ "cashier-controller" ],
-        "operationId" : "get_8",
+        "operationId" : "get_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4370,6 +4669,60 @@
         },
         "required" : [ "row" ]
       },
+      "WardRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "beds" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "serviceId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active" ]
+      },
+      "WardResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "beds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "serviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "beds", "id", "name", "serviceId", "version" ]
+      },
       "EditConclusionRequest" : {
         "type" : "object",
         "properties" : {
@@ -5089,6 +5442,177 @@
           }
         }
       },
+      "AdmitRequest" : {
+        "type" : "object",
+        "properties" : {
+          "patientId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "wardId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "bedNo" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "StayNoteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INSTRUCTION", "NURSE_NOTE" ]
+          },
+          "authorName" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "authorName", "createdAt", "id", "kind", "text" ]
+      },
+      "StayPatient" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cardNo" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "gender" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "cardNo", "fullName", "gender", "id" ]
+      },
+      "StayResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "patient" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/StayPatient"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "wardId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "wardName" : {
+            "type" : [ "string", "null" ]
+          },
+          "bedNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ADMITTED", "DISCHARGED" ]
+          },
+          "admittedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "dischargedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "usedDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "billedDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paidDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unpaidDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StayNoteResponse"
+            }
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "admittedAt", "bedNo", "billedDays", "id", "notes", "paidDays", "status", "unpaidDays", "usedDays", "version", "visitId", "wardId" ]
+      },
+      "NoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "INSTRUCTION", "NURSE_NOTE" ]
+          },
+          "text" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 4000,
+            "minLength" : 0
+          }
+        }
+      },
+      "VersionOnly" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "DaysRequest" : {
+        "type" : "object",
+        "properties" : {
+          "days" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
       "ImportPreviewResponse" : {
         "type" : "object",
         "properties" : {
@@ -5226,16 +5750,6 @@
           "body" : {
             "type" : [ "string", "null" ],
             "maxLength" : 20000,
-            "minLength" : 0
-          }
-        }
-      },
-      "NoteRequest" : {
-        "type" : "object",
-        "properties" : {
-          "text" : {
-            "type" : [ "string", "null" ],
-            "maxLength" : 5000,
             "minLength" : 0
           }
         }
@@ -6003,6 +6517,38 @@
           }
         },
         "required" : [ "createdAt", "id", "serviceName", "status", "version" ]
+      },
+      "BedResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bedNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stay" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/StayResponse"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "bedNo" ]
+      },
+      "WardBoardResponse" : {
+        "type" : "object",
+        "properties" : {
+          "ward" : {
+            "$ref" : "#/components/schemas/WardResponse"
+          },
+          "beds" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BedResponse"
+            }
+          }
+        },
+        "required" : [ "beds", "ward" ]
       },
       "DoctorResponse" : {
         "type" : "object",

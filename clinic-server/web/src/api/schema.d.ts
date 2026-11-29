@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient/wards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateWard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conclusions/{id}": {
         parameters: {
             query?: never;
@@ -596,6 +612,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient/wards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["wards"];
+        put?: never;
+        post: operations["createWard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient/stays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["byPatient_1"];
+        put?: never;
+        post: operations["admit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient/stays/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient/stays/{id}/discharge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["discharge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient/stays/{id}/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addDays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/{kind}/preview": {
         parameters: {
             query?: never;
@@ -635,7 +731,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["byPatient_1"];
+        get: operations["byPatient_2"];
         put?: never;
         post: operations["write"];
         delete?: never;
@@ -1051,7 +1147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["byPatient_2"];
+        get: operations["byPatient_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1068,6 +1164,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["signature_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient/stays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["board"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1147,7 +1275,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_7"];
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1195,7 +1323,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_8"];
+        get: operations["get_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1670,6 +1798,28 @@ export interface components {
             criticalLow?: number | null;
             criticalHigh?: number | null;
         };
+        WardRequest: {
+            name?: string | null;
+            /** Format: int32 */
+            beds?: number | null;
+            /** Format: uuid */
+            serviceId?: string | null;
+            active: boolean;
+            /** Format: int32 */
+            version?: number | null;
+        };
+        WardResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            beds: number;
+            /** Format: uuid */
+            serviceId: string;
+            active: boolean;
+            /** Format: int32 */
+            version: number;
+        };
         EditConclusionRequest: {
             title?: string | null;
             body?: string | null;
@@ -1932,6 +2082,78 @@ export interface components {
             /** Format: int32 */
             version?: number | null;
         };
+        AdmitRequest: {
+            /** Format: uuid */
+            patientId?: string | null;
+            /** Format: uuid */
+            wardId?: string | null;
+            /** Format: int32 */
+            bedNo?: number | null;
+            /** Format: int32 */
+            days?: number | null;
+        };
+        StayNoteResponse: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "INSTRUCTION" | "NURSE_NOTE";
+            authorName: string;
+            text: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StayPatient: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            cardNo: number;
+            fullName: string;
+            gender: string;
+        };
+        StayResponse: {
+            /** Format: uuid */
+            id: string;
+            patient?: components["schemas"]["StayPatient"] | null;
+            /** Format: uuid */
+            wardId: string;
+            wardName?: string | null;
+            /** Format: int32 */
+            bedNo: number;
+            /** Format: uuid */
+            visitId: string;
+            /** @enum {string} */
+            status: "ADMITTED" | "DISCHARGED";
+            /** Format: date-time */
+            admittedAt: string;
+            /** Format: date-time */
+            dischargedAt?: string | null;
+            /** Format: int32 */
+            usedDays: number;
+            /** Format: int32 */
+            billedDays: number;
+            /** Format: int32 */
+            paidDays: number;
+            /** Format: int32 */
+            unpaidDays: number;
+            notes: components["schemas"]["StayNoteResponse"][];
+            /** Format: int32 */
+            version: number;
+        };
+        NoteRequest: {
+            /** @enum {string|null} */
+            kind?: "INSTRUCTION" | "NURSE_NOTE" | null;
+            text?: string | null;
+        };
+        VersionOnly: {
+            /** Format: int32 */
+            version?: number | null;
+        };
+        DaysRequest: {
+            /** Format: int32 */
+            days?: number | null;
+            /** Format: int32 */
+            version?: number | null;
+        };
         ImportPreviewResponse: {
             /** Format: uuid */
             batchId: string;
@@ -1980,9 +2202,6 @@ export interface components {
             visitItemId?: string | null;
             title?: string | null;
             body?: string | null;
-        };
-        NoteRequest: {
-            text?: string | null;
         };
         OpenShiftRequest: {
             /** Format: int64 */
@@ -2273,6 +2492,15 @@ export interface components {
             readyAt?: string | null;
             /** Format: int32 */
             version: number;
+        };
+        BedResponse: {
+            /** Format: int32 */
+            bedNo: number;
+            stay?: components["schemas"]["StayResponse"] | null;
+        };
+        WardBoardResponse: {
+            ward: components["schemas"]["WardResponse"];
+            beds: components["schemas"]["BedResponse"][];
         };
         DoctorResponse: {
             /** Format: uuid */
@@ -2955,6 +3183,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LabResultResponse"];
+                };
+            };
+        };
+    };
+    updateWard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WardRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WardResponse"];
                 };
             };
         };
@@ -3901,6 +4155,174 @@ export interface operations {
             };
         };
     };
+    wards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WardResponse"][];
+                };
+            };
+        };
+    };
+    createWard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WardRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WardResponse"];
+                };
+            };
+        };
+    };
+    byPatient_1: {
+        parameters: {
+            query: {
+                patientId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StayResponse"][];
+                };
+            };
+        };
+    };
+    admit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StayResponse"];
+                };
+            };
+        };
+    };
+    note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StayResponse"];
+                };
+            };
+        };
+    };
+    discharge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionOnly"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StayResponse"];
+                };
+            };
+        };
+    };
+    addDays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DaysRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StayResponse"];
+                };
+            };
+        };
+    };
     preview: {
         parameters: {
             query?: never;
@@ -3952,7 +4374,7 @@ export interface operations {
             };
         };
     };
-    byPatient_1: {
+    byPatient_2: {
         parameters: {
             query: {
                 patientId: string;
@@ -4711,7 +5133,7 @@ export interface operations {
             };
         };
     };
-    byPatient_2: {
+    byPatient_3: {
         parameters: {
             query: {
                 patientId: string;
@@ -4751,6 +5173,48 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    get_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StayResponse"];
+                };
+            };
+        };
+    };
+    board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WardBoardResponse"][];
                 };
             };
         };
@@ -4844,7 +5308,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -4906,7 +5370,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;

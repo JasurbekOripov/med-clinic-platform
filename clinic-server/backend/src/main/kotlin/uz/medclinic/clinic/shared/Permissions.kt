@@ -102,5 +102,8 @@ object Permissions {
      * Reading the price list and discount types: who manages it, who orders or takes money for services, and the lab
      * linking its result forms to services.
      */
+    /** Ward board: Reception and cashiers (billing), doctors and nurses (care), the Admin (setup). */
+    const val HAS_INPATIENT_READ = "hasAnyAuthority('VISIT_CREATE', 'PAYMENT_ACCEPT', 'CONSULTATION_WRITE', 'INPATIENT_WORK', 'SETTINGS_MANAGE')"
+
     const val HAS_CATALOG_READ = "hasAnyAuthority('PRICE_LIST_MANAGE', 'VISIT_CREATE', 'PAYMENT_ACCEPT', 'LAB_TEMPLATES_MANAGE')"
 }

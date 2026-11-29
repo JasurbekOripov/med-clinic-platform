@@ -17,6 +17,8 @@ import uz.medclinic.clinic.visits.api.VisitItemInfo
 import uz.medclinic.clinic.visits.api.VisitItemsAllowed
 import uz.medclinic.clinic.visits.api.VisitItemsPaid
 import uz.medclinic.clinic.visits.api.VisitQueries
+import uz.medclinic.clinic.visits.api.ItemState
+import uz.medclinic.clinic.visits.api.VisitOrdering
 import uz.medclinic.clinic.visits.domain.ItemStatus
 import uz.medclinic.clinic.visits.domain.OrderedService
 import uz.medclinic.clinic.visits.domain.Visit
@@ -44,7 +46,36 @@ class VisitService(
     private val audit: AuditRecorder,
     private val events: ApplicationEventPublisher,
     private val clock: Clock,
-) : VisitBilling, VisitQueries {
+) : VisitBilling, VisitQueries, VisitOrdering {
+    @Transactional
+    override fun open(patientId: UUID, serviceId: UUID, count: Int): UUID =
+        create(patientId, null, null, List(count) { ServiceOrder(serviceId, null) }).id
+
+    @Transactional
+    override fun addCopies(visitId: UUID, serviceId: UUID, count: Int) {
+        val current = visits.lock(visitId) ?: throw NotFoundException(ENTITY, visitId)
+        val now = clock.instant()
+        val actor = CurrentActor.get().actorId
+        val quote = quote(ServiceOrder(serviceId, null))
+        val updated = visits.update((1..count).fold(current) { v, _ -> v.add(quote, Ids.newId(), actor, now) })
+        audit.record(AuditEvent("visit.service_added", ENTITY, visitId, before = snapshot(current), after = snapshot(updated)))
+    }
+
+    @Transactional(readOnly = true)
+    override fun items(visitId: UUID): List<ItemState> =
+        (visits.findById(visitId) ?: throw NotFoundException(ENTITY, visitId)).items
+            .map { ItemState(it.id, it.serviceId, it.status.name, it.allowance != null, it.amount) }
+
+    @Transactional
+    override fun cancelUnpaid(visitId: UUID, itemIds: Set<UUID>, reason: String) {
+        if (itemIds.isEmpty()) return
+        val current = visits.lock(visitId) ?: throw NotFoundException(ENTITY, visitId)
+        val now = clock.instant()
+        val actor = CurrentActor.get().actorId
+        val updated = visits.update(itemIds.fold(current) { v, id -> v.cancel(id, reason, actor, now) })
+        audit.record(AuditEvent("visit.service_cancelled", ENTITY, visitId, before = snapshot(current), after = snapshot(updated)))
+    }
+
     @Transactional(readOnly = true)
     override fun item(itemId: UUID): VisitItemInfo? {
         val visit = visits.findByItem(itemId) ?: return null

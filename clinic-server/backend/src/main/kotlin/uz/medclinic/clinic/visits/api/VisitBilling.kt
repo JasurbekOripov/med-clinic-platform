@@ -53,6 +53,24 @@ data class VisitItemInfo(
     val visibleToMedicalStaff: Boolean,
 )
 
+/** Payment state of one ordered service, for modules that bill through visits (e.g. inpatient bed-days). */
+data class ItemState(val itemId: UUID, val serviceId: UUID, val status: String, val allowed: Boolean, val amount: Long) {
+    /** Paid, or allowed by the Admin before payment: medical staff may see the patient for it. */
+    val released: Boolean get() = status == "PAID" || (status == "UNPAID" && allowed)
+}
+
+/**
+ * Ordering on behalf of another module (inpatient stays bill bed-days as ordinary services, so payment, receipts,
+ * refunds and shift reports work unchanged). The visit row is locked, so it never conflicts with Reception's edits.
+ */
+interface VisitOrdering {
+    /** New visit with [count] copies of [serviceId]; returns the visit id. */
+    fun open(patientId: UUID, serviceId: UUID, count: Int): UUID
+    fun addCopies(visitId: UUID, serviceId: UUID, count: Int)
+    fun items(visitId: UUID): List<ItemState>
+    fun cancelUnpaid(visitId: UUID, itemIds: Set<UUID>, reason: String)
+}
+
 interface VisitQueries {
     fun item(itemId: UUID): VisitItemInfo?
 }
