@@ -17,7 +17,8 @@
     "cashier": "Kassa",
     "queue": "Navbat",
     "lab": "Laboratoriya",
-    "backups": "Zaxira nusxa"
+    "backups": "Zaxira nusxa",
+    "inpatient": "Statsionar"
   },
   "common": {
     "save": "Saqlash",
@@ -75,7 +76,8 @@
     "cashierHint": "Toʻlovlarni qabul qilish va chek chiqarish",
     "queueHint": "Bugungi toʻlangan bemorlar raqam boʻyicha",
     "labHint": "Tahlil shakllari va natijalar",
-    "backupsHint": "Maʼlumotlarning har kungi zaxira nusxasi"
+    "backupsHint": "Maʼlumotlarning har kungi zaxira nusxasi",
+    "inpatientHint": "Palatalar, yotgan bemorlar va koʻrsatmalar"
   },
   "auth": {
     "title": "Tizimga kirish",
@@ -513,6 +515,18 @@
     },
     "backup": {
       "already_running": "Zaxiralash allaqachon ketmoqda"
+    },
+    "stay": {
+      "already_admitted": "Bemor allaqachon statsionarda",
+      "bed_taken": "Bu karavot band",
+      "bed_or_patient_taken": "Karavot yoki bemor band",
+      "discharged": "Bemor chiqarilgan"
+    },
+    "ward": {
+      "unknown": "Palata topilmadi",
+      "unknown_bed": "Bunday karavot yoʻq",
+      "name_taken": "Bunday nomli palata bor",
+      "beds_occupied": "Band karavotlarni olib tashlab boʻlmaydi"
     }
   },
   "gender": {
@@ -647,7 +661,10 @@
     "reason": "Sabab",
     "total": "Jami",
     "paid": "Toʻlangan",
-    "unpaid": "Qoldiq"
+    "unpaid": "Qoldiq",
+    "reasonCode": {
+      "STAY_DISCHARGED": "statsionardan chiqarildi"
+    }
   },
   "cashier": {
     "title": "Kassa",
@@ -935,5 +952,53 @@
     "restoreNote": "Nusxadan tiklash barcha joriy maʼlumotlarni almashtiradi, shuning uchun uni vendor bajaradi. Nusxalarni vaqti-vaqti bilan boshqa diskka yoki USB ga ham koʻchiring.",
     "staleBanner": "Maʼlumotlarning zaxira nusxasi 36 soatdan beri olinmagan.",
     "open": "Koʻrish"
+  },
+  "inpatient": {
+    "title": "Statsionar",
+    "subtitle": "Palatalar va karavotlar. Kun soat 12:00 da almashadi.",
+    "wards": "Palatalar",
+    "noWards": "Palatalar hali sozlanmagan",
+    "freeBeds": "Boʻsh: {{count}} / {{total}}",
+    "bed": "{{no}}-karavot",
+    "free": "boʻsh",
+    "admitHere": "Yotqizish",
+    "dayN": "{{n}}-kun",
+    "owesDays": "Toʻlanmagan: {{count}} kun",
+    "admitTitle": "Statsionarga yotqizish",
+    "ward": "Palata",
+    "bedLabel": "Karavot",
+    "daysToBill": "Hozir hisoblanadigan kunlar",
+    "daysHint": "Kassada toʻlanadi; keyin yana qoʻshish mumkin.",
+    "admit": "Yotqizish",
+    "admitted": "Bemor yotqizildi",
+    "admittedAt": "yotqizilgan: {{time}}",
+    "usedDays": "Yotgan kunlar",
+    "billedDays": "Hisoblangan",
+    "paidDays": "Toʻlangan",
+    "unpaidDaysLabel": "Toʻlanmagan",
+    "addDays": "Kun qoʻshish",
+    "addDaysButton": "Qoʻshish",
+    "daysAdded": "Kunlar qoʻshildi — kassada toʻlanadi",
+    "discharge": "Chiqarish",
+    "dischargeConfirm": "{{name}} ni chiqarasizmi? Yotgan kunlar: {{days}}",
+    "dischargeHint": "Yetishmagan kunlar hisobga qoʻshiladi, ortiqcha toʻlanmagan kunlar bekor qilinadi. Ortiqcha toʻlangan kunlarni administrator qaytaradi.",
+    "discharged": "Bemor chiqarildi",
+    "instructions": "Shifokor koʻrsatmalari",
+    "noNotes": "Hali koʻrsatma yoʻq",
+    "instructionPlaceholder": "Koʻrsatma: dorilar, muolajalar, parhez…",
+    "notePlaceholder": "Qisqa izoh, masalan: bajarildi 14:30",
+    "noteKind": {
+      "INSTRUCTION": "koʻrsatma",
+      "NURSE_NOTE": "hamshira"
+    },
+    "wardsHint": "Har bir palata uchun karavotlar soni va bir kunlik narx (Narxlar roʻyxatidagi xizmat).",
+    "newWard": "Yangi palata",
+    "editWard": "Palatani tahrirlash",
+    "bedsCount": "{{count}} karavot",
+    "wardName": "Palata nomi",
+    "bedsLabel": "Karavotlar soni",
+    "bedDayService": "Bir kunlik xizmat (narx)",
+    "bedDayServiceHint": "Masalan “Palata standart — 1 kun”. Narxni Narxlar boʻlimida oʻzgartirasiz.",
+    "paidUpTo": "Toʻlangan: {{count}} kun"
   }
 }

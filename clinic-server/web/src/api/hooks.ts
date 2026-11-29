@@ -4,6 +4,9 @@ import type {
   Agent,
   AgentRequest,
   AuditEntry,
+  Stay,
+  Ward,
+  WardBoard,
   BackupStatus,
   Debt,
   Refund,
@@ -668,5 +671,47 @@ export function useBackupActions() {
   return {
     run: useMutation({ mutationFn: () => http.post<{ id: string }>("/api/v1/backups/run"), onSuccess: () => invalidate(["backups"]) }),
     retention: useMutation({ mutationFn: (retentionDays: number) => http.put<BackupStatus>("/api/v1/backups/settings", { retentionDays }), onSuccess: () => invalidate(["backups"]) }),
+  };
+}
+
+// ---------- inpatients ----------
+
+export function useWardBoard() {
+  return useQuery({ queryKey: ["inpatient", "board"], queryFn: () => http.get<WardBoard[]>("/api/v1/inpatient/board"), refetchInterval: 30_000 });
+}
+
+export function useWards() {
+  return useQuery({ queryKey: ["inpatient", "wards"], queryFn: () => http.get<Ward[]>("/api/v1/inpatient/wards") });
+}
+
+export function usePatientStays(patientId: string, enabled: boolean) {
+  return useQuery({ queryKey: ["inpatient", "patient", patientId], queryFn: () => http.get<Stay[]>(`/api/v1/inpatient/stays${query({ patientId })}`), enabled });
+}
+
+export function useInpatientActions() {
+  const invalidate = useInvalidate();
+  const done = () => invalidate(["inpatient"], ["visits"], ["cashier"]);
+  return {
+    saveWard: useMutation({
+      mutationFn: ({ id, ...b }: { id?: string; name: string; beds: number; serviceId: string; active: boolean; version?: number }) =>
+        id ? http.put<Ward>(`/api/v1/inpatient/wards/${id}`, b) : http.post<Ward>("/api/v1/inpatient/wards", b),
+      onSuccess: done,
+    }),
+    admit: useMutation({
+      mutationFn: (b: { patientId: string; wardId: string; bedNo: number; days: number }) => http.post<Stay>("/api/v1/inpatient/stays", b),
+      onSuccess: done,
+    }),
+    addDays: useMutation({
+      mutationFn: ({ id, ...b }: { id: string; days: number; version: number }) => http.post<Stay>(`/api/v1/inpatient/stays/${id}/days`, b),
+      onSuccess: done,
+    }),
+    discharge: useMutation({
+      mutationFn: ({ id, version }: { id: string; version: number }) => http.post<Stay>(`/api/v1/inpatient/stays/${id}/discharge`, { version }),
+      onSuccess: done,
+    }),
+    note: useMutation({
+      mutationFn: ({ id, ...b }: { id: string; kind: "INSTRUCTION" | "NURSE_NOTE"; text: string }) => http.post<Stay>(`/api/v1/inpatient/stays/${id}/notes`, b),
+      onSuccess: done,
+    }),
   };
 }

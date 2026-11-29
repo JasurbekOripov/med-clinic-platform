@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Trash2, UserRound } from "lucide-react";
+import { ArrowLeft, BedDouble, Pencil, Trash2, UserRound } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
@@ -14,6 +14,7 @@ import type { Patient, VisitItem } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 import { ConclusionEditor } from "@/features/conclusions/ConclusionEditor";
 import { PatientConclusions, usePrintConclusion } from "@/features/conclusions/PatientConclusions";
+import { AdmitDialog } from "@/features/inpatient/InpatientPage";
 import { PatientLabResults } from "@/features/lab/PatientLabResults";
 import { PatientVisits } from "@/features/visits/PatientVisits";
 import { ageOn } from "./age";
@@ -36,6 +37,7 @@ function PatientBody({ p }: { p: Patient }) {
   const [editing, setEditing] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
   const [writing, setWriting] = React.useState<VisitItem | null>(null);
+  const [admitting, setAdmitting] = React.useState(false);
   const canReadConclusions = can("CONSULTATION_WRITE") || can("MEDICAL_HISTORY_VIEW") || can("RESULTS_HANDOVER");
   const conclusions = usePatientConclusions(p.id, canReadConclusions);
   const concluded = React.useMemo(() => new Set((conclusions.data ?? []).map((c) => c.visitItemId)), [conclusions.data]);
@@ -65,6 +67,11 @@ function PatientBody({ p }: { p: Patient }) {
             {p.notes && <p className="mt-4 whitespace-pre-line rounded-lg bg-muted px-3 py-2 text-sm">{p.notes}</p>}
           </div>
           <div className="flex gap-2">
+            {can("VISIT_CREATE") && (
+              <Button variant="secondary" onClick={() => setAdmitting(true)}>
+                <BedDouble /> {t("inpatient.admit")}
+              </Button>
+            )}
             {can("PATIENT_EDIT") && (
               <Button variant="secondary" onClick={() => setEditing(true)}>
                 <Pencil /> {t("common.edit")}
@@ -96,6 +103,7 @@ function PatientBody({ p }: { p: Patient }) {
         />
       )}
       {portal}
+      {admitting && <AdmitDialog patient={{ id: p.id, fullName: p.fullName }} onClose={() => setAdmitting(false)} />}
       <PatientDialog patient={p} open={editing} onOpenChange={setEditing} />
       <ConfirmDialog
         open={deleting}

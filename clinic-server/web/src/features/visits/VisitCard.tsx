@@ -73,7 +73,7 @@ export function VisitCard({ visit, conclusions }: { visit: Visit; conclusions?: 
               <div className={cn("font-medium", i.status === "CANCELLED" && "line-through")}>{i.serviceName}</div>
               <div className="text-sm text-muted-foreground">
                 {[i.doctorName, i.groupName].filter(Boolean).join(" · ")}
-                {i.cancelReason && ` · ${t("visits.cancelledBecause", { reason: i.cancelReason })}`}
+                {i.cancelReason && ` · ${t("visits.cancelledBecause", { reason: t(`visits.reasonCode.${i.cancelReason}`, { defaultValue: i.cancelReason }) })}`}
               </div>
             </div>
             {conclusions && canConclude(i, conclusions) && (

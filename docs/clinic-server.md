@@ -4,7 +4,7 @@ The program that runs **inside each clinic**: one server PC holds the database a
 staff PC over the clinic LAN. All patient and clinic data lives only here. See [ARCHITECTURE.md](ARCHITECTURE.md)
 for system-wide rules; this document records what the owner decided for the Clinic Server.
 
-Status: **M1 implemented** (see §7); **M2 implemented** (see §8); M3 doctor's conclusions (§9), M4 laboratory (§11) and M5 cashier (§12) implemented. Daily backups (§13) implemented. Next: M6 inpatients.
+Status: **M1 implemented** (see §7); **M2 implemented** (see §8); M3 doctor's conclusions (§9), M4 laboratory (§11) and M5 cashier (§12) implemented. Daily backups (§13) and M6 inpatients (§14) implemented. Next: M7 reports for the Admin.
 
 ## 1. Deployment
 
@@ -188,3 +188,19 @@ Every action is in the audit log with who, when and where (computer address and 
 `createdb -U <user> clinic_restored` and `pg_restore -U <user> --no-owner -d clinic_restored medclinic-….dump`; check it;
 then rename databases (or point `DB_URL` at the restored one) and start the service. Verified with PostgreSQL 17: a dump
 made with the program's arguments restores into an empty database with the data intact.
+
+## 14. M6 as built — inpatients
+
+Owner's decisions (2026-11): no Admin approval for admission — Reception admits, the cashier takes payment as for any
+service; doctors and nurses see an inpatient **after payment** (a paid bed-day) like every other service, or earlier if
+the Admin allows it; the bed-day changes at **12:00** (morning arrival counts from noon, every started 24 h is a day,
+minimum 1); the patient buys all medicines — the clinic bills bed-days and its normal services only; doctors write
+free-text instructions, nurses add short notes.
+
+| Part | As built |
+|---|---|
+| Wards | Admin (`SETTINGS_MANAGE`): name, number of beds, the price-list service billed once per bed-day (prices stay in "Narxlar"). Occupied beds cannot be removed. |
+| Stay | Reception (`VISIT_CREATE`): admit to a free bed with N days billed now (a visit of its own), add days, discharge. One patient per bed, one current stay per patient. |
+| Bed-days | ordinary services on the stay's visit → paid at the cashier, on receipts, refundable, in shift reports. Discharge counts the days used (noon rule): missing days are billed, unpaid extra days are cancelled (reason code `STAY_DISCHARGED`), paid extra days stay paid (Admin refunds if needed). |
+| Board | every ward with its beds; Reception and cashiers see all stays, medical staff only stays with a paid (or allowed) bed-day. |
+| Notes | doctors' instructions (`CONSULTATION_WRITE`), nurses' notes (`INPATIENT_WORK`), dated and signed, audited. |
