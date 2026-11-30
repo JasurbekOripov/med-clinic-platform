@@ -6,6 +6,9 @@ import java.util.UUID
 /** One unpaid service as the cashier sees it. */
 data class BillableItem(
     val id: UUID,
+    val serviceId: UUID,
+    val groupName: String,
+    val doctorId: UUID?,
     val serviceName: String,
     val doctorName: String?,
     val price: Long,
@@ -69,6 +72,18 @@ interface VisitOrdering {
     fun addCopies(visitId: UUID, serviceId: UUID, count: Int)
     fun items(visitId: UUID): List<ItemState>
     fun cancelUnpaid(visitId: UUID, itemIds: Set<UUID>, reason: String)
+}
+
+/** Visits referred by one agent whose first payment fell in the period (and not fully refunded): fee owed. */
+data class AgentReferral(val agentId: UUID, val agentName: String, val paidVisits: Int, val owed: Long)
+
+data class VisitStats(val visits: Int, val patients: Int)
+
+interface VisitReports {
+    fun agentReferrals(from: Instant, to: Instant): List<AgentReferral>
+
+    /** Visits with at least one paid service in the period, and how many different patients they were. */
+    fun stats(from: Instant, to: Instant): VisitStats
 }
 
 interface VisitQueries {

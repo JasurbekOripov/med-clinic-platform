@@ -97,6 +97,7 @@ interface PatientRepository {
     fun insert(patient: Patient): Patient
     fun findById(id: UUID): Patient?
     fun findAllById(ids: Collection<UUID>): List<Patient>
+    fun countCreated(from: Instant, to: Instant): Int
     fun search(query: PatientSearch, offset: Long, limit: Int): Pair<List<Patient>, Long>
     fun update(patient: Patient): Patient
     fun duplicates(details: PatientDetails, excludeId: UUID?): List<DuplicateCandidate>

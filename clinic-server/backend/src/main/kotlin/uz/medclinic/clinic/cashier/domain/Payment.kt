@@ -8,6 +8,10 @@ enum class PaymentMethod { CASH, CARD, TRANSFER }
 
 data class PaymentLine(
     val visitItemId: UUID,
+    /** Report fields; null only on lines paid before they were recorded. */
+    val serviceId: UUID?,
+    val groupName: String?,
+    val doctorId: UUID?,
     val serviceName: String,
     val doctorName: String?,
     val price: Long,

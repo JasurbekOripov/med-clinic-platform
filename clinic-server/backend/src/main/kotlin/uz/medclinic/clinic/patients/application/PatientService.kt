@@ -84,6 +84,9 @@ class PatientService(
     override fun find(id: UUID): PatientSummary? = patients.findById(id)?.let(::summary)
 
     @Transactional(readOnly = true)
+    override fun countRegistered(from: java.time.Instant, to: java.time.Instant): Int = patients.countCreated(from, to)
+
+    @Transactional(readOnly = true)
     override fun findAll(ids: Collection<UUID>): Map<UUID, PatientSummary> = patients.findAllById(ids.toSet()).associate { it.id to summary(it) }
 
     private fun summary(p: Patient) = PatientSummary(p.id, p.cardNo, p.details.fullName, p.details.gender.name, p.details.birthDate, p.details.phone.e164)

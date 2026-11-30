@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/doctor-pay/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setRule"];
+        post?: never;
+        delete: operations["removeRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/queues/{id}": {
         parameters: {
             query?: never;
@@ -1060,6 +1076,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/doctor-pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/queues/{id}/tickets": {
         parameters: {
             query?: never;
@@ -1608,6 +1672,12 @@ export interface components {
             activeStaff: number;
             /** Format: int32 */
             version: number;
+        };
+        PayRuleRequest: {
+            /** @enum {string|null} */
+            kind?: "PERCENT" | "FIXED" | null;
+            /** Format: int64 */
+            value?: number | null;
         };
         QueueRequest: {
             name?: string | null;
@@ -2415,6 +2485,108 @@ export interface components {
             receiptFooter?: string | null;
             hasLogo: boolean;
         };
+        AgentReferral: {
+            /** Format: uuid */
+            agentId: string;
+            agentName: string;
+            /** Format: int32 */
+            paidVisits: number;
+            /** Format: int64 */
+            owed: number;
+        };
+        DayResponse: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            cash: number;
+            /** Format: int64 */
+            card: number;
+            /** Format: int64 */
+            transfer: number;
+            /** Format: int64 */
+            income: number;
+            /** Format: int64 */
+            refunds: number;
+            /** Format: int64 */
+            expenses: number;
+        };
+        DoctorPayResponse: {
+            /** Format: uuid */
+            doctorId: string;
+            doctorName: string;
+            /** Format: int32 */
+            services: number;
+            /** Format: int64 */
+            net: number;
+            /** @enum {string|null} */
+            kind?: "PERCENT" | "FIXED" | null;
+            /** Format: int64 */
+            value?: number | null;
+            /** Format: int64 */
+            earnings: number;
+        };
+        ReportResponse: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            totals: components["schemas"]["TotalsResponse"];
+            days: components["schemas"]["DayResponse"][];
+            services: components["schemas"]["ServiceIncome"][];
+            doctors: components["schemas"]["DoctorPayResponse"][];
+            agents: components["schemas"]["AgentReferral"][];
+        };
+        ServiceIncome: {
+            /** Format: uuid */
+            serviceId?: string | null;
+            serviceName: string;
+            groupName?: string | null;
+            /** Format: int32 */
+            count: number;
+            /** Format: int64 */
+            gross: number;
+            /** Format: int64 */
+            discount: number;
+            /** Format: int64 */
+            net: number;
+        };
+        TotalsResponse: {
+            /** Format: int32 */
+            payments: number;
+            /** Format: int64 */
+            cash: number;
+            /** Format: int64 */
+            card: number;
+            /** Format: int64 */
+            transfer: number;
+            /** Format: int64 */
+            income: number;
+            /** Format: int64 */
+            gross: number;
+            /** Format: int64 */
+            discount: number;
+            /** Format: int64 */
+            refunds: number;
+            /** Format: int64 */
+            expenses: number;
+            /** Format: int64 */
+            net: number;
+            /** Format: int32 */
+            newPatients: number;
+            /** Format: int32 */
+            visits: number;
+            /** Format: int32 */
+            patients: number;
+        };
+        PayRuleResponse: {
+            /** Format: uuid */
+            staffId: string;
+            fullName: string;
+            /** @enum {string|null} */
+            kind?: "PERCENT" | "FIXED" | null;
+            /** Format: int64 */
+            value?: number | null;
+        };
         TicketLine: {
             serviceName: string;
             doctorName?: string | null;
@@ -2510,6 +2682,11 @@ export interface components {
         BillableItem: {
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            serviceId: string;
+            groupName: string;
+            /** Format: uuid */
+            doctorId?: string | null;
             serviceName: string;
             doctorName?: string | null;
             /** Format: int64 */
@@ -2934,6 +3111,50 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
             };
             cookie?: never;
         };
@@ -5023,6 +5244,73 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PrintSettingsResponse"];
+                };
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportResponse"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    payRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayRuleResponse"][];
                 };
             };
         };

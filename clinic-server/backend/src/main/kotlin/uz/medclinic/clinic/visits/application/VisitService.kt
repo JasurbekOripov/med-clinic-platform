@@ -191,7 +191,7 @@ class VisitService(
 
     private fun billable(v: Visit, items: List<VisitItem>) = BillableVisit(
         v.id, v.visitNo, v.patientId, v.createdAt,
-        items.map { BillableItem(it.id, it.serviceName, it.doctorName, it.price, it.discount, it.amount, it.allowance != null) },
+        items.map { BillableItem(it.id, it.serviceId, it.groupName, it.doctorId, it.serviceName, it.doctorName, it.price, it.discount, it.amount, it.allowance != null) },
     )
 
     private fun quote(order: ServiceOrder): OrderedService {

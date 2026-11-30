@@ -61,7 +61,7 @@ class PaymentService(
             Payment(
                 id = Ids.newId(), receiptNo = 0, visitId = visit.visitId, visitNo = visit.visitNo, patientId = visit.patientId,
                 method = method, cashierId = cashierId, cashierName = cashierName,
-                lines = visit.items.map { PaymentLine(it.id, it.serviceName, it.doctorName, it.price, it.discount, it.amount) },
+                lines = visit.items.map { PaymentLine(it.id, it.serviceId, it.groupName, it.doctorId, it.serviceName, it.doctorName, it.price, it.discount, it.amount) },
                 createdAt = now,
                 shiftId = shift.id,
             ),

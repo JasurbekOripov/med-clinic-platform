@@ -373,6 +373,54 @@
         }
       }
     },
+    "/api/v1/reports/doctor-pay/{staffId}" : {
+      "put" : {
+        "tags" : [ "report-controller" ],
+        "operationId" : "setRule",
+        "parameters" : [ {
+          "name" : "staffId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PayRuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "report-controller" ],
+        "operationId" : "removeRule",
+        "parameters" : [ {
+          "name" : "staffId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/queues/{id}" : {
       "put" : {
         "tags" : [ "queue-controller" ],
@@ -2990,6 +3038,106 @@
         }
       }
     },
+    "/api/v1/reports" : {
+      "get" : {
+        "tags" : [ "report-controller" ],
+        "operationId" : "report",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/export" : {
+      "get" : {
+        "tags" : [ "report-controller" ],
+        "operationId" : "export",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "lang",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "uz-Latn"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/doctor-pay" : {
+      "get" : {
+        "tags" : [ "report-controller" ],
+        "operationId" : "payRules",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PayRuleResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/queues/{id}/tickets" : {
       "get" : {
         "tags" : [ "queue-controller" ],
@@ -4104,6 +4252,19 @@
           }
         },
         "required" : [ "activeStaff", "assignable", "id", "permissions", "system", "version" ]
+      },
+      "PayRuleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PERCENT", "FIXED" ]
+          },
+          "value" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        }
       },
       "QueueRequest" : {
         "type" : "object",
@@ -6318,6 +6479,246 @@
         },
         "required" : [ "hasLogo", "name" ]
       },
+      "AgentReferral" : {
+        "type" : "object",
+        "properties" : {
+          "agentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "agentName" : {
+            "type" : "string"
+          },
+          "paidVisits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "owed" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "agentId", "agentName", "owed", "paidVisits" ]
+      },
+      "DayResponse" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "cash" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "card" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "transfer" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "income" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "refunds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expenses" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "card", "cash", "day", "expenses", "income", "refunds", "transfer" ]
+      },
+      "DoctorPayResponse" : {
+        "type" : "object",
+        "properties" : {
+          "doctorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "services" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "net" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PERCENT", "FIXED" ]
+          },
+          "value" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "earnings" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "doctorId", "doctorName", "earnings", "net", "services" ]
+      },
+      "ReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/TotalsResponse"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayResponse"
+            }
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ServiceIncome"
+            }
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DoctorPayResponse"
+            }
+          },
+          "agents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentReferral"
+            }
+          }
+        },
+        "required" : [ "agents", "days", "doctors", "from", "services", "to", "totals" ]
+      },
+      "ServiceIncome" : {
+        "type" : "object",
+        "properties" : {
+          "serviceId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "serviceName" : {
+            "type" : "string"
+          },
+          "groupName" : {
+            "type" : [ "string", "null" ]
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "gross" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "discount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "net" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "count", "discount", "gross", "net", "serviceName" ]
+      },
+      "TotalsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "payments" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cash" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "card" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "transfer" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "income" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "gross" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "discount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "refunds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expenses" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "net" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "newPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "card", "cash", "discount", "expenses", "gross", "income", "net", "newPatients", "patients", "payments", "refunds", "transfer", "visits" ]
+      },
+      "PayRuleResponse" : {
+        "type" : "object",
+        "properties" : {
+          "staffId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PERCENT", "FIXED" ]
+          },
+          "value" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        },
+        "required" : [ "fullName", "staffId" ]
+      },
       "TicketLine" : {
         "type" : "object",
         "properties" : {
@@ -6570,6 +6971,17 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "serviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupName" : {
+            "type" : "string"
+          },
+          "doctorId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "serviceName" : {
             "type" : "string"
           },
@@ -6592,7 +7004,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "allowed", "amount", "discount", "id", "price", "serviceName" ]
+        "required" : [ "allowed", "amount", "discount", "groupName", "id", "price", "serviceId", "serviceName" ]
       },
       "PageResponseUnpaidVisitResponse" : {
         "type" : "object",

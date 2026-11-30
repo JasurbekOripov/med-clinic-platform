@@ -16,6 +16,9 @@ data class PatientSummary(
 interface PatientQueries {
     fun find(id: UUID): PatientSummary?
 
+    /** New patient cards registered in the period ([from] inclusive, [to] exclusive). */
+    fun countRegistered(from: java.time.Instant, to: java.time.Instant): Int
+
     /** Bulk lookup for lists (unknown or deleted ids are simply missing from the result). */
     fun findAll(ids: Collection<UUID>): Map<UUID, PatientSummary>
 }

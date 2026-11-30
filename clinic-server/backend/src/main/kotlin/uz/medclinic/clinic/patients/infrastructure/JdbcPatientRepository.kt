@@ -49,6 +49,10 @@ class JdbcPatientRepository(private val jdbc: JdbcClient, private val clinic: Cl
         if (ids.isEmpty()) emptyList()
         else jdbc.sql("select * from patient where id = any(:ids) and deleted_at is null").param("ids", ids.toTypedArray()).query(::map).list()
 
+    override fun countCreated(from: java.time.Instant, to: java.time.Instant): Int =
+        jdbc.sql("select count(*) from patient where created_at >= :f and created_at < :t and deleted_at is null")
+            .param("f", from.toDb()).param("t", to.toDb()).query(Int::class.java).single()
+
     override fun search(query: PatientSearch, offset: Long, limit: Int): Pair<List<Patient>, Long> {
         val (where, order, params) = when (query) {
             PatientSearch.Recent -> Triple("true", "updated_at desc, id desc", emptyMap())

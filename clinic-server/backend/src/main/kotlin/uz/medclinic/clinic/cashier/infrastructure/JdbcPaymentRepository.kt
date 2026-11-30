@@ -35,13 +35,15 @@ class JdbcPaymentRepository(private val jdbc: JdbcClient, private val clinic: Cl
         payment.lines.forEachIndexed { i, line ->
             jdbc.sql(
                 """
-                insert into payment_line (payment_id, line_no, visit_item_id, service_name, doctor_name, price, discount, amount)
-                values (:paymentId, :lineNo, :itemId, :serviceName, :doctorName, :price, :discount, :amount)
+                insert into payment_line (payment_id, line_no, visit_item_id, service_name, doctor_name, price, discount, amount,
+                                          service_id, group_name, doctor_id)
+                values (:paymentId, :lineNo, :itemId, :serviceName, :doctorName, :price, :discount, :amount, :serviceId, :groupName, :doctorId)
                 """,
             )
                 .param("paymentId", payment.id).param("lineNo", i + 1).param("itemId", line.visitItemId)
                 .param("serviceName", line.serviceName).param("doctorName", line.doctorName).param("price", line.price)
-                .param("discount", line.discount).param("amount", line.amount).update()
+                .param("discount", line.discount).param("amount", line.amount).param("serviceId", line.serviceId)
+                .param("groupName", line.groupName).param("doctorId", line.doctorId).update()
         }
         return payment.copy(receiptNo = receiptNo)
     }
@@ -68,7 +70,8 @@ class JdbcPaymentRepository(private val jdbc: JdbcClient, private val clinic: Cl
             .param("ids", headers.map { it.id }.toTypedArray())
             .query { rs, _ ->
                 rs.uuid("payment_id") to PaymentLine(
-                    rs.uuid("visit_item_id"), rs.getString("service_name"), rs.getString("doctor_name"),
+                    rs.uuid("visit_item_id"), rs.uuidOrNull("service_id"), rs.getString("group_name"), rs.uuidOrNull("doctor_id"),
+                    rs.getString("service_name"), rs.getString("doctor_name"),
                     rs.getLong("price"), rs.getLong("discount"), rs.getLong("amount"),
                 )
             }.list().groupBy({ it.first }, { it.second })
