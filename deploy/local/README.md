@@ -4,6 +4,10 @@
 docker compose -f deploy/local/docker-compose.yml up --build
 ```
 
+**On Windows** you can instead double-click `deploy\windows\start.bat`: it checks Docker Desktop (offers to install
+it with winget, starts it if needed), builds and starts everything, waits until both servers answer and opens them in
+the browser. `stop.bat` stops (data kept), `reset.bat` deletes all trial data.
+
 The first build takes 5–10 minutes. Then:
 
 1. **Vendor Platform** – <http://localhost:8080>, sign in as `owner` / `Change-Me-Now-2026`, set your own password.
