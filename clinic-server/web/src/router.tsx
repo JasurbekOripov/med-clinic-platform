@@ -14,6 +14,7 @@ import { QueuePage } from "./features/queues/QueuePage";
 import { LabPage } from "./features/lab/LabPage";
 import { BackupsPage } from "./features/backups/BackupsPage";
 import { InpatientPage } from "./features/inpatient/InpatientPage";
+import { ReportsPage } from "./features/reports/ReportsPage";
 import { LicensePage } from "./features/license/LicensePage";
 import { PatientDetailPage } from "./features/patients/PatientDetailPage";
 import { PatientsPage } from "./features/patients/PatientsPage";
@@ -42,6 +43,7 @@ export const router = createBrowserRouter([
               { path: "lab", element: <RequirePermission any={["LAB_WORK", "LAB_TEMPLATES_MANAGE"]}><LabPage /></RequirePermission> },
               { path: "backups", element: <RequirePermission all={["SETTINGS_MANAGE"]}><BackupsPage /></RequirePermission> },
               { path: "inpatient", element: <RequirePermission any={["VISIT_CREATE", "PAYMENT_ACCEPT", "CONSULTATION_WRITE", "INPATIENT_WORK", "SETTINGS_MANAGE"]}><InpatientPage /></RequirePermission> },
+              { path: "reports", element: <RequirePermission all={["REPORTS_VIEW"]}><ReportsPage /></RequirePermission> },
               { path: "cashier", element: <RequirePermission all={["PAYMENT_ACCEPT"]}><CashierPage /></RequirePermission> },
               { path: "prices", element: <RequirePermission all={["PRICE_LIST_MANAGE"]}><PriceListPage /></RequirePermission> },
               { path: "agents", element: <RequirePermission all={["AGENT_MANAGE"]}><AgentsPage /></RequirePermission> },

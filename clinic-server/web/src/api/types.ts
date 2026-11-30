@@ -66,6 +66,9 @@ export type BackupRun = S["BackupRunResponse"];
 export type Ward = S["WardResponse"];
 export type WardBoard = S["WardBoardResponse"];
 export type Stay = S["StayResponse"];
+export type Report = S["ReportResponse"];
+export type PayRule = S["PayRuleResponse"];
+export type PayKind = NonNullable<PayRule["kind"]>;
 
 export interface Page<T> {
   items: T[];

@@ -18,7 +18,8 @@
     "queue": "Navbat",
     "lab": "Laboratoriya",
     "backups": "Zaxira nusxa",
-    "inpatient": "Statsionar"
+    "inpatient": "Statsionar",
+    "reports": "Hisobotlar"
   },
   "common": {
     "save": "Saqlash",
@@ -77,7 +78,8 @@
     "queueHint": "Bugungi toʻlangan bemorlar raqam boʻyicha",
     "labHint": "Tahlil shakllari va natijalar",
     "backupsHint": "Maʼlumotlarning har kungi zaxira nusxasi",
-    "inpatientHint": "Palatalar, yotgan bemorlar va koʻrsatmalar"
+    "inpatientHint": "Palatalar, yotgan bemorlar va koʻrsatmalar",
+    "reportsHint": "Tushum, shifokorlar haqi va agentlar"
   },
   "auth": {
     "title": "Tizimga kirish",
@@ -1000,5 +1002,56 @@
     "bedDayService": "Bir kunlik xizmat (narx)",
     "bedDayServiceHint": "Masalan “Palata standart — 1 kun”. Narxni Narxlar boʻlimida oʻzgartirasiz.",
     "paidUpTo": "Toʻlangan: {{count}} kun"
+  },
+  "reports": {
+    "title": "Hisobotlar",
+    "subtitle": "Tanlangan davr uchun pul, shifokorlar haqi va agentlar. Kunlar Toshkent vaqti boʻyicha.",
+    "excel": "Excel yuklab olish",
+    "preset": {
+      "today": "Bugun",
+      "yesterday": "Kecha",
+      "week": "Shu hafta",
+      "month": "Shu oy",
+      "lastMonth": "Oʻtgan oy"
+    },
+    "income": "Tushum",
+    "paymentsCount": "{{count}} ta toʻlov",
+    "discounts": "Chegirmalar",
+    "ofGross": "narx boʻyicha {{gross}}",
+    "refunds": "Qaytarishlar",
+    "expenses": "Chiqimlar",
+    "net": "Sof",
+    "netHint": "tushum − qaytarish − chiqim",
+    "visits": "Tashriflar",
+    "patientsCount": "{{count}} ta bemor",
+    "newPatients": "Yangi bemorlar",
+    "tab": {
+      "days": "Kunlar",
+      "services": "Xizmatlar",
+      "doctors": "Shifokorlar",
+      "agents": "Agentlar"
+    },
+    "empty": "Bu davrda maʼlumot yoʻq",
+    "day": "Sana",
+    "service": "Xizmat",
+    "count": "Soni",
+    "gross": "Narx boʻyicha",
+    "paid": "Toʻlangan",
+    "doctor": "Shifokor",
+    "rule": "Haq qoidasi",
+    "earnings": "Haqi",
+    "noRule": "belgilanmagan",
+    "fixedRule": "{{amount}} soʻm / xizmat",
+    "doctorsHint": "Qaytarilgan xizmatlar hisobga olinmaydi. Foiz — bemor toʻlagan summadan (chegirmadan keyin).",
+    "ruleTitle": "{{name}} — haq qoidasi",
+    "kind": {
+      "PERCENT": "Toʻlangan summadan foiz",
+      "FIXED": "Har bir toʻlangan xizmat uchun belgilangan summa"
+    },
+    "removeRule": "Qoidani olib tashlash",
+    "agent": "Agent",
+    "paidVisits": "Toʻlangan tashriflar",
+    "owed": "Toʻlanishi kerak",
+    "agentsTotal": "Agentlarga jami: {{amount}} soʻm"
   }
 }

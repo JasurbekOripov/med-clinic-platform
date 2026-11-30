@@ -4,6 +4,9 @@ import type {
   Agent,
   AgentRequest,
   AuditEntry,
+  PayKind,
+  PayRule,
+  Report,
   Stay,
   Ward,
   WardBoard,
@@ -713,5 +716,26 @@ export function useInpatientActions() {
       mutationFn: ({ id, ...b }: { id: string; kind: "INSTRUCTION" | "NURSE_NOTE"; text: string }) => http.post<Stay>(`/api/v1/inpatient/stays/${id}/notes`, b),
       onSuccess: done,
     }),
+  };
+}
+
+// ---------- reports ----------
+
+export function useReport(from: string, to: string) {
+  return useQuery({ queryKey: ["reports", from, to], queryFn: () => http.get<Report>(`/api/v1/reports${query({ from, to })}`), placeholderData: keepPreviousData });
+}
+
+export function usePayRules() {
+  return useQuery({ queryKey: ["reports", "pay-rules"], queryFn: () => http.get<PayRule[]>("/api/v1/reports/doctor-pay") });
+}
+
+export function usePayRuleActions() {
+  const invalidate = useInvalidate();
+  return {
+    save: useMutation({
+      mutationFn: ({ staffId, kind, value }: { staffId: string; kind: PayKind; value: number }) => http.put<void>(`/api/v1/reports/doctor-pay/${staffId}`, { kind, value }),
+      onSuccess: () => invalidate(["reports"]),
+    }),
+    remove: useMutation({ mutationFn: (staffId: string) => http.delete(`/api/v1/reports/doctor-pay/${staffId}`), onSuccess: () => invalidate(["reports"]) }),
   };
 }

@@ -204,3 +204,18 @@ free-text instructions, nurses add short notes.
 | Bed-days | ordinary services on the stay's visit → paid at the cashier, on receipts, refundable, in shift reports. Discharge counts the days used (noon rule): missing days are billed, unpaid extra days are cancelled (reason code `STAY_DISCHARGED`), paid extra days stay paid (Admin refunds if needed). |
 | Board | every ward with its beds; Reception and cashiers see all stays, medical staff only stays with a paid (or allowed) bed-day. |
 | Notes | doctors' instructions (`CONSULTATION_WRITE`), nurses' notes (`INPATIENT_WORK`), dated and signed, audited. |
+
+## 15. M7 as built — reports
+
+Owner's decisions (2026-11): a doctor is paid **either a percentage or a fixed sum** per paid service (set by the
+Admin per doctor); agents are not paid through the system, but the report **calculates what each agent is owed**
+(fixed fee × paid referred visits). A Telegram report bot for Admins comes later.
+
+| Part | As built |
+|---|---|
+| Period | Tashkent calendar days, inclusive; presets today / yesterday / this week (Monday) / this month / last month, or any range. |
+| Totals | income by method (cash, card, transfer), gross vs discounts, refunds, cash expenses, net = income − refunds − expenses, visits, patients served, new patients. |
+| Tables | by day; by service (count, gross, discount, paid); by doctor (paid services, paid amount, rule, earnings); by agent (paid visits, owed). Refunded services are excluded everywhere. |
+| Doctor pay | `PERCENT` of the amount the patient paid (after discount, rounded half up) or `FIXED` UZS per paid service; edited from the doctors tab (`PRICE_LIST_MANAGE`), audited. A doctor without a rule shows "not set" and earns 0. |
+| Excel | `GET /api/v1/reports/export` — the same figures, one sheet per table, headers in the user's language. |
+| Access | `REPORTS_VIEW` (Admin by default). Reports read only paid lines stored with the payment (service, group, doctor), so later price-list edits do not change past reports. |
