@@ -25,7 +25,13 @@ COPY --from=web /src/clinic-server/web/dist clinic-server/web/dist
 RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
 RUN --mount=type=cache,target=/root/.gradle ./gradlew :clinic-server:backend:bootJar --no-daemon --max-workers=2 -x test
 
-FROM eclipse-temurin:21-jre-noble
+# Runtime: the official PostgreSQL image supplies a pg_dump of the SAME major version as the database (an older
+# pg_dump refuses a newer server), and the Java runtime is copied in from Temurin. Keep 17 in step with deploy/local.
+FROM eclipse-temurin:21-jre-noble AS jre
+
+FROM postgres:17-bookworm
+ENV JAVA_HOME=/opt/java/openjdk PATH="/opt/java/openjdk/bin:${PATH}"
+COPY --from=jre /opt/java/openjdk /opt/java/openjdk
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --home /app app \
  && mkdir -p /app/data && chown -R app:app /app
 WORKDIR /app
@@ -33,5 +39,7 @@ COPY --from=backend --chown=app:app /src/clinic-server/backend/build/libs/clinic
 USER app
 EXPOSE 8081
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError" \
-    TZ=UTC
+    TZ=UTC \
+    CLINIC_BACKUP_COMMAND=/usr/lib/postgresql/17/bin/pg_dump \
+    CLINIC_BACKUP_DIRECTORY=/app/data/backups
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
