@@ -1,0 +1,17 @@
+logging:
+  structured:
+    format:
+      console: ""
+  level:
+    root: WARN
+    uz.medclinic: INFO
+vendor:
+  security:
+    session-cookie-secure: false
+  licensing:
+    signing:
+      key-id: vk-test-1
+      private-key-path: ${java.io.tmpdir}/medclinic-test-keys/vendor-license.pem
+      generate-if-missing: true
+  monitoring:
+    evaluation-enabled: false
