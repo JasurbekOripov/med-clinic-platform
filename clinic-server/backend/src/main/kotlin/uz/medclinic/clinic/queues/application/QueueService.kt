@@ -28,7 +28,7 @@ class QueueService(
     private val clock: Clock,
 ) {
     @Transactional(readOnly = true)
-    fun list(): List<Queue> = queues.findAll()
+    fun list(): List<Queue> = QueueVisibility.filter(queues.findAll())
 
     @Transactional
     fun create(details: QueueDetails): Queue {

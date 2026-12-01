@@ -63,13 +63,16 @@ class TicketService(
 
     @Transactional(readOnly = true)
     fun today(queueId: UUID, day: LocalDate?): Pair<String, List<Ticket>> {
-        val queue = queues.findById(queueId) ?: throw NotFoundException("queue", queueId)
+        // Another doctor's queue reads as missing rather than forbidden: its existence is not this user's business.
+        val queue = queues.findById(queueId)?.takeIf(QueueVisibility::canSee) ?: throw NotFoundException("queue", queueId)
         return queue.details.prefix to tickets.findByQueue(queueId, day ?: TashkentTime.dateOf(clock.instant()))
     }
 
     @Transactional
     fun setDone(id: UUID, version: Int, done: Boolean): Ticket {
-        val current = tickets.findById(id) ?: throw NotFoundException("ticket", id)
+        val current = tickets.findById(id)
+            ?.takeIf { t -> queues.findById(t.queueId)?.let(QueueVisibility::canSee) == true }
+            ?: throw NotFoundException("ticket", id)
         if (current.version != version) throw VersionConflictException("ticket", id)
         val changed = if (done) current.markDone(CurrentActor.staffId(), clock.instant()) else current.reopen()
         val updated = tickets.update(changed)

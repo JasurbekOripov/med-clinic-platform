@@ -109,4 +109,22 @@ class QueueApiTest : IntegrationTest() {
             jsonPath("$[0].doctorName") { value("Test Cardiologist") }
         }
     }
+
+    @Test
+    fun `a doctor sees room queues and their own queue, never another doctor's queue or patients`() {
+        val neurologist = createStaff("neurologist", RoleTemplate.DOCTOR)
+        val neuroQueue = id(post("/api/v1/queues", """{"name":"Nevrolog","prefix":"N","room":"14","doctorId":"${neurologist.id}"}""", admin))
+        visitPaid("Karimov", """{"serviceId":"$consultation","doctorId":"${doctor.id}"}""")
+
+        mockMvc.get("/api/v1/queues") { with(asStaff(neurologist)) }.andExpect {
+            jsonPath("$[*].name") { value(org.hamcrest.Matchers.containsInAnyOrder("Laboratoriya", "Nevrolog")) }
+        }
+        mockMvc.get("/api/v1/queues/$cardioQueue/tickets") { with(asStaff(neurologist)) }.andExpect { status { isNotFound() } }
+        val ticket = json(mockMvc.get("/api/v1/queues/$cardioQueue/tickets") { with(asStaff(doctor)) })[0].path("id").asString()
+        post("/api/v1/queues/tickets/$ticket/done", """{"done":true,"version":0}""", neurologist).andExpect { status { isNotFound() } }
+
+        // Registration sends patients everywhere, so it sees every queue.
+        mockMvc.get("/api/v1/queues") { with(asStaff(reception)) }.andExpect { jsonPath("$.length()") { value(3) } }
+        mockMvc.get("/api/v1/queues/$neuroQueue/tickets") { with(asStaff(reception)) }.andExpect { status { isOk() } }
+    }
 }
