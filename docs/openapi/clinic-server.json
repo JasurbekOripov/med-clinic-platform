@@ -4692,6 +4692,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ReferenceRange"
             }
+          },
+          "normalText" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "decimals", "id", "kind", "name", "normalPositive", "options", "ranges" ]
@@ -7522,13 +7525,13 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
-          "headerName" : {
-            "type" : "string"
-          },
           "parameterName" : {
             "type" : "string"
           },
           "token" : {
+            "type" : "string"
+          },
+          "headerName" : {
             "type" : "string"
           }
         },

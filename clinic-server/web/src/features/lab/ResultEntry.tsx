@@ -202,7 +202,7 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
                     {error && <p className="mt-1 text-xs font-medium text-danger">{error}</p>}
                   </td>
                   <td className="px-4 py-2 text-muted-foreground">
-                    {row.kind === "NUMBER" ? (rr.normalRange ? labelledNorm(rr.normalRange, t) : <span className="text-amber-700">{t("lab.noNorm")}</span>) : allNorms(row, t)}
+                    {row.kind === "NUMBER" ? (rr.normalRange ? labelledNorm(rr.normalRange, t, row.decimals) : <span className="text-amber-700">{t("lab.noNorm")}</span>) : allNorms(row, t)}
                   </td>
                   <td className="px-4 py-2 text-muted-foreground">{row.unit}</td>
                 </tr>

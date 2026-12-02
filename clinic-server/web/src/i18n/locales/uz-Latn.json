@@ -797,7 +797,7 @@
     "rowKind": "Qator turi",
     "kind": {
       "NUMBER": "Raqam",
-      "CHOICE": "Tanlov",
+      "CHOICE": "Roʻyxatdan tanlash",
       "POS_NEG": "Musbat / manfiy",
       "TEXT": "Matn",
       "HEADER": "Sarlavha"
@@ -899,7 +899,7 @@
     "pasteAdd": "{{count}} ta qatorni qoʻshish",
     "refForHint": "Boʻsh qoldirilgan maydonlar — hammaga. Bemorga eng aniq mos meʼyor tanlanadi.",
     "criticalHint": "Bu xavfli chegara (meʼyor emas): undan chiqsa natija qizil bilan belgilanadi",
-    "textHint": "Natija erkin matn bilan yoziladi",
+    "textHint": "Laborant natijani erkin matn bilan yozadi; bu yerda meʼyor matni (chop etiladi).",
     "section": "Boʻlim (kategoriya)",
     "sections": "Boʻlimlar",
     "sectionsSubtitle": "Laboratoriya boʻlimlari: IXLA, IFA, biokimyo va h.k. Har bir tahlil shakli bitta boʻlimga tegishli; ishlar roʻyxatini boʻlim boʻyicha koʻrish mumkin, natijada boʻlim nomi chop etiladi.",
@@ -919,7 +919,18 @@
     "optionsPlaceholder": "Vergul bilan: Sariq, Qizil, Jigarrang",
     "normalAnswerPick": "Meʼyordagi javobni bosing",
     "patientName": "Bemorning F.I.Sh.",
-    "birthAndSex": "Tugʻilgan sana / jinsi"
+    "birthAndSex": "Tugʻilgan sana / jinsi",
+    "from": "dan",
+    "to": "gacha",
+    "normalTextLabel": "Meʼyordagi natija",
+    "normalTextPlaceholder": "Masalan: topilmadi",
+    "presets": "Tayyor roʻyxat",
+    "isNormal": "meʼyor",
+    "choiceHint": "Laborant natijani shu roʻyxatdan tanlaydi; belgilanmagan javob meʼyordan tashqari deb belgilanadi.",
+    "typesHelp": "Natija turi: Raqam — son va meʼyor (dan–gacha) · Roʻyxatdan tanlash — oldindan yozilgan javoblar · Musbat / manfiy · Matn — erkin yoziladi · Sarlavha — boʻlim nomi.",
+    "presetPlus": "manfiy / + / ++ / +++",
+    "presetFound": "topilmadi / topildi",
+    "presetClear": "tiniq / loyqa"
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",

@@ -1828,6 +1828,7 @@ export interface components {
             options: components["schemas"]["ChoiceOption"][];
             normalPositive: boolean;
             ranges: components["schemas"]["ReferenceRange"][];
+            normalText?: string | null;
         };
         LabTemplateRequest: {
             name?: string | null;

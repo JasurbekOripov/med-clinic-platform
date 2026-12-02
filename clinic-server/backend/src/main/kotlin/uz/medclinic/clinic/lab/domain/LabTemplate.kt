@@ -34,6 +34,8 @@ data class LabTemplate(
                 r.copy(
                     name = Text.clean(r.name) ?: "",
                     unit = Text.clean(r.unit),
+                    // Only a text row has a written normal result; numbers use ranges, lists mark normal answers.
+                    normalText = if (r.kind == RowKind.TEXT) Text.clean(r.normalText) else null,
                     options = r.options.map { it.copy(label = Text.clean(it.label) ?: "") },
                     ranges = r.ranges.map { it.copy(customState = Text.clean(it.customState), text = Text.clean(it.text)) },
                 )

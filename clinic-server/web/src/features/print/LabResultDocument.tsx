@@ -45,7 +45,7 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
         <thead>
           <tr className="bg-neutral-200 text-[9.5pt]">
             <th className="border border-neutral-500 px-2 py-1.5 text-left">{t("lab.indicator")}</th>
-            <th className="w-24 border border-neutral-500 px-2 py-1.5 text-center">{t("lab.result")}</th>
+            <th className="w-32 border border-neutral-500 px-2 py-1.5 text-center">{t("lab.result")}</th>
             <th className="border border-neutral-500 px-2 py-1.5 text-center">{t("lab.norm")}</th>
             <th className="w-24 border border-neutral-500 px-2 py-1.5 text-center">{t("lab.unit")}</th>
           </tr>

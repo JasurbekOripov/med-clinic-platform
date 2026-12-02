@@ -187,6 +187,7 @@ class LabResultService(
                 RowKind.NUMBER -> normal?.display()
                 RowKind.CHOICE -> row.options.filter(ChoiceOption::normal).joinToString(", ") { it.label }.ifEmpty { null }
                 RowKind.POS_NEG -> null
+                RowKind.TEXT -> row.normalText
                 else -> null
             }
             RowView(row, value, flag, norm, normal, normal?.low, normal?.high, critical?.low, critical?.high)

@@ -103,6 +103,8 @@ data class FormRow(
     /** POS_NEG: which answer is normal (usually negative). */
     val normalPositive: Boolean = false,
     val ranges: List<ReferenceRange> = emptyList(),
+    /** TEXT: the normal result as the lab writes it ("topilmadi"), printed in the norm column. */
+    val normalText: String? = null,
 ) {
     /** The most specific matching range of [kind]; on a tie the first in the lab's order. */
     fun rangeFor(p: PatientContext, kind: RangeKind = RangeKind.NORMAL): ReferenceRange? =
@@ -149,6 +151,7 @@ object FormValidator {
             if (Text.clean(row.name) == null) errors += FieldViolation("$at.name", "validation.not_blank")
             if (row.name.length > 200) errors += FieldViolation("$at.name", "validation.size", mapOf("max" to 200))
             if ((row.unit?.length ?: 0) > 30) errors += FieldViolation("$at.unit", "validation.size", mapOf("max" to 30))
+            if ((row.normalText?.length ?: 0) > 100) errors += FieldViolation("$at.normalText", "validation.size", mapOf("max" to 100))
             if (row.decimals !in 0..4) errors += FieldViolation("$at.decimals", "validation.range", mapOf("min" to 0, "max" to 4))
             if (row.kind == RowKind.CHOICE) {
                 val labels = row.options.map { Text.clean(it.label) }

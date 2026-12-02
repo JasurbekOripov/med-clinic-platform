@@ -12,7 +12,7 @@ import { fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import { useLabSections, useLabTemplateMutations, useLabTemplates, useServiceGroups, useServices } from "@/api/hooks";
 import type { FormRow, LabTemplate, PhysioState, ReferenceRange, RowKind } from "@/api/types";
-import { decimalsOf, formatRangeText, newRange, parsePastedRows, parseRangeText } from "./rangeText";
+import { decimalsOf, formatRangeText, newRange, parseDecimal, parsePastedRows } from "./rangeText";
 import { refLabel } from "./refLabel";
 import { uuid } from "./uuid";
 
@@ -171,17 +171,18 @@ export function LabFormEditor({
       </Card>
 
       {err("rows") && <p className="mb-3 text-sm font-medium text-danger">{err("rows")}</p>}
+      <p className="mb-2 text-xs text-muted-foreground">{t("lab.typesHelp")}</p>
       <Card className="overflow-x-auto">
-        <table className="w-full min-w-[960px] text-sm">
+        <table className="w-full min-w-[1060px] text-sm">
           <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className="w-10 px-3 py-2">#</th>
-              <th className="px-2 py-2">{t("lab.indicator")}</th>
-              <th className="w-44 px-2 py-2">{t("lab.resultType")}</th>
-              <th className="w-32 px-2 py-2">{t("lab.unit")}</th>
-              <th className="w-56 px-2 py-2">{t("lab.refFor")}</th>
-              <th className="w-44 px-2 py-2">{t("lab.norm")}</th>
-              <th className="w-32 px-2 py-2" />
+              <th className="min-w-44 px-2 py-2">{t("lab.indicator")}</th>
+              <th className="w-52 px-2 py-2">{t("lab.resultType")}</th>
+              <th className="w-28 px-2 py-2">{t("lab.unit")}</th>
+              <th className="w-48 px-2 py-2">{t("lab.refFor")}</th>
+              <th className="w-56 px-2 py-2">{t("lab.norm")}</th>
+              <th className="w-28 px-2 py-2" />
             </tr>
           </thead>
           {rows.map((row, i) => {
@@ -259,7 +260,19 @@ export function LabFormEditor({
                           </Select>
                         </label>
                       )}
-                      {row.kind === "TEXT" && <span className="text-xs text-muted-foreground">{t("lab.textHint")}</span>}
+                      {row.kind === "TEXT" && (
+                        <div className="space-y-1">
+                          <Input
+                            aria-label={t("lab.normalTextLabel")}
+                            placeholder={t("lab.normalTextPlaceholder")}
+                            value={row.normalText ?? ""}
+                            maxLength={100}
+                            onChange={(e) => setRow(i, { normalText: e.target.value || null })}
+                            className="h-9"
+                          />
+                          <p className="text-xs text-muted-foreground">{t("lab.textHint")}</p>
+                        </div>
+                      )}
                     </td>
                     <td className="px-2 py-2">{tools}</td>
                   </tr>
@@ -385,70 +398,102 @@ function isBlank(r: FormRow): boolean {
 
 /** The norm as one text box: "130 - 160", "≤ 5", "manfiy". Keeps what is being typed and follows outside changes. */
 function RangeCell({ label, value, invalid, onChange }: { label: string; value: ReferenceRange; invalid: boolean; onChange: (v: Pick<ReferenceRange, "low" | "high" | "text">) => void }) {
-  const [text, setText] = React.useState(formatRangeText(value));
+  const { t } = useTranslation();
+  // A norm written as words ("manfiy", "1:40 gacha") stays a text box; numbers get "from" and "to" fields.
+  if (value.text) {
+    return (
+      <Input
+        aria-label={label}
+        value={value.text}
+        maxLength={60}
+        aria-invalid={invalid ? true : undefined}
+        onChange={(e) => onChange(e.target.value.trim() ? { low: null, high: null, text: e.target.value } : { low: null, high: null, text: null })}
+        className="h-9"
+      />
+    );
+  }
+  return (
+    <div className="flex items-center gap-1.5">
+      <NumberCell label={`${label} — ${t("lab.from")}`} placeholder={t("lab.from")} value={value.low ?? null} invalid={invalid} onChange={(low) => onChange({ low, high: value.high ?? null, text: null })} />
+      <span className="text-muted-foreground">–</span>
+      <NumberCell label={`${label} — ${t("lab.to")}`} placeholder={t("lab.to")} value={value.high ?? null} invalid={invalid} onChange={(high) => onChange({ low: value.low ?? null, high, text: null })} />
+    </div>
+  );
+}
+
+/** Decimal input that keeps what is being typed ("4," or "0,5") and follows outside changes. */
+function NumberCell({ label, placeholder, value, invalid, onChange }: { label: string; placeholder: string; value: number | null; invalid: boolean; onChange: (v: number | null) => void }) {
+  const show = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
+  const [text, setText] = React.useState(show(value));
   React.useEffect(() => {
-    if (formatRangeText(parseRangeText(text)) !== formatRangeText(value)) setText(formatRangeText(value));
+    if (parseDecimal(text) !== value) setText(show(value));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only outside changes of the value matter
-  }, [value.low, value.high, value.text]);
+  }, [value]);
   return (
     <Input
       aria-label={label}
-      placeholder="—"
+      placeholder={placeholder}
+      inputMode="decimal"
       value={text}
-      maxLength={60}
       aria-invalid={invalid ? true : undefined}
       onChange={(e) => {
-        setText(e.target.value);
-        onChange(parseRangeText(e.target.value));
+        const next = e.target.value.replace(/[^0-9.,-]/g, "").slice(0, 16);
+        setText(next);
+        onChange(parseDecimal(next));
       }}
-      className="h-9 tabular-nums"
+      className="h-9 w-[5.5rem] text-right tabular-nums"
     />
   );
 }
 
+/** Ready answer lists for common list results, in the interface language (which answer is normal stays the lab's choice). */
+const PRESETS = ["presetPlus", "presetFound", "presetClear"] as const;
+
 /**
- * Answers of a "choice" row typed in one line ("Sariq, Qizil, Jigarrang"); clicking an answer marks it as the normal
- * one(s), so any other answer is flagged.
+ * A list result: the lab writes the possible answers once (one per line) and ticks the normal one(s); the lab worker
+ * then picks from this list, and any answer that is not ticked is flagged as out of norm.
  */
 function ChoiceOptions({ row, error, onChange }: { row: FormRow; error?: string; onChange: (o: FormRow["options"]) => void }) {
   const { t } = useTranslation();
-  const [text, setText] = React.useState(row.options.map((o) => o.label).join(", "));
-  const normal = new Map(row.options.map((o) => [o.label, o.normal]));
-  const parse = (value: string) =>
-    value.split(",").map((x) => x.trim()).filter(Boolean).filter((x, i, all) => all.indexOf(x) === i).slice(0, 30)
-      .map((label) => ({ label: label.slice(0, 100), normal: normal.get(label) ?? false }));
+  const set = (k: number, patch: Partial<FormRow["options"][number]>) => onChange(row.options.map((x, m) => (m === k ? { ...x, ...patch } : x)));
   return (
     <div className="space-y-1.5">
-      <Input
-        aria-label={t("lab.options")}
-        placeholder={t("lab.optionsPlaceholder")}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          onChange(parse(e.target.value));
-        }}
-        className="h-9"
-      />
-      {row.options.length > 0 && (
+      {row.options.length === 0 && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-muted-foreground">{t("lab.normalAnswerPick")}:</span>
-          {row.options.map((o, k) => (
+          <span className="text-muted-foreground">{t("lab.presets")}:</span>
+          {PRESETS.map((key) => (
             <button
-              key={o.label}
+              key={key}
               type="button"
-              aria-pressed={o.normal}
-              onClick={() => onChange(row.options.map((x, m) => (m === k ? { ...x, normal: !x.normal } : x)))}
-              className={cn(
-                "rounded-full border px-2.5 py-0.5 font-medium",
-                o.normal ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-border text-muted-foreground hover:bg-muted",
-              )}
+              onClick={() => onChange(t(`lab.${key}`).split(" / ").map((label, i) => ({ label, normal: i === 0 })))}
+              className="rounded-full border border-border px-2.5 py-0.5 font-medium hover:bg-muted"
             >
-              {o.normal && "✓ "}
-              {o.label}
+              {t(`lab.${key}`)}
             </button>
           ))}
         </div>
       )}
+      {row.options.map((o, k) => (
+        <div key={k} className="flex items-center gap-2">
+          <Input
+            aria-label={`${t("lab.option")} ${k + 1}`}
+            placeholder={`${t("lab.option")} ${k + 1}`}
+            value={o.label}
+            maxLength={100}
+            onChange={(e) => set(k, { label: e.target.value })}
+            className="h-9 flex-1"
+          />
+          <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs">
+            <input type="checkbox" className="size-4 accent-primary" checked={o.normal} onChange={(e) => set(k, { normal: e.target.checked })} />
+            {t("lab.isNormal")}
+          </label>
+          <Button size="icon" variant="ghost" aria-label={t("common.remove")} onClick={() => onChange(row.options.filter((_, m) => m !== k))}><X /></Button>
+        </div>
+      ))}
+      <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-primary hover:underline" onClick={() => onChange([...row.options, { label: "", normal: false }])}>
+        <Plus className="size-3.5" /> {t("lab.addOption")}
+      </button>
+      <p className="text-xs text-muted-foreground">{t("lab.choiceHint")}</p>
       {error && <p className="text-xs font-medium text-danger">{error}</p>}
     </div>
   );

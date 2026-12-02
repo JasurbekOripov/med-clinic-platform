@@ -164,6 +164,12 @@ result dates, section), the test title, then indicator · result · norm · unit
 norm ("Erkak 130–160; Ayol 120–140"), numbers are printed with a decimal comma, and a row keeps at least as many
 decimals as its norms use. "Tanlov" answers are typed in one line and the normal ones are clicked.
 
+Result types in the form editor (2026-12, following common LIS practice: numeric with low/high limits, a value
+list with answers marked normal, free text with a written normal result): **Raqam** — norm as two fields, from and to
+(per group: sex, age, state); **Roʻyxatdan tanlash** — the lab writes the answers once (one per line, or a ready list
+such as "manfiy / + / ++ / +++") and ticks the normal one(s); unticked answers are flagged; **Musbat / manfiy**;
+**Matn** — free text with a "normal result" text (`FormRow.normalText`) printed in the norm column; **Sarlavha**.
+
 Staff passwords (owner's decision, 2026-12): at least 4 characters on the clinic server (LAN only, login throttled);
 the internet-facing Vendor Platform keeps 8.
 
