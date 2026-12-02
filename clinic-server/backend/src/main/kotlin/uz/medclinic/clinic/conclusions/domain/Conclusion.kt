@@ -10,18 +10,42 @@ import java.util.UUID
 
 const val MAX_BODY = 20_000
 
-data class ConclusionText(val title: String, val body: String) {
+const val MAX_PRESCRIPTIONS = 30
+
+/** One line of the naznacheniya: what the patient takes, how much, how often, for how long. Only the name is required. */
+data class Prescription(
+    val name: String,
+    val dose: String? = null,
+    val frequency: String? = null,
+    val days: Int? = null,
+    val note: String? = null,
+)
+
+data class ConclusionText(val title: String, val body: String, val prescriptions: List<Prescription> = emptyList()) {
     companion object {
-        fun of(title: String?, body: String?): ConclusionText {
+        /** The text (diagnosis, findings) or at least one prescription is required; everything is cleaned and checked at once. */
+        fun of(title: String?, body: String?, prescriptions: List<Prescription>? = null): ConclusionText {
             val errors = mutableListOf<FieldViolation>()
             val cleanTitle = Text.clean(title)
             if (cleanTitle == null) errors += FieldViolation("title", "validation.not_blank")
             else if (cleanTitle.length > 200) errors += FieldViolation("title", "validation.size", mapOf("max" to 200))
             val cleanBody = Text.cleanMultiline(body)
-            if (cleanBody == null) errors += FieldViolation("body", "validation.not_blank")
-            else if (cleanBody.length > MAX_BODY) errors += FieldViolation("body", "validation.size", mapOf("max" to MAX_BODY))
+            if (cleanBody != null && cleanBody.length > MAX_BODY) errors += FieldViolation("body", "validation.size", mapOf("max" to MAX_BODY))
+            val rx = prescriptions.orEmpty()
+            if (rx.size > MAX_PRESCRIPTIONS) errors += FieldViolation("prescriptions", "validation.size", mapOf("max" to MAX_PRESCRIPTIONS))
+            val cleanRx = rx.mapIndexed { i, p ->
+                val at = "prescriptions[$i]"
+                val name = Text.clean(p.name)
+                if (name == null) errors += FieldViolation("$at.name", "validation.not_blank")
+                fun short(value: String?, field: String, max: Int): String? =
+                    Text.clean(value)?.also { if (it.length > max) errors += FieldViolation("$at.$field", "validation.size", mapOf("max" to max)) }
+                if (name != null && name.length > 200) errors += FieldViolation("$at.name", "validation.size", mapOf("max" to 200))
+                if (p.days != null && p.days !in 1..365) errors += FieldViolation("$at.days", "validation.range", mapOf("min" to 1, "max" to 365))
+                Prescription(name ?: "", short(p.dose, "dose", 100), short(p.frequency, "frequency", 100), p.days, short(p.note, "note", 200))
+            }
+            if (cleanBody == null && rx.isEmpty()) errors += FieldViolation("body", "validation.not_blank")
             if (errors.isNotEmpty()) throw ValidationException(errors)
-            return ConclusionText(cleanTitle!!, cleanBody!!)
+            return ConclusionText(cleanTitle!!, cleanBody.orEmpty(), cleanRx)
         }
     }
 }
@@ -84,7 +108,12 @@ data class ConclusionTemplate(
     }
 }
 
+/** A medicine as the doctor last prescribed it, to fill a new line in one click. */
+data class RecentPrescription(val name: String, val dose: String?, val frequency: String?, val days: Int?, val note: String?)
+
 interface ConclusionRepository {
+    /** The author's own previously prescribed medicines whose name contains [query], the most recent use of each. */
+    fun recentPrescriptions(authorId: UUID, query: String, limit: Int): List<RecentPrescription>
     fun insert(conclusion: Conclusion)
     fun findById(id: UUID): Conclusion?
     fun findByPatient(patientId: UUID): List<Conclusion>

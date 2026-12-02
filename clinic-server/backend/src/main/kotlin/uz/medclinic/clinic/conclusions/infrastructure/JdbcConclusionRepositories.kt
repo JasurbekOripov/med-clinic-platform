@@ -3,12 +3,16 @@ package uz.medclinic.clinic.conclusions.infrastructure
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.json.JsonMapper
 import uz.medclinic.clinic.conclusions.domain.Conclusion
 import uz.medclinic.clinic.conclusions.domain.ConclusionNote
 import uz.medclinic.clinic.conclusions.domain.ConclusionRepository
 import uz.medclinic.clinic.conclusions.domain.ConclusionTemplate
 import uz.medclinic.clinic.conclusions.domain.ConclusionTemplateRepository
 import uz.medclinic.clinic.conclusions.domain.ConclusionText
+import uz.medclinic.clinic.conclusions.domain.Prescription
+import uz.medclinic.clinic.conclusions.domain.RecentPrescription
 import uz.medclinic.clinic.shared.ClinicContext
 import uz.medclinic.platform.domain.DomainException
 import uz.medclinic.platform.persistence.instant
@@ -21,21 +25,36 @@ import java.sql.ResultSet
 import java.util.UUID
 
 @Repository
-class JdbcConclusionRepository(private val jdbc: JdbcClient, private val clinic: ClinicContext) : ConclusionRepository {
+class JdbcConclusionRepository(private val jdbc: JdbcClient, private val clinic: ClinicContext, private val json: JsonMapper) : ConclusionRepository {
+    override fun recentPrescriptions(authorId: UUID, query: String, limit: Int): List<RecentPrescription> =
+        jdbc.sql(
+            """
+            select distinct on (lower(p.name)) p.name, p.dose, p.frequency, p.days, p.note
+            from conclusion c
+            cross join lateral jsonb_to_recordset(c.prescriptions) as p(name text, dose text, frequency text, days int, note text)
+            where c.author_id = :author and p.name ilike :q escape '\'
+            order by lower(p.name), c.created_at desc
+            limit :limit
+            """,
+        ).param("author", authorId).param("q", "%${query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")}%").param("limit", limit)
+            .query { rs, _ -> RecentPrescription(rs.getString("name"), rs.getString("dose"), rs.getString("frequency"), rs.getObject("days") as Int?, rs.getString("note")) }
+            .list()
+
     override fun insert(conclusion: Conclusion) {
         val identity = clinic.current()
         try {
             jdbc.sql(
                 """
                 insert into conclusion (id, clinic_id, branch_id, patient_id, visit_id, visit_item_id, author_id, author_name, title, body,
-                                        created_at, updated_at, version)
-                values (:id, :clinicId, :branchId, :patientId, :visitId, :itemId, :authorId, :authorName, :title, :body, :createdAt, :updatedAt, 0)
+                                        prescriptions, created_at, updated_at, version)
+                values (:id, :clinicId, :branchId, :patientId, :visitId, :itemId, :authorId, :authorName, :title, :body,
+                        cast(:rx as jsonb), :createdAt, :updatedAt, 0)
                 """,
             )
                 .param("id", conclusion.id).param("clinicId", identity.clinicId).param("branchId", identity.branchId)
                 .param("patientId", conclusion.patientId).param("visitId", conclusion.visitId).param("itemId", conclusion.visitItemId)
                 .param("authorId", conclusion.authorId).param("authorName", conclusion.authorName)
-                .param("title", conclusion.text.title).param("body", conclusion.text.body)
+                .param("title", conclusion.text.title).param("body", conclusion.text.body).param("rx", json.writeValueAsString(conclusion.text.prescriptions))
                 .param("createdAt", conclusion.createdAt.toDb()).param("updatedAt", conclusion.updatedAt.toDb()).update()
         } catch (_: DuplicateKeyException) {
             throw DomainException("conclusion.already_written", DomainException.Kind.CONFLICT)
@@ -49,8 +68,12 @@ class JdbcConclusionRepository(private val jdbc: JdbcClient, private val clinic:
 
     override fun update(conclusion: Conclusion): Conclusion {
         val rows = jdbc.sql(
-            "update conclusion set title = :title, body = :body, updated_at = :updatedAt, version = version + 1 where id = :id and version = :version",
+            """
+            update conclusion set title = :title, body = :body, prescriptions = cast(:rx as jsonb), updated_at = :updatedAt, version = version + 1
+            where id = :id and version = :version
+            """,
         ).param("id", conclusion.id).param("title", conclusion.text.title).param("body", conclusion.text.body)
+            .param("rx", json.writeValueAsString(conclusion.text.prescriptions))
             .param("updatedAt", conclusion.updatedAt.toDb()).param("version", conclusion.version).update()
         requireVersionMatched(rows, "conclusion", conclusion.id)
         return conclusion.copy(version = conclusion.version + 1)
@@ -79,7 +102,7 @@ class JdbcConclusionRepository(private val jdbc: JdbcClient, private val clinic:
         visitItemId = rs.uuid("visit_item_id"),
         authorId = rs.uuid("author_id"),
         authorName = rs.getString("author_name"),
-        text = ConclusionText(rs.getString("title"), rs.getString("body")),
+        text = ConclusionText(rs.getString("title"), rs.getString("body"), json.readValue(rs.getString("prescriptions"), object : TypeReference<List<Prescription>>() {})),
         notes = emptyList(),
         createdAt = rs.instant("created_at"),
         updatedAt = rs.instant("updated_at"),

@@ -36,6 +36,7 @@ enum class Permission(val group: PermissionGroup) {
     PRICE_LIST_MANAGE(PermissionGroup.FINANCE),
     AGENT_MANAGE(PermissionGroup.FINANCE),
     REPORTS_VIEW(PermissionGroup.FINANCE),
+    PAYMENT_CORRECT(PermissionGroup.FINANCE),
 
     // Medical work
     MEDICAL_HISTORY_VIEW(PermissionGroup.MEDICAL),
@@ -67,6 +68,7 @@ object Permissions {
     const val HAS_PAYMENT_ACCEPT = "hasAuthority('PAYMENT_ACCEPT')"
     const val HAS_SHIFT_MANAGE = "hasAuthority('SHIFT_MANAGE')"
     const val HAS_REFUND = "hasAuthority('REFUND')"
+    const val HAS_PAYMENT_CORRECT = "hasAuthority('PAYMENT_CORRECT')"
     const val HAS_DEBT_VIEW = "hasAuthority('DEBT_VIEW')"
     const val HAS_REPORTS_VIEW = "hasAuthority('REPORTS_VIEW')"
 

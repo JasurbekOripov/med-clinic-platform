@@ -130,6 +130,14 @@ Printed conclusion: logo and clinic details from Settings, accent rule, title an
 Web: "Xulosa yozish" on the doctor's paid services → editor (title from the service, free text, own templates inserted at the
 cursor) → A4 print on the clinic letterhead; conclusions history on the patient page with print, same-day edit and notes.
 
+## 9a. Naznacheniya (prescriptions), 2026-12
+
+Owner's decision: doctors write prescriptions as rows inside the conclusion — medicine · dose · how often · days ·
+note (only the name required, up to 30 lines). They follow the conclusion's rules (author, same day; later only
+notes) and print as a table under the text on the letterhead. A conclusion needs text **or** at least one line.
+Typing a medicine the doctor prescribed before suggests it (only their own, `GET /api/v1/conclusions/prescriptions`)
+and fills the empty fields from the last use. No drug database ships with the program: names are the doctor's own.
+
 ## 10. Printing
 
 Printing goes through Chrome's print dialog, which lists every printer connected to that PC and remembers the last one.
@@ -143,6 +151,18 @@ and every reprint is audited (`payment.reprinted`). No fiscal receipts for now (
 Owner's decisions (2026-11): the lab creates its own result forms; ranges can differ by sex, age and state (pregnancy
 etc.); results typed by hand, no barcodes or analyzer link yet; "Tayyor" makes results visible to doctors and printable
 by Reception. The program ships with **no medical values**.
+
+Form editor (2026-12, after the owner showed the lab's current form): a table like the lab's paper form — indicator ·
+unit · whom the norm is for ("Erkak", "Ayol · Homiladorlik, 2-trimestr", "1–14 yil") · norm typed as text
+("130 - 160", "≤ 5", "manfiy"). Extra norm lines per indicator for other groups; critical limits via the same dialog.
+Rows can be pasted from Excel (name, unit, whom for, norm; one-cell lines become headings; repeated names add norms).
+Result entry and the printout show the same columns; the chosen norm comes from the server (`normalRange`). Typed
+digits are never rounded away when printed.
+
+Lab sections (2026-12): the lab creates its own sections (IXLA, IFA, Gematologiya, ...) under Laboratoriya → Boʻlimlar
+(`LAB_TEMPLATES_MANAGE`); each form belongs to at most one section. The work list filters by section (each lab PC
+remembers its choice), the forms list is grouped by section, and the section is printed under the result title. A
+section that still holds forms cannot be deleted (`lab.section_in_use`); switching it off keeps existing forms.
 
 | Module | Contents |
 |---|---|
@@ -172,6 +192,11 @@ expenses (recipient = a staff member or anyone else, mandatory comment, amount).
 | Debts | `DEBT_VIEW`: services allowed by the Admin before payment and still unpaid, with patient and total. |
 
 Every action is in the audit log with who, when and where (computer address and browser).
+
+Payment method correction (2026-12): the Admin (`PAYMENT_CORRECT`) changes a payment's method with a reason while
+the cashier's shift is still open (the Z report of a closed shift was counted and signed, so it stays as printed).
+Shift and period totals follow the payment's current method; every change is kept in `payment_correction`, shown
+under the receipt in "Cheklar" and audited. Changing the *amount* of a taken payment is not built: open question.
 
 ## 13. Backups
 

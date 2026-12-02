@@ -23,6 +23,7 @@ const payment: Payment = {
     { id: "t1", label: "K-007", queueName: "Kardiolog", room: "12", day: "2026-11-26", lines: [{ serviceName: "Kardiolog", doctorName: "Rahimov A.", amount: 160000 }] },
   ],
   createdAt: "2026-11-26T05:30:00Z",
+  corrections: [],
 };
 
 const clinic: PrintSettings = { name: "Shifo Med", address: "Toshkent, Chilonzor 5", receiptFooter: "Rahmat!", hasLogo: false };

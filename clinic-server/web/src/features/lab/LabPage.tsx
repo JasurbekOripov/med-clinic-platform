@@ -8,27 +8,30 @@ import { Badge } from "@medclinic/web-ui/components/ui/badge";
 import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Card } from "@medclinic/web-ui/components/ui/card";
 import { cn } from "@medclinic/web-ui/lib/utils";
-import { useLabTemplateMutations, useLabTemplates, useServices } from "@/api/hooks";
+import { useLabSections, useLabTemplateMutations, useLabTemplates, useServices } from "@/api/hooks";
 import type { LabTemplate } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 import { Segmented } from "@medclinic/web-ui/components/Common";
 import { copyOf, LabFormEditor } from "./LabFormEditor";
+import { LabSections } from "./LabSections";
 import { ResultEntry } from "./ResultEntry";
 import { WorkList } from "./WorkList";
 
-type Editing = { template?: LabTemplate; initial?: Pick<LabTemplate, "name" | "rows" | "serviceIds"> };
+type Editing = { template?: LabTemplate; initial?: Pick<LabTemplate, "name" | "rows" | "serviceIds" | "sectionId"> };
 
 /** Laboratory: the work list of paid tests (lab workers) and the result forms (who manages them). */
 export function LabPage() {
   const { t } = useTranslation();
   const { can } = usePermissions();
   const work = can("LAB_WORK");
-  const [tab, setTab] = React.useState<"work" | "forms">(work ? "work" : "forms");
+  const [tab, setTab] = React.useState<"work" | "forms" | "sections">(work ? "work" : "forms");
   const [openResult, setOpenResult] = React.useState<string | null>(null);
   if (openResult) return <ResultEntry id={openResult} onClose={() => setOpenResult(null)} />;
   const tabs = [
     ...(work ? [{ value: "work" as const, label: t("lab.work") }] : []),
-    ...(can("LAB_TEMPLATES_MANAGE") ? [{ value: "forms" as const, label: t("lab.forms") }] : []),
+    ...(can("LAB_TEMPLATES_MANAGE")
+      ? [{ value: "forms" as const, label: t("lab.forms") }, { value: "sections" as const, label: t("lab.sections") }]
+      : []),
   ];
   return (
     <>
@@ -38,6 +41,8 @@ export function LabPage() {
           <PageHeader title={t("lab.work")} subtitle={t("lab.workSubtitle")} />
           <WorkList onOpen={setOpenResult} />
         </>
+      ) : tab === "sections" ? (
+        <LabSections />
       ) : (
         <LabForms />
       )}
@@ -55,6 +60,12 @@ function LabForms() {
   const [editing, setEditing] = React.useState<Editing | null>(null);
   const [deleting, setDeleting] = React.useState<LabTemplate | null>(null);
   const serviceName = new Map((services.data ?? []).map((s) => [s.id, s.name]));
+  const sections = useLabSections();
+  // Forms grouped under their section, in the sections' order; forms without one come last.
+  const groups = [
+    ...(sections.data ?? []).map((s) => ({ key: s.id, title: s.name, items: (templates.data ?? []).filter((x) => x.sectionId === s.id) })),
+    { key: "none", title: t("lab.noSection"), items: (templates.data ?? []).filter((x) => !x.sectionId || !(sections.data ?? []).some((s) => s.id === x.sectionId)) },
+  ].filter((g) => g.items.length > 0);
 
   if (editing) return <LabFormEditor template={editing.template} initial={editing.initial} onClose={() => setEditing(null)} />;
 
@@ -72,8 +83,12 @@ function LabForms() {
       ) : templates.data.length === 0 ? (
         <Card><EmptyState text={t("lab.noForms")} action={manage ? <p className="text-sm">{t("lab.noFormsHint")}</p> : undefined} /></Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {templates.data.map((x) => (
+        <div className="space-y-6">
+          {groups.map((g) => (
+            <section key={g.key}>
+              {(groups.length > 1 || g.key !== "none") && <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{g.title}</h2>}
+              <div className="grid gap-4 md:grid-cols-2">
+          {g.items.map((x) => (
             <Card key={x.id} className={cn("p-5", !x.active && "opacity-60")}>
               <div className="flex items-start gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><FlaskConical className="size-5" aria-hidden /></div>
@@ -99,6 +114,9 @@ function LabForms() {
                 )}
               </div>
             </Card>
+          ))}
+              </div>
+            </section>
           ))}
         </div>
       )}

@@ -660,6 +660,69 @@
         }
       }
     },
+    "/api/v1/lab/sections/{id}" : {
+      "put" : {
+        "tags" : [ "lab-section-controller" ],
+        "operationId" : "update_7",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabSectionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabSectionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-section-controller" ],
+        "operationId" : "delete_4",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "version",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/lab/results/{id}" : {
       "get" : {
         "tags" : [ "lab-result-controller" ],
@@ -1119,7 +1182,7 @@
     "/api/v1/agents/{id}" : {
       "put" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "update_7",
+        "operationId" : "update_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1154,7 +1217,7 @@
       },
       "delete" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "delete_4",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1936,6 +1999,53 @@
         }
       }
     },
+    "/api/v1/lab/sections" : {
+      "get" : {
+        "tags" : [ "lab-section-controller" ],
+        "operationId" : "list_4",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LabSectionResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-section-controller" ],
+        "operationId" : "create_6",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabSectionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabSectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lab/results/{id}/ready" : {
       "post" : {
         "tags" : [ "lab-result-controller" ],
@@ -2578,7 +2688,7 @@
     "/api/v1/cashier/shifts" : {
       "get" : {
         "tags" : [ "shift-controller" ],
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -2852,6 +2962,43 @@
         }
       }
     },
+    "/api/v1/cashier/payments/{id}/method" : {
+      "post" : {
+        "tags" : [ "cashier-controller" ],
+        "operationId" : "changeMethod",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeMethodRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/backups/run" : {
       "post" : {
         "tags" : [ "backup-controller" ],
@@ -2940,7 +3087,7 @@
     "/api/v1/agents" : {
       "get" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2959,7 +3106,7 @@
       },
       "post" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "create_6",
+        "operationId" : "create_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3426,6 +3573,35 @@
                 "schema" : {
                   "type" : "string",
                   "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conclusions/prescriptions" : {
+      "get" : {
+        "tags" : [ "conclusion-controller" ],
+        "operationId" : "recentPrescriptions",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RecentPrescription"
+                  }
                 }
               }
             }
@@ -4528,6 +4704,10 @@
             "maxLength" : 200,
             "minLength" : 0
           },
+          "sectionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "serviceIds" : {
             "type" : "array",
             "items" : {
@@ -4610,6 +4790,10 @@
           "name" : {
             "type" : "string"
           },
+          "sectionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "serviceIds" : {
             "type" : "array",
             "items" : {
@@ -4640,6 +4824,44 @@
           }
         },
         "required" : [ "active", "id", "name", "rows", "serviceIds", "updatedAt", "version", "versionNo" ]
+      },
+      "LabSectionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active" ]
+      },
+      "LabSectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "id", "name", "version" ]
       },
       "RowValue" : {
         "type" : "object",
@@ -4734,6 +4956,9 @@
           "templateName" : {
             "type" : [ "string", "null" ]
           },
+          "sectionName" : {
+            "type" : [ "string", "null" ]
+          },
           "patient" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/LabPatient"
@@ -4814,6 +5039,13 @@
           },
           "norm" : {
             "type" : [ "string", "null" ]
+          },
+          "normalRange" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ReferenceRange"
+            }, {
+              "type" : "null"
+            } ]
           },
           "normalLow" : {
             "type" : [ "number", "null" ]
@@ -4897,11 +5129,41 @@
             "maxLength" : 20000,
             "minLength" : 0
           },
+          "prescriptions" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/Prescription"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          },
           "version" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           }
         }
+      },
+      "Prescription" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "dose" : {
+            "type" : [ "string", "null" ]
+          },
+          "frequency" : {
+            "type" : [ "string", "null" ]
+          },
+          "days" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name" ]
       },
       "ConclusionNoteResponse" : {
         "type" : "object",
@@ -4955,6 +5217,12 @@
           "body" : {
             "type" : "string"
           },
+          "prescriptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Prescription"
+            }
+          },
           "notes" : {
             "type" : "array",
             "items" : {
@@ -4977,7 +5245,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "authorId", "authorName", "body", "createdAt", "editable", "id", "notes", "patientId", "title", "updatedAt", "version", "visitId", "visitItemId" ]
+        "required" : [ "authorId", "authorName", "body", "createdAt", "editable", "id", "notes", "patientId", "prescriptions", "title", "updatedAt", "version", "visitId", "visitItemId" ]
       },
       "TemplateRequest" : {
         "type" : "object",
@@ -5912,6 +6180,14 @@
             "type" : [ "string", "null" ],
             "maxLength" : 20000,
             "minLength" : 0
+          },
+          "prescriptions" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/Prescription"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
           }
         }
       },
@@ -6203,6 +6479,30 @@
         },
         "required" : [ "itemIds" ]
       },
+      "MethodCorrectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "oldMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "newMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "byName" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "at", "byName", "newMethod", "oldMethod", "reason" ]
+      },
       "PaymentLineResponse" : {
         "type" : "object",
         "properties" : {
@@ -6279,9 +6579,15 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "corrections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MethodCorrectionResponse"
+            }
           }
         },
-        "required" : [ "amount", "cashierName", "createdAt", "id", "lines", "method", "receiptNo", "slips", "visitId", "visitNo" ]
+        "required" : [ "amount", "cashierName", "corrections", "createdAt", "id", "lines", "method", "receiptNo", "slips", "visitId", "visitNo" ]
       },
       "SlipLine" : {
         "type" : "object",
@@ -6327,6 +6633,24 @@
           }
         },
         "required" : [ "day", "id", "label", "lines", "queueName" ]
+      },
+      "ChangeMethodRequest" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "to" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        }
       },
       "BackupStartedResponse" : {
         "type" : "object",
@@ -6900,6 +7224,13 @@
               "type" : "null"
             } ]
           },
+          "sectionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "sectionName" : {
+            "type" : [ "string", "null" ]
+          },
           "status" : {
             "type" : "string",
             "enum" : [ "WAITING", "DRAFT", "READY" ]
@@ -6950,6 +7281,28 @@
           }
         },
         "required" : [ "beds", "ward" ]
+      },
+      "RecentPrescription" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "dose" : {
+            "type" : [ "string", "null" ]
+          },
+          "frequency" : {
+            "type" : [ "string", "null" ]
+          },
+          "days" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name" ]
       },
       "DoctorResponse" : {
         "type" : "object",

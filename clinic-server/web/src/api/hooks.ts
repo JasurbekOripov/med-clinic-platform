@@ -17,6 +17,10 @@ import type {
   ShiftSummary,
   LabResult,
   LabTemplate,
+  LabSection,
+  Prescription,
+  RecentPrescription,
+  LabSectionRequest,
   LabWorkItem,
   PhysioState,
   RowValue,
@@ -83,6 +87,7 @@ export const keys = {
   conclusions: (patientId: string) => ["conclusions", patientId] as const,
   conclusionTemplates: ["conclusion-templates"] as const,
   labTemplates: ["lab", "templates"] as const,
+  labSections: ["lab", "sections"] as const,
   tickets: (queueId: string) => ["queues", "tickets", queueId] as const,
 };
 
@@ -527,9 +532,19 @@ export function usePatientConclusions(patientId: string, enabled: boolean) {
 export function useSaveConclusion() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, ...body }: { id?: string; visitItemId?: string; title: string; body: string; version?: number }) =>
+    mutationFn: ({ id, ...body }: { id?: string; visitItemId?: string; title: string; body: string; prescriptions: Prescription[]; version?: number }) =>
       id ? http.put<Conclusion>(`/api/v1/conclusions/${id}`, body) : http.post<Conclusion>("/api/v1/conclusions", body),
     onSuccess: () => invalidate(["conclusions"]),
+  });
+}
+
+/** The doctor's own earlier medicines matching [q], to fill a prescription line (debounce [q] in the caller). */
+export function useRecentPrescriptions(q: string) {
+  return useQuery({
+    queryKey: ["conclusions", "prescriptions", q] as const,
+    queryFn: () => http.get<RecentPrescription[]>(`/api/v1/conclusions/prescriptions${query({ q })}`),
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -553,6 +568,16 @@ export function useReprint() {
   return useMutation({ mutationFn: (id: string) => http.post<Payment>(`/api/v1/cashier/payments/${id}/reprint`) });
 }
 
+/** The Admin's correction of a payment's method; shift totals and reports follow. */
+export function useChangePaymentMethod() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; from: PaymentMethod; to: PaymentMethod; reason: string }) =>
+      http.post<Payment>(`/api/v1/cashier/payments/${id}/method`, body),
+    onSuccess: () => invalidate(["cashier"]),
+  });
+}
+
 // ---------- laboratory ----------
 
 export function useLabTemplates() {
@@ -560,6 +585,12 @@ export function useLabTemplates() {
 }
 
 export const useLabTemplateMutations = () => useCatalogMutation<LabTemplateRequest, LabTemplate>("/api/v1/lab/templates", "lab");
+
+export function useLabSections() {
+  return useQuery({ queryKey: keys.labSections, queryFn: () => http.get<LabSection[]>("/api/v1/lab/sections") });
+}
+
+export const useLabSectionMutations = () => useCatalogMutation<LabSectionRequest, LabSection>("/api/v1/lab/sections", "lab");
 
 export function useLabWork() {
   return useQuery({ queryKey: ["lab", "work"], queryFn: () => http.get<LabWorkItem[]>("/api/v1/lab/work"), refetchInterval: 15_000 });

@@ -25,6 +25,7 @@ import java.util.UUID
 data class LabTemplateResponse(
     val id: UUID,
     val name: String,
+    val sectionId: UUID?,
     val serviceIds: List<UUID>,
     val rows: List<FormRow>,
     val versionNo: Int,
@@ -32,11 +33,12 @@ data class LabTemplateResponse(
     val updatedAt: Instant,
     val version: Int,
 ) {
-    constructor(t: LabTemplate) : this(t.id, t.name, t.serviceIds.sorted(), t.rows, t.versionNo, t.active, t.updatedAt, t.version)
+    constructor(t: LabTemplate) : this(t.id, t.name, t.sectionId, t.serviceIds.sorted(), t.rows, t.versionNo, t.active, t.updatedAt, t.version)
 }
 
 data class LabTemplateRequest(
     @field:Size(max = 200) val name: String?,
+    val sectionId: UUID? = null,
     @field:Size(max = 50) val serviceIds: Set<UUID> = emptySet(),
     @field:Size(max = 200) val rows: List<FormRow> = emptyList(),
     val active: Boolean = true,
@@ -58,12 +60,12 @@ class LabTemplateController(private val templates: LabTemplateService) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(Permissions.HAS_LAB_TEMPLATES_MANAGE)
-    fun create(@Valid @RequestBody body: LabTemplateRequest) = LabTemplateResponse(templates.create(body.name, body.serviceIds, body.rows, body.active))
+    fun create(@Valid @RequestBody body: LabTemplateRequest) = LabTemplateResponse(templates.create(body.name, body.sectionId, body.serviceIds, body.rows, body.active))
 
     @PutMapping("/{id}")
     @PreAuthorize(Permissions.HAS_LAB_TEMPLATES_MANAGE)
     fun update(@PathVariable id: UUID, @Valid @RequestBody body: LabTemplateRequest) = LabTemplateResponse(
-        templates.update(id, body.version ?: throw ValidationException("version", "validation.not_null"), body.name, body.serviceIds, body.rows, body.active),
+        templates.update(id, body.version ?: throw ValidationException("version", "validation.not_null"), body.name, body.sectionId, body.serviceIds, body.rows, body.active),
     )
 
     @DeleteMapping("/{id}")

@@ -79,6 +79,25 @@ export function PatientConclusions({ patient, query }: { patient: Patient; query
               <div className={expanded ? "mt-3 whitespace-pre-line font-serif leading-relaxed" : "mt-2 line-clamp-2 whitespace-pre-line text-sm text-muted-foreground"}>
                 {c.body}
               </div>
+              {c.prescriptions.length > 0 && (
+                <div className={expanded ? "mt-3 rounded-lg border border-border px-3 py-2 text-sm" : "mt-1 truncate text-xs text-muted-foreground"}>
+                  {expanded ? (
+                    <>
+                      <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("conclusions.prescriptions")}</div>
+                      <ol className="list-decimal space-y-0.5 pl-5">
+                        {c.prescriptions.map((p, i) => (
+                          <li key={i}>
+                            <span className="font-medium">{p.name}</span>
+                            {[p.dose, p.frequency, p.days ? t("conclusions.rxDaysValue", { count: p.days }) : null, p.note].filter(Boolean).map((x) => ` · ${x}`).join("")}
+                          </li>
+                        ))}
+                      </ol>
+                    </>
+                  ) : (
+                    `${t("conclusions.prescriptions")}: ${c.prescriptions.map((p) => p.name).join(", ")}`
+                  )}
+                </div>
+              )}
               {expanded &&
                 c.notes.map((n) => (
                   <div key={n.id} className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm">

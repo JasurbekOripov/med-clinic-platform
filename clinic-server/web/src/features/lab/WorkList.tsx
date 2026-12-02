@@ -1,12 +1,18 @@
 import { CheckCircle2, CircleDashed, PencilLine } from "lucide-react";
+import * as React from "react";
 import { useTranslation } from "react-i18next";
-import { EmptyState, ErrorState, Spinner } from "@medclinic/web-ui/components/Common";
+import { EmptyState, ErrorState, Segmented, Spinner } from "@medclinic/web-ui/components/Common";
 import { Badge } from "@medclinic/web-ui/components/ui/badge";
 import { Card } from "@medclinic/web-ui/components/ui/card";
 import { formatDateTime } from "@medclinic/web-ui/lib/format";
+import { safeStorage as storage } from "@medclinic/web-ui/lib/storage";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import { useLabWork } from "@/api/hooks";
 import type { LabWorkItem } from "@/api/types";
+
+const LAST_SECTION = "clinic.lab.section";
+const ALL = "all";
+const NONE = "none";
 
 const ICON = { WAITING: CircleDashed, DRAFT: PencilLine, READY: CheckCircle2 } as const;
 const TONE = { WAITING: "gray", DRAFT: "amber", READY: "green" } as const;
@@ -15,13 +21,34 @@ const TONE = { WAITING: "gray", DRAFT: "amber", READY: "green" } as const;
 export function WorkList({ onOpen }: { onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const { data, isPending, error, refetch } = useLabWork();
+  // Each lab PC remembers its section (the IFA room keeps seeing IFA work).
+  const [section, setSection] = React.useState<string>(() => storage.get(LAST_SECTION) ?? ALL);
   if (isPending) return <Spinner />;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (data.length === 0) return <Card><EmptyState text={t("lab.noWork")} /></Card>;
-  const open = data.filter((w) => w.status !== "READY");
-  const done = data.filter((w) => w.status === "READY");
+
+  const options = new Map<string, string>();
+  for (const w of data) options.set(w.sectionId ?? NONE, w.sectionName ?? t("lab.noSection"));
+  const chosen = section === ALL || options.has(section) ? section : ALL;
+  const visible = chosen === ALL ? data : data.filter((w) => (w.sectionId ?? NONE) === chosen);
+  const open = visible.filter((w) => w.status !== "READY");
+  const done = visible.filter((w) => w.status === "READY");
+  const choose = (v: string) => {
+    setSection(v);
+    storage.set(LAST_SECTION, v);
+  };
   return (
     <div className="space-y-5">
+      {(options.size > 1 || !options.has(NONE)) && (
+        <Segmented
+          value={chosen}
+          onChange={choose}
+          options={[
+            { value: ALL, label: t("lab.allSections") },
+            ...[...options].sort((a, b) => (a[0] === NONE ? 1 : b[0] === NONE ? -1 : a[1].localeCompare(b[1]))).map(([value, label]) => ({ value, label })),
+          ]}
+        />
+      )}
       <Section title={t("lab.toDo", { count: open.length })} items={open} onOpen={onOpen} />
       {done.length > 0 && <Section title={t("lab.doneToday", { count: done.length })} items={done} onOpen={onOpen} />}
     </div>

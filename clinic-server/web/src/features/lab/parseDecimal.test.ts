@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDecimal } from "./LabFormEditor";
+import { parseDecimal } from "./rangeText";
 
 describe("parseDecimal", () => {
   it("accepts comma or dot, keeps partial input empty", () => {

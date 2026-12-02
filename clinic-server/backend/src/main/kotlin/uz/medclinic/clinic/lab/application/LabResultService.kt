@@ -12,10 +12,12 @@ import uz.medclinic.clinic.lab.domain.Flag
 import uz.medclinic.clinic.lab.domain.FormRow
 import uz.medclinic.clinic.lab.domain.LabResult
 import uz.medclinic.clinic.lab.domain.LabResultRepository
+import uz.medclinic.clinic.lab.domain.LabSectionRepository
 import uz.medclinic.clinic.lab.domain.PatientContext
 import uz.medclinic.clinic.lab.domain.PhysioState
 import uz.medclinic.clinic.lab.domain.RangeKind
 import uz.medclinic.clinic.lab.domain.RangeSex
+import uz.medclinic.clinic.lab.domain.ReferenceRange
 import uz.medclinic.clinic.lab.domain.ResultEntry
 import uz.medclinic.clinic.lab.domain.ResultStatus
 import uz.medclinic.clinic.lab.domain.RowKind
@@ -38,12 +40,16 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
+data class WorkItem(val result: LabResult, val patient: PatientSummary?, val sectionId: UUID?, val sectionName: String?)
+
 /** One row as shown and printed: the value, its flag and the norm chosen for this patient. */
 data class RowView(
     val row: FormRow,
     val value: RowValue?,
     val flag: Flag?,
     val norm: String?,
+    /** The normal range chosen for this patient, so screens can say whom it is for ("men", "pregnancy, 2nd trimester"). */
+    val normalRange: ReferenceRange?,
     val normalLow: BigDecimal?,
     val normalHigh: BigDecimal?,
     val criticalLow: BigDecimal?,
@@ -54,6 +60,8 @@ data class ResultView(
     val result: LabResult,
     val patient: PatientSummary?,
     val templateName: String?,
+    /** The lab section of the form, printed on the result. */
+    val sectionName: String?,
     val rows: List<RowView>,
     /** The form has ranges for pregnancy / cycle phase / custom states: the lab picks the patient's state. */
     val usesStates: Boolean,
@@ -64,6 +72,7 @@ data class ResultView(
 class LabResultService(
     private val results: LabResultRepository,
     private val templates: LabTemplateService,
+    private val sections: LabSectionRepository,
     private val patients: PatientQueries,
     private val staff: StaffDirectory,
     private val audit: AuditRecorder,
@@ -89,11 +98,17 @@ class LabResultService(
     }
 
     @Transactional(readOnly = true)
-    fun workList(day: LocalDate?): List<Pair<LabResult, PatientSummary?>> {
+    fun workList(day: LocalDate?): List<WorkItem> {
         val d = day ?: TashkentTime.dateOf(clock.instant())
         val list = results.workList(TashkentTime.startOfDay(d), TashkentTime.endOfDayExclusive(d))
         val people = patients.findAll(list.map { it.patientId })
-        return list.map { it to people[it.patientId] }
+        // The form's current section: moving a form to another section moves its open work there too.
+        val sectionOfTemplate = templates.list().associate { it.id to it.sectionId }
+        val sectionNames = sections.findAll().associate { it.id to it.name }
+        return list.map { r ->
+            val sectionId = sectionOfTemplate[r.templateId]
+            WorkItem(r, people[r.patientId], sectionId, sectionId?.let(sectionNames::get))
+        }
     }
 
     /** [previewState] lets the entry screen show the norms for a state before saving it. */
@@ -151,7 +166,9 @@ class LabResultService(
     private fun buildView(r: LabResult, previewState: PhysioState?, previewCustom: String?): ResultView {
         val (_, rows) = formOf(r)
         val patient = patients.find(r.patientId)
-        val templateName = runCatching { templates.get(r.templateId).name }.getOrNull()
+        val template = runCatching { templates.get(r.templateId) }.getOrNull()
+        val templateName = template?.name
+        val sectionName = template?.sectionId?.let { sections.findById(it)?.name }
         val day = r.readyAt?.let(TashkentTime::dateOf) ?: TashkentTime.dateOf(clock.instant())
         val context = patient?.let {
             PatientContext(if (it.gender == "FEMALE") RangeSex.FEMALE else RangeSex.MALE, it.birthDate, day, previewState ?: r.state, previewCustom ?: r.customState)
@@ -172,10 +189,10 @@ class LabResultService(
                 RowKind.POS_NEG -> null
                 else -> null
             }
-            RowView(row, value, flag, norm, normal?.low, normal?.high, critical?.low, critical?.high)
+            RowView(row, value, flag, norm, normal, normal?.low, normal?.high, critical?.low, critical?.high)
         }
         val states = rows.flatMap { it.ranges }.filter { it.state != PhysioState.NONE }
-        return ResultView(r, patient, templateName, views, states.isNotEmpty(), states.mapNotNull { it.customState }.distinct())
+        return ResultView(r, patient, templateName, sectionName, views, states.isNotEmpty(), states.mapNotNull { it.customState }.distinct())
     }
 
     private fun load(id: UUID): LabResult = results.findById(id) ?: throw NotFoundException(ENTITY, id)

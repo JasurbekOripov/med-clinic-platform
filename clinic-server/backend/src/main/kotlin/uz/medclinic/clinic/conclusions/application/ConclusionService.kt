@@ -10,6 +10,7 @@ import uz.medclinic.clinic.conclusions.domain.ConclusionRepository
 import uz.medclinic.clinic.conclusions.domain.ConclusionTemplate
 import uz.medclinic.clinic.conclusions.domain.ConclusionTemplateRepository
 import uz.medclinic.clinic.conclusions.domain.ConclusionText
+import uz.medclinic.clinic.conclusions.domain.RecentPrescription
 import uz.medclinic.clinic.identity.api.StaffDirectory
 import uz.medclinic.clinic.visits.api.VisitQueries
 import uz.medclinic.common.Ids
@@ -72,6 +73,11 @@ class ConclusionService(
         return get(id)
     }
 
+    /** The signed-in doctor's own medicines, for filling a prescription line from an earlier one. */
+    @Transactional(readOnly = true)
+    fun recentPrescriptions(query: String?): List<RecentPrescription> =
+        conclusions.recentPrescriptions(CurrentActor.staffId(), query?.trim().orEmpty().take(100), 15)
+
     @Transactional(readOnly = true)
     fun get(id: UUID): Conclusion = conclusions.findById(id) ?: throw NotFoundException(ENTITY, id)
 
@@ -115,7 +121,10 @@ class ConclusionService(
 
     private fun nameOf(staffId: UUID): String = staff.find(staffId)?.fullName ?: CurrentActor.get().actorName
 
-    private fun snapshot(c: Conclusion) = mapOf("visitItemId" to c.visitItemId, "title" to c.text.title, "body" to c.text.body)
+    private fun snapshot(c: Conclusion) = mapOf(
+        "visitItemId" to c.visitItemId, "title" to c.text.title, "body" to c.text.body,
+        "prescriptions" to c.text.prescriptions.map { listOfNotNull(it.name, it.dose, it.frequency, it.days?.let { d -> "$d d" }, it.note).joinToString(" · ") },
+    )
 
     private companion object {
         const val ENTITY = "conclusion"

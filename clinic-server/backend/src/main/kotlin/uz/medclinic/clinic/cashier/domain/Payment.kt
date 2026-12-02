@@ -32,6 +32,8 @@ data class Payment(
     val createdAt: Instant,
     /** The cashier's open shift the money went into (null only for payments made before shifts existed). */
     val shiftId: UUID? = null,
+    /** Method changes made by the Admin, oldest first. */
+    val corrections: List<MethodCorrection> = emptyList(),
 ) {
     init {
         require(lines.isNotEmpty())
@@ -40,7 +42,20 @@ data class Payment(
     val amount: Long get() = lines.sumOf { it.amount }
 }
 
+data class MethodCorrection(
+    val id: UUID,
+    val oldMethod: PaymentMethod,
+    val newMethod: PaymentMethod,
+    val reason: String,
+    val byId: UUID,
+    val byName: String,
+    val at: Instant,
+)
+
 interface PaymentRepository {
+    /** Sets the method if it is still [MethodCorrection.oldMethod] and records the change; false if it changed meanwhile. */
+    fun changeMethod(paymentId: UUID, correction: MethodCorrection): Boolean
+
     /** Assigns the receipt number. */
     fun insert(payment: Payment): Payment
     fun findById(id: UUID): Payment?

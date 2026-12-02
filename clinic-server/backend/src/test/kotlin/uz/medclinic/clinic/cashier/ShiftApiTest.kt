@@ -117,4 +117,34 @@ class ShiftApiTest : IntegrationTest() {
         pay(json(mockMvc.get("/api/v1/visits/${v.path("id").asString()}") { with(asStaff(reception)) }), 0, "CASH").andExpect { status { isCreated() } }
         mockMvc.get("/api/v1/cashier/debts") { with(asStaff(cashier)) }.andExpect { jsonPath("$.length()") { value(0) } }
     }
+
+    @Test
+    fun `the admin corrects a payment's method while the shift is open, with a reason, and the shift totals follow`() {
+        val shift = json(post("/api/v1/cashier/shifts", "{}", cashier))
+        val paymentId = id(pay(visit(consultation), 0, "CASH").andExpect { status { isCreated() } })
+        val change = { as_: StaffMember, body: String -> post("/api/v1/cashier/payments/$paymentId/method", body, as_) }
+
+        change(cashier, """{"from":"CASH","to":"CARD","reason":"Terminal"}""").andExpect { status { isForbidden() } }
+        change(admin, """{"from":"CASH","to":"CARD","reason":" "}""").andExpect { jsonPath("$.fieldErrors[0].field") { value("reason") } }
+        change(admin, """{"from":"CASH","to":"CASH","reason":"Xato"}""").andExpect { jsonPath("$.fieldErrors[0].code") { value("payment.same_method") } }
+        change(admin, """{"from":"CASH","to":"CARD","reason":"Kassir naqd tugmasini bosgan, toʻlov terminal orqali"}""").andExpect {
+            status { isOk() }
+            jsonPath("$.method") { value("CARD") }
+            jsonPath("$.corrections[0].oldMethod") { value("CASH") }
+            jsonPath("$.corrections[0].byName") { value("Test Admin") }
+        }
+        // Someone else's stale view (still "cash") cannot overwrite the change.
+        change(admin, """{"from":"CASH","to":"TRANSFER","reason":"Xato"}""").andExpect { status { isConflict() } }
+        mockMvc.get("/api/v1/cashier/shifts/current") { with(asStaff(cashier)) }.andExpect {
+            jsonPath("$.totals.cash") { value(0) }
+            jsonPath("$.totals.card") { value(150000) }
+        }
+
+        val version = json(mockMvc.get("/api/v1/cashier/shifts/current") { with(asStaff(cashier)) }).path("version").asInt()
+        post("/api/v1/cashier/shifts/${shift.path("id").asString()}/close", """{"countedCash":0,"version":$version}""", cashier).andExpect { status { isOk() } }
+        change(admin, """{"from":"CARD","to":"CASH","reason":"Xato"}""").andExpect { jsonPath("$.code") { value("payment.shift_closed") } }
+        val audited = jdbc.sql("select count(*) from audit_log where action = 'payment.method_changed'").query(Long::class.java).single()
+        assertThat(audited).isEqualTo(1)
+    }
 }
+

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
@@ -143,4 +144,28 @@ class LabResultApiTest : IntegrationTest() {
         val empty = work()[0].path("id").asString()
         post("/api/v1/lab/results/$empty/ready", """{"version":0}""", lab).andExpect { jsonPath("$.code") { value("lab.result_empty") } }
     }
+
+    @Test
+    fun `the lab creates its sections, files forms under them, and the worklist and result carry the section`() {
+        val ixla = id(post("/api/v1/lab/sections", """{"name":" IXLA "}""", lab).andExpect { status { isCreated() } })
+        post("/api/v1/lab/sections", """{"name":"ixla"}""", lab).andExpect { jsonPath("$.code") { value("lab.section_exists") } }
+        post("/api/v1/lab/sections", """{"name":"IFA"}""", doctor).andExpect { status { isForbidden() } }
+
+        val form = json(mockMvc.get("/api/v1/lab/templates") { with(asStaff(lab)) })[0]
+        val formId = form.path("id").asString()
+        mockMvc.put("/api/v1/lab/templates/$formId") {
+            with(asStaff(lab)); contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Qon tahlili","sectionId":"$ixla","serviceIds":["$blood"],"rows":${form.path("rows")},"version":${form.path("version").asInt()}}"""
+        }.andExpect { status { isOk() }; jsonPath("$.sectionId") { value(ixla) } }
+
+        payAll(visit(blood))
+        val item = work()[0]
+        assertThat(item.path("sectionName").asString()).isEqualTo("IXLA")
+        val result = json(mockMvc.get("/api/v1/lab/results/${item.path("id").asString()}") { with(asStaff(lab)) })
+        assertThat(result.path("sectionName").asString()).isEqualTo("IXLA")
+
+        // A section with forms cannot be deleted; the lab moves the forms first.
+        mockMvc.delete("/api/v1/lab/sections/$ixla?version=0") { with(asStaff(lab)) }.andExpect { jsonPath("$.code") { value("lab.section_in_use") } }
+    }
 }
+

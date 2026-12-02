@@ -248,7 +248,8 @@
     "INPATIENT_WORK": "Statsionar",
     "OPERATIONS_WORK": "Operatsiyalar",
     "PATIENT_DELETE": "Bemorni oʻchirish",
-    "AGENT_MANAGE": "Agentlar"
+    "AGENT_MANAGE": "Agentlar",
+    "PAYMENT_CORRECT": "Toʻlov turini tuzatish"
   },
   "settings": {
     "title": "Sozlamalar",
@@ -466,7 +467,10 @@
       "item_not_refundable": "Faqat toʻlangan xizmatni qaytarish mumkin"
     },
     "payment": {
-      "amount_changed": "Tashrif oʻzgargan, summa endi boshqa. Roʻyxat yangilandi — qayta tekshiring."
+      "amount_changed": "Tashrif oʻzgargan, summa endi boshqa. Roʻyxat yangilandi — qayta tekshiring.",
+      "same_method": "Boshqa toʻlov turini tanlang",
+      "shift_closed": "Kassir smenasi yopilgan: Z-hisobot chop etilgan, toʻlovni endi oʻzgartirib boʻlmaydi",
+      "no_shift": "Bu toʻlov smenaga bogʻlanmagan, oʻzgartirib boʻlmaydi"
     },
     "queue": {
       "prefix_taken": "Bu harf band",
@@ -504,7 +508,10 @@
       "result_empty": "Avval natijalarni kiriting",
       "result_not_ready": "Natija hali tayyor emas",
       "unknown_row": "Bunday koʻrsatkich yoʻq",
-      "value_invalid": "Notoʻgʻri qiymat"
+      "value_invalid": "Notoʻgʻri qiymat",
+      "section_exists": "Bunday nomli boʻlim bor",
+      "section_in_use": "Boʻlimda {{count}} ta shakl bor (masalan, “{{form}}”). Avval shakllarni boshqa boʻlimga oʻtkazing.",
+      "unknown_section": "Boʻlim topilmadi yoki faol emas"
     },
     "shift": {
       "not_open": "Smena ochilmagan. Avval smenani oching.",
@@ -684,7 +691,14 @@
     "noReceipts": "Toʻlovlar yoʻq",
     "reprint": "Qayta chop etish",
     "receipts": "Cheklar",
-    "desk": "Kassa"
+    "desk": "Kassa",
+    "changeMethod": "Toʻlov turini oʻzgartirish",
+    "changeMethodShort": "Turini oʻzgartirish",
+    "changeMethodHint": "Chek №{{no}}, {{amount}} soʻm, hozir: {{method}}. Kassirning smenasi ochiq boʻlgandagina oʻzgartirish mumkin; smena hisobi avtomatik yangilanadi.",
+    "newMethod": "Yangi toʻlov turi",
+    "changeReason": "Sababi",
+    "changeMethodConfirm": "Oʻzgartirish",
+    "methodChanged": "{{from}} → {{to}}: {{by}}, {{at}}"
   },
   "receipt": {
     "number": "Chek №",
@@ -751,7 +765,21 @@
     "notes": "Qoʻshimchalar",
     "doctor": "Shifokor",
     "signature": "imzo",
-    "stamp": "M.Oʻ."
+    "stamp": "M.Oʻ.",
+    "prescriptions": "Tayinlovlar",
+    "prescriptionsHint": "Har bir dori alohida qatorda. Avval yozgan dorilaringiz nomini yozishni boshlasangiz, taklif qilinadi va miqdori bilan toʻldiriladi.",
+    "addPrescription": "Dori qoʻshish",
+    "rxName": "Dori",
+    "rxDose": "Miqdori",
+    "rxFrequency": "Qabul qilish",
+    "rxDays": "Kun",
+    "rxNote": "Izoh",
+    "rxDaysValue": "{{count}} kun",
+    "freq1": "kuniga 1 marta",
+    "freq2": "kuniga 2 marta",
+    "freq3": "kuniga 3 marta",
+    "freqNeeded": "zarur boʻlganda",
+    "bodyOrRx": "Xulosa matni yoki kamida bitta dori kerak"
   },
   "lab": {
     "forms": "Tahlil shakllari",
@@ -859,7 +887,28 @@
       "CRITICAL_HIGH": "Xavfli darajada yuqori",
       "ABNORMAL": "Meʼyordan tashqari",
       "critical": "Xavfli qiymat"
-    }
+    },
+    "refFor": "Meʼyor kim uchun",
+    "forEveryone": "Hammaga",
+    "addNormFor": "Boshqa guruh uchun meʼyor (ayol, bola, homilador…)",
+    "addIndicator": "Koʻrsatkich qoʻshish",
+    "paste": "Exceldan joylashtirish",
+    "pasteHint": "Excelda qatorlarni belgilab nusxa oling (Ctrl+C) va shu yerga qoʻying (Ctrl+V). Ustunlar: koʻrsatkich, birlik, meʼyor kim uchun, meʼyor. Bitta katakli qator — boʻlim sarlavhasi. Bir xil nomli qatorlar bitta koʻrsatkichning turli meʼyorlari boʻladi.",
+    "pasteAdd": "{{count}} ta qatorni qoʻshish",
+    "refForHint": "Boʻsh qoldirilgan maydonlar — hammaga. Bemorga eng aniq mos meʼyor tanlanadi.",
+    "criticalHint": "Bu xavfli chegara (meʼyor emas): undan chiqsa natija qizil bilan belgilanadi",
+    "textHint": "Natija erkin matn bilan yoziladi",
+    "section": "Boʻlim",
+    "sections": "Boʻlimlar",
+    "sectionsSubtitle": "Laboratoriya boʻlimlari: IXLA, IFA, biokimyo va h.k. Har bir tahlil shakli bitta boʻlimga tegishli; ishlar roʻyxatini boʻlim boʻyicha koʻrish mumkin, natijada boʻlim nomi chop etiladi.",
+    "newSection": "Boʻlim qoʻshish",
+    "sectionPlaceholder": "Masalan: IXLA",
+    "noSections": "Hali boʻlimlar yoʻq",
+    "noSectionsHint": "Boʻlimlarni “Boʻlimlar” boʻlimida yarating",
+    "allSections": "Hammasi",
+    "noSection": "Boʻlimsiz",
+    "formsCountShort": "Shakllar: {{count}}",
+    "confirmDeleteSection": "“{{name}}” boʻlimini oʻchirasizmi?"
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",

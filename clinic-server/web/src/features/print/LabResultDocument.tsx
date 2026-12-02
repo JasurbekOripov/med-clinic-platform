@@ -3,16 +3,23 @@ import { formatDateTime } from "@medclinic/web-ui/lib/format";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import type { LabResult, PrintSettings } from "@/api/types";
 import { flagMark, formatValue, isAbnormal, isCritical } from "@/features/lab/flags";
+import { refLabel } from "@/features/lab/refLabel";
 import { A4Page, DocumentTitle, LetterheadHeader, PatientBox, SignatureFooter } from "./Letterhead";
 
 /** A4 lab result: values outside the norm in bold with ↑/↓, critical values double-marked, the norm chosen for this patient. */
 export function LabResultDocument({ result, clinic }: { result: LabResult; clinic: PrintSettings | undefined }) {
   const { t } = useTranslation();
+  // "Whom for" only when some norm is for a group (men, children...); a column of blanks is noise on paper.
+  const showWho = result.rows.some((r) => r.row.kind === "NUMBER" && refLabel(r.normalRange, t) !== "");
+  const cols = showWho ? 5 : 4;
   const state = result.state !== "NONE" ? (result.state === "CUSTOM" ? result.customState ?? "" : t(`lab.stateName.${result.state}`)) : null;
   return (
     <A4Page>
       <LetterheadHeader clinic={clinic} />
-      <DocumentTitle title={result.templateName ?? result.serviceName} subtitle={formatDateTime(result.readyAt ?? result.createdAt)} />
+      <DocumentTitle
+        title={result.templateName ?? result.serviceName}
+        subtitle={[result.sectionName && `${t("lab.section")}: ${result.sectionName}`, formatDateTime(result.readyAt ?? result.createdAt)].filter(Boolean).join(" · ")}
+      />
       {result.patient && <PatientBox patient={result.patient} extra={state ? { label: t("lab.state"), value: state } : undefined} />}
       <table className="mt-5 w-full border-collapse font-sans text-[10.5pt]">
         <thead>
@@ -20,14 +27,15 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
             <th className="py-1.5 pr-3">{t("lab.indicator")}</th>
             <th className="py-1.5 pr-3 text-right">{t("lab.result")}</th>
             <th className="py-1.5 pr-3">{t("lab.unit")}</th>
+            {showWho && <th className="py-1.5 pr-3">{t("lab.refFor")}</th>}
             <th className="py-1.5">{t("lab.norm")}</th>
           </tr>
         </thead>
         <tbody>
-          {result.rows.map(({ row, value, flag, norm }) =>
+          {result.rows.map(({ row, value, flag, norm, normalRange }) =>
             row.kind === "HEADER" ? (
               <tr key={row.id}>
-                <td colSpan={4} className="pb-1 pt-3 text-[10pt] font-bold uppercase tracking-wide">{row.name}</td>
+                <td colSpan={cols} className="pb-1 pt-3 text-[10pt] font-bold uppercase tracking-wide">{row.name}</td>
               </tr>
             ) : (
               <tr key={row.id} className="border-b border-neutral-300 align-top">
@@ -36,6 +44,7 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
                   {display(value, row.kind, row.decimals, t)} {flagMark(flag)}
                 </td>
                 <td className="py-1.5 pr-3">{row.unit}</td>
+                {showWho && <td className="py-1.5 pr-3">{row.kind === "NUMBER" ? refLabel(normalRange, t) : ""}</td>}
                 <td className="py-1.5">{row.kind === "POS_NEG" ? t(row.normalPositive ? "lab.positive" : "lab.negative") : norm ?? ""}</td>
               </tr>
             ),
