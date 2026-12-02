@@ -6,6 +6,7 @@ import uz.medclinic.clinic.audit.api.AuditEvent
 import uz.medclinic.clinic.audit.api.AuditRecorder
 import uz.medclinic.clinic.catalog.api.CatalogQueries
 import uz.medclinic.clinic.lab.domain.FormRow
+import uz.medclinic.clinic.lab.domain.LabSectionRepository
 import uz.medclinic.clinic.lab.domain.LabTemplate
 import uz.medclinic.clinic.lab.domain.LabTemplateRepository
 import uz.medclinic.common.Ids
@@ -20,6 +21,7 @@ import java.util.UUID
 @Service
 class LabTemplateService(
     private val templates: LabTemplateRepository,
+    private val sections: LabSectionRepository,
     private val catalog: CatalogQueries,
     private val audit: AuditRecorder,
     private val clock: Clock,
@@ -31,11 +33,12 @@ class LabTemplateService(
     fun get(id: UUID): LabTemplate = templates.findById(id) ?: throw NotFoundException(ENTITY, id)
 
     @Transactional
-    fun create(name: String?, serviceIds: Set<UUID>, rows: List<FormRow>, active: Boolean): LabTemplate {
+    fun create(name: String?, sectionId: UUID?, serviceIds: Set<UUID>, rows: List<FormRow>, active: Boolean): LabTemplate {
         val (cleanName, cleanRows) = LabTemplate.validated(name, rows)
+        checkSection(sectionId, null)
         checkServices(serviceIds, null)
         val now = clock.instant()
-        val template = LabTemplate(Ids.newId(), cleanName, serviceIds, cleanRows, 1, Ids.newId(), active, now, now, null, 0)
+        val template = LabTemplate(Ids.newId(), cleanName, sectionId, serviceIds, cleanRows, 1, Ids.newId(), active, now, now, null, 0)
         templates.insert(template)
         audit.record(AuditEvent("lab_template.created", ENTITY, template.id, after = snapshot(template)))
         return template
@@ -43,13 +46,14 @@ class LabTemplateService(
 
     /** A change of the rows becomes a new version; results already entered keep theirs. */
     @Transactional
-    fun update(id: UUID, version: Int, name: String?, serviceIds: Set<UUID>, rows: List<FormRow>, active: Boolean): LabTemplate {
+    fun update(id: UUID, version: Int, name: String?, sectionId: UUID?, serviceIds: Set<UUID>, rows: List<FormRow>, active: Boolean): LabTemplate {
         val current = load(id, version)
         val (cleanName, cleanRows) = LabTemplate.validated(name, rows)
+        checkSection(sectionId, current)
         checkServices(serviceIds, current)
         val changedRows = cleanRows != current.rows
         val updated = templates.update(
-            current.copy(name = cleanName, serviceIds = serviceIds, rows = cleanRows, active = active, updatedAt = clock.instant()),
+            current.copy(name = cleanName, sectionId = sectionId, serviceIds = serviceIds, rows = cleanRows, active = active, updatedAt = clock.instant()),
             changedRows, CurrentActor.get().actorId,
         )
         audit.record(AuditEvent("lab_template.updated", ENTITY, id, before = snapshot(current), after = snapshot(updated)))
@@ -71,6 +75,13 @@ class LabTemplateService(
     @Transactional(readOnly = true)
     fun rowsOfVersion(versionId: UUID): List<FormRow> = templates.rowsOfVersion(versionId) ?: throw NotFoundException("lab_template_version", versionId)
 
+    /** A new choice must be a live, active section; keeping an existing (since deactivated) one is fine. */
+    private fun checkSection(sectionId: UUID?, current: LabTemplate?) {
+        if (sectionId == null || sectionId == current?.sectionId) return
+        val section = sections.findById(sectionId)
+        if (section == null || !section.active) throw ValidationException("sectionId", "lab.unknown_section")
+    }
+
     private fun checkServices(serviceIds: Set<UUID>, current: LabTemplate?) {
         if (serviceIds.size > 50) throw ValidationException("serviceIds", "validation.size", mapOf("max" to 50))
         val added = serviceIds - current?.serviceIds.orEmpty()
@@ -86,7 +97,7 @@ class LabTemplateService(
     }
 
     private fun snapshot(t: LabTemplate) = mapOf(
-        "name" to t.name, "versionNo" to t.versionNo, "active" to t.active, "services" to t.serviceIds.map(UUID::toString).sorted(), "rows" to t.rows.size,
+        "name" to t.name, "sectionId" to t.sectionId, "versionNo" to t.versionNo, "active" to t.active, "services" to t.serviceIds.map(UUID::toString).sorted(), "rows" to t.rows.size,
     )
 
     private companion object {

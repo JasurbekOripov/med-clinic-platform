@@ -660,6 +660,69 @@
         }
       }
     },
+    "/api/v1/lab/sections/{id}" : {
+      "put" : {
+        "tags" : [ "lab-section-controller" ],
+        "operationId" : "update_7",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabSectionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabSectionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-section-controller" ],
+        "operationId" : "delete_4",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "version",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/lab/results/{id}" : {
       "get" : {
         "tags" : [ "lab-result-controller" ],
@@ -1119,7 +1182,7 @@
     "/api/v1/agents/{id}" : {
       "put" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "update_7",
+        "operationId" : "update_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1154,7 +1217,7 @@
       },
       "delete" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "delete_4",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1936,6 +1999,53 @@
         }
       }
     },
+    "/api/v1/lab/sections" : {
+      "get" : {
+        "tags" : [ "lab-section-controller" ],
+        "operationId" : "list_4",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LabSectionResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-section-controller" ],
+        "operationId" : "create_6",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabSectionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabSectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lab/results/{id}/ready" : {
       "post" : {
         "tags" : [ "lab-result-controller" ],
@@ -2578,7 +2688,7 @@
     "/api/v1/cashier/shifts" : {
       "get" : {
         "tags" : [ "shift-controller" ],
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -2940,7 +3050,7 @@
     "/api/v1/agents" : {
       "get" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2959,7 +3069,7 @@
       },
       "post" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "create_6",
+        "operationId" : "create_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4528,6 +4638,10 @@
             "maxLength" : 200,
             "minLength" : 0
           },
+          "sectionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "serviceIds" : {
             "type" : "array",
             "items" : {
@@ -4610,6 +4724,10 @@
           "name" : {
             "type" : "string"
           },
+          "sectionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "serviceIds" : {
             "type" : "array",
             "items" : {
@@ -4640,6 +4758,44 @@
           }
         },
         "required" : [ "active", "id", "name", "rows", "serviceIds", "updatedAt", "version", "versionNo" ]
+      },
+      "LabSectionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active" ]
+      },
+      "LabSectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "id", "name", "version" ]
       },
       "RowValue" : {
         "type" : "object",
@@ -4732,6 +4888,9 @@
             "type" : "string"
           },
           "templateName" : {
+            "type" : [ "string", "null" ]
+          },
+          "sectionName" : {
             "type" : [ "string", "null" ]
           },
           "patient" : {
@@ -6907,6 +7066,13 @@
               "type" : "null"
             } ]
           },
+          "sectionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "sectionName" : {
+            "type" : [ "string", "null" ]
+          },
           "status" : {
             "type" : "string",
             "enum" : [ "WAITING", "DRAFT", "READY" ]
@@ -7176,13 +7342,13 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
-          "headerName" : {
-            "type" : "string"
-          },
           "parameterName" : {
             "type" : "string"
           },
           "token" : {
+            "type" : "string"
+          },
+          "headerName" : {
             "type" : "string"
           }
         },

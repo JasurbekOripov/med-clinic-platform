@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lab/sections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_7"];
+        post?: never;
+        delete: operations["delete_4"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab/results/{id}": {
         parameters: {
             query?: never;
@@ -300,9 +316,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_7"];
+        put: operations["update_8"];
         post?: never;
-        delete: operations["delete_4"];
+        delete: operations["delete_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -596,6 +612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lab/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_4"];
+        put?: never;
+        post: operations["create_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab/results/{id}/ready": {
         parameters: {
             query?: never;
@@ -843,7 +875,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post: operations["open"];
         delete?: never;
@@ -1019,9 +1051,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
-        post: operations["create_6"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1767,6 +1799,8 @@ export interface components {
         };
         LabTemplateRequest: {
             name?: string | null;
+            /** Format: uuid */
+            sectionId?: string | null;
             serviceIds: string[];
             rows: components["schemas"]["FormRow"][];
             active: boolean;
@@ -1791,6 +1825,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** Format: uuid */
+            sectionId?: string | null;
             serviceIds: string[];
             rows: components["schemas"]["FormRow"][];
             /** Format: int32 */
@@ -1798,6 +1834,20 @@ export interface components {
             active: boolean;
             /** Format: date-time */
             updatedAt: string;
+            /** Format: int32 */
+            version: number;
+        };
+        LabSectionRequest: {
+            name?: string | null;
+            active: boolean;
+            /** Format: int32 */
+            version?: number | null;
+        };
+        LabSectionResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
             /** Format: int32 */
             version: number;
         };
@@ -1836,6 +1886,7 @@ export interface components {
             visitId: string;
             serviceName: string;
             templateName?: string | null;
+            sectionName?: string | null;
             patient?: components["schemas"]["LabPatient"] | null;
             /** @enum {string} */
             status: "WAITING" | "DRAFT" | "READY";
@@ -2657,6 +2708,9 @@ export interface components {
             id: string;
             serviceName: string;
             patient?: components["schemas"]["LabPatient"] | null;
+            /** Format: uuid */
+            sectionId?: string | null;
+            sectionName?: string | null;
             /** @enum {string} */
             status: "WAITING" | "DRAFT" | "READY";
             /** Format: date-time */
@@ -3358,6 +3412,54 @@ export interface operations {
             };
         };
     };
+    update_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabSectionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabSectionResponse"];
+                };
+            };
+        };
+    };
+    delete_4: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_5: {
         parameters: {
             query?: {
@@ -3699,7 +3801,7 @@ export interface operations {
             };
         };
     };
-    update_7: {
+    update_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -3725,7 +3827,7 @@ export interface operations {
             };
         };
     };
-    delete_4: {
+    delete_5: {
         parameters: {
             query: {
                 version: number;
@@ -4325,6 +4427,50 @@ export interface operations {
             };
         };
     };
+    list_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabSectionResponse"][];
+                };
+            };
+        };
+    };
+    create_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabSectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabSectionResponse"];
+                };
+            };
+        };
+    };
     ready: {
         parameters: {
             query?: never;
@@ -4844,7 +4990,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query: {
                 from: string;
@@ -5145,7 +5291,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -5165,7 +5311,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;

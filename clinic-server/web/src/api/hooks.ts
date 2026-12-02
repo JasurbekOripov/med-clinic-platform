@@ -17,6 +17,8 @@ import type {
   ShiftSummary,
   LabResult,
   LabTemplate,
+  LabSection,
+  LabSectionRequest,
   LabWorkItem,
   PhysioState,
   RowValue,
@@ -83,6 +85,7 @@ export const keys = {
   conclusions: (patientId: string) => ["conclusions", patientId] as const,
   conclusionTemplates: ["conclusion-templates"] as const,
   labTemplates: ["lab", "templates"] as const,
+  labSections: ["lab", "sections"] as const,
   tickets: (queueId: string) => ["queues", "tickets", queueId] as const,
 };
 
@@ -560,6 +563,12 @@ export function useLabTemplates() {
 }
 
 export const useLabTemplateMutations = () => useCatalogMutation<LabTemplateRequest, LabTemplate>("/api/v1/lab/templates", "lab");
+
+export function useLabSections() {
+  return useQuery({ queryKey: keys.labSections, queryFn: () => http.get<LabSection[]>("/api/v1/lab/sections") });
+}
+
+export const useLabSectionMutations = () => useCatalogMutation<LabSectionRequest, LabSection>("/api/v1/lab/sections", "lab");
 
 export function useLabWork() {
   return useQuery({ queryKey: ["lab", "work"], queryFn: () => http.get<LabWorkItem[]>("/api/v1/lab/work"), refetchInterval: 15_000 });

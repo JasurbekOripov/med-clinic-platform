@@ -9,6 +9,8 @@ import java.util.UUID
 data class LabTemplate(
     val id: UUID,
     val name: String,
+    /** The lab section that runs this test (IXLA, IFA...); null = not assigned. */
+    val sectionId: UUID?,
     val serviceIds: Set<UUID>,
     val rows: List<FormRow>,
     /** Number of the current rows version (1, 2, ...); results reference a specific version. */

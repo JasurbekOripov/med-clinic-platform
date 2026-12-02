@@ -41,6 +41,8 @@ data class WorkItemResponse(
     val id: UUID,
     val serviceName: String,
     val patient: LabPatient?,
+    val sectionId: UUID?,
+    val sectionName: String?,
     val status: ResultStatus,
     val createdAt: Instant,
     val readyAt: Instant?,
@@ -64,6 +66,7 @@ data class LabResultResponse(
     val visitId: UUID,
     val serviceName: String,
     val templateName: String?,
+    val sectionName: String?,
     val patient: LabPatient?,
     val status: ResultStatus,
     val state: PhysioState,
@@ -80,7 +83,7 @@ data class LabResultResponse(
     val version: Int,
 ) {
     constructor(v: ResultView) : this(
-        v.result.id, v.result.visitId, v.result.serviceName, v.templateName, v.patient?.let(::LabPatient), v.result.status, v.result.state,
+        v.result.id, v.result.visitId, v.result.serviceName, v.templateName, v.sectionName, v.patient?.let(::LabPatient), v.result.status, v.result.state,
         v.result.customState, v.result.comment,
         v.rows.map { ResultRowResponse(it.row, it.value, it.flag, it.norm, it.normalRange, it.normalLow, it.normalHigh, it.criticalLow, it.criticalHigh) },
         v.usesStates, v.customStates, v.result.readyByName, v.result.readyAt, v.result.correctedAt, v.result.correctionReason,
@@ -106,7 +109,12 @@ class LabResultController(private val results: LabResultService) {
     @GetMapping("/work")
     @PreAuthorize(Permissions.HAS_LAB_WORK)
     fun work(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate?) =
-        results.workList(date).map { (r, p) -> WorkItemResponse(r.id, r.serviceName, p?.let(::LabPatient), r.status, r.createdAt, r.readyAt, r.version) }
+        results.workList(date).map { w ->
+            WorkItemResponse(
+                w.result.id, w.result.serviceName, w.patient?.let(::LabPatient), w.sectionId, w.sectionName, w.result.status,
+                w.result.createdAt, w.result.readyAt, w.result.version,
+            )
+        }
 
     @GetMapping("/results/{id}")
     @PreAuthorize(Permissions.HAS_LAB_RESULT_READ)

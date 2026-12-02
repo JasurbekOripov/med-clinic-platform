@@ -151,6 +151,11 @@ Rows can be pasted from Excel (name, unit, whom for, norm; one-cell lines become
 Result entry and the printout show the same columns; the chosen norm comes from the server (`normalRange`). Typed
 digits are never rounded away when printed.
 
+Lab sections (2026-12): the lab creates its own sections (IXLA, IFA, Gematologiya, ...) under Laboratoriya → Boʻlimlar
+(`LAB_TEMPLATES_MANAGE`); each form belongs to at most one section. The work list filters by section (each lab PC
+remembers its choice), the forms list is grouped by section, and the section is printed under the result title. A
+section that still holds forms cannot be deleted (`lab.section_in_use`); switching it off keeps existing forms.
+
 | Module | Contents |
 |---|---|
 | `lab` | result forms (`LAB_TEMPLATES_MANAGE`, now in the Lab role template): rows of kind header / number / choice / positive-negative / text; number rows carry reference ranges qualified by sex, age (days, months, years; upper bound exclusive) and physiological state (pregnancy trimester, cycle phase, postmenopause, custom label), kind normal or critical (partitioning as in CLSI EP28 / HL7 FHIR `ObservationDefinition.qualifiedInterval`). The most specific matching range is used; critical limits are checked first; with no matching range the value is printed without a norm, never guessed. Changing rows stores a new version (results keep theirs). A price-list service has at most one form. Audited. |

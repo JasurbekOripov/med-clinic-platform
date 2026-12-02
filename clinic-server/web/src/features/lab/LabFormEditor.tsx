@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Input, Select, Textarea } from "@medclinic/web-ui/components/ui/input";
 import { fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { cn } from "@medclinic/web-ui/lib/utils";
-import { useLabTemplateMutations, useLabTemplates, useServiceGroups, useServices } from "@/api/hooks";
+import { useLabSections, useLabTemplateMutations, useLabTemplates, useServiceGroups, useServices } from "@/api/hooks";
 import type { FormRow, LabTemplate, PhysioState, ReferenceRange, RowKind } from "@/api/types";
 import { formatRangeText, newRange, parsePastedRows, parseRangeText } from "./rangeText";
 import { refLabel } from "./refLabel";
@@ -33,8 +33,8 @@ function newRow(kind: RowKind): FormRow {
 }
 
 /** A copy of [source] for "Copy form": new row ids, no services (a service can have only one form). */
-export function copyOf(source: LabTemplate, suffix: string): Pick<LabTemplate, "name" | "rows" | "serviceIds"> {
-  return { name: `${source.name} ${suffix}`, serviceIds: [], rows: source.rows.map((r) => ({ ...r, id: uuid() })) };
+export function copyOf(source: LabTemplate, suffix: string): Pick<LabTemplate, "name" | "rows" | "serviceIds" | "sectionId"> {
+  return { name: `${source.name} ${suffix}`, sectionId: source.sectionId, serviceIds: [], rows: source.rows.map((r) => ({ ...r, id: uuid() })) };
 }
 
 type RangeTarget = { row: number; range: number };
@@ -50,7 +50,7 @@ export function LabFormEditor({
   onClose,
 }: {
   template?: LabTemplate;
-  initial?: Pick<LabTemplate, "name" | "rows" | "serviceIds">;
+  initial?: Pick<LabTemplate, "name" | "rows" | "serviceIds" | "sectionId">;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -63,6 +63,8 @@ export function LabFormEditor({
   const [serviceIds, setServiceIds] = React.useState<Set<string>>(new Set(source?.serviceIds ?? []));
   const [rows, setRows] = React.useState<FormRow[]>(source?.rows ?? [newRow("NUMBER")]);
   const [active, setActive] = React.useState(template?.active ?? true);
+  const [sectionId, setSectionId] = React.useState<string | null>(template?.sectionId ?? initial?.sectionId ?? null);
+  const sections = useLabSections();
   const [editingWho, setEditingWho] = React.useState<RangeTarget | null>(null);
   const [pasting, setPasting] = React.useState(false);
   const errors = fieldErrors(t, save.error);
@@ -88,7 +90,7 @@ export function LabFormEditor({
   // A norm line left without numbers or text says nothing: drop it instead of storing an empty norm.
   const submit = () =>
     save.mutate(
-      { id: template?.id, body: { name, serviceIds: [...serviceIds], rows: rows.map((r) => ({ ...r, ranges: r.ranges.filter(hasNorm) })), active, version: template?.version } },
+      { id: template?.id, body: { name, sectionId, serviceIds: [...serviceIds], rows: rows.map((r) => ({ ...r, ranges: r.ranges.filter(hasNorm) })), active, version: template?.version } },
       { onSuccess: () => { toast.success(t("common.saved")); onClose(); } },
     );
 
@@ -113,6 +115,12 @@ export function LabFormEditor({
         <div className="space-y-4">
           <Field label={t("lab.formName")} error={err("name")} hint={t("lab.formNameHint")}>
             <Input value={name} maxLength={200} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label={t("lab.section")} error={err("sectionId")} hint={(sections.data ?? []).length === 0 ? t("lab.noSectionsHint") : undefined}>
+            <Select value={sectionId ?? ""} onChange={(e) => setSectionId(e.target.value || null)}>
+              <option value="">—</option>
+              {(sections.data ?? []).filter((s) => s.active || s.id === sectionId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </Select>
           </Field>
           <label className="flex cursor-pointer items-center gap-3 text-sm">
             <input type="checkbox" className="size-4 accent-primary" checked={active} onChange={(e) => setActive(e.target.checked)} />

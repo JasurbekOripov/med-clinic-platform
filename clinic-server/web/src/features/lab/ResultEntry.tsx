@@ -94,6 +94,7 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
         subtitle={r.patient ? `${r.patient.fullName} · ${t("patients.card")} ${r.patient.cardNo} · ${t(`gender.${r.patient.gender}`)} · ${formatDate(r.patient.birthDate)} (${t("patients.age", { count: ageOn(r.patient.birthDate) })})` : undefined}
         actions={
           <div className="flex items-center gap-2">
+            {r.sectionName && <Badge tone="blue">{r.sectionName}</Badge>}
             <Badge tone={isReady ? "green" : r.status === "DRAFT" ? "amber" : "gray"}>{t(`lab.status.${r.status}`)}</Badge>
             {isReady && !correcting && (
               <>
