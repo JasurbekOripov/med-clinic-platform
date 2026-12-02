@@ -8,7 +8,7 @@ import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Card } from "@medclinic/web-ui/components/ui/card";
 import { Input, Select, Textarea } from "@medclinic/web-ui/components/ui/input";
 import { fieldErrors } from "@medclinic/web-ui/lib/errors";
-import { formatDate } from "@medclinic/web-ui/lib/format";
+import { formatDate, formatDateTime } from "@medclinic/web-ui/lib/format";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import { useLabResult, useLabResultActions, usePrintSettings } from "@/api/hooks";
 import type { LabFlag, LabResult, PhysioState, RowValue } from "@/api/types";
@@ -91,7 +91,7 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
       </button>
       <PageHeader
         title={r.templateName ?? r.serviceName}
-        subtitle={r.patient ? `${r.patient.fullName} · ${t("patients.card")} ${r.patient.cardNo} · ${t(`gender.${r.patient.gender}`)} · ${formatDate(r.patient.birthDate)} (${t("patients.age", { count: ageOn(r.patient.birthDate) })})` : undefined}
+        subtitle={r.serviceName !== (r.templateName ?? r.serviceName) ? r.serviceName : undefined}
         actions={
           <div className="flex items-center gap-2">
             {r.sectionName && <Badge tone="blue">{r.sectionName}</Badge>}
@@ -105,6 +105,19 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
           </div>
         }
       />
+
+      {r.patient && (
+        <Card className="mb-4 grid gap-x-8 gap-y-2 p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <Fact label={t("conclusions.patient")} value={r.patient.fullName} strong />
+          <Fact label={t("lab.ageSex")} value={`${t("patients.age", { count: ageOn(r.patient.birthDate) })} · ${t(`gender.${r.patient.gender}`)}`} />
+          <Fact label={t("patients.birthDate")} value={formatDate(r.patient.birthDate)} />
+          <Fact label={t("patients.card")} value={String(r.patient.cardNo)} />
+          <Fact label={t("lab.orderedAt")} value={formatDateTime(r.createdAt)} />
+          <Fact label={t("lab.readyAt")} value={r.readyAt ? formatDateTime(r.readyAt) : "—"} />
+          <Fact label={t("lab.section")} value={r.sectionName ?? "—"} />
+          <Fact label={t("lab.performedBy")} value={r.readyByName ?? "—"} />
+        </Card>
+      )}
 
       {r.usesStates && (
         <Card className="mb-4 flex flex-wrap items-center gap-3 p-4">
@@ -232,5 +245,14 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
       )}
       {printing && <PrintPortal><LabResultDocument result={r} clinic={clinic.data} /></PrintPortal>}
     </>
+  );
+}
+
+function Fact({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className={strong ? "truncate text-base font-semibold" : "truncate font-medium"}>{value}</div>
+    </div>
   );
 }

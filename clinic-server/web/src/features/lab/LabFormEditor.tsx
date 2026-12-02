@@ -17,6 +17,7 @@ import { refLabel } from "./refLabel";
 import { uuid } from "./uuid";
 
 const EXTRA_KINDS: RowKind[] = ["HEADER", "CHOICE", "POS_NEG", "TEXT"];
+const ALL_KINDS: RowKind[] = ["NUMBER", "CHOICE", "POS_NEG", "TEXT", "HEADER"];
 const STATES: PhysioState[] = ["NONE", "PREGNANCY_T1", "PREGNANCY_T2", "PREGNANCY_T3", "FOLLICULAR", "OVULATION", "LUTEAL", "POSTMENOPAUSE", "CUSTOM"];
 
 function newRow(kind: RowKind): FormRow {
@@ -157,11 +158,12 @@ export function LabFormEditor({
 
       {err("rows") && <p className="mb-3 text-sm font-medium text-danger">{err("rows")}</p>}
       <Card className="overflow-x-auto">
-        <table className="w-full min-w-[820px] text-sm">
+        <table className="w-full min-w-[960px] text-sm">
           <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className="w-10 px-3 py-2">#</th>
               <th className="px-2 py-2">{t("lab.indicator")}</th>
+              <th className="w-36 px-2 py-2">{t("lab.resultType")}</th>
               <th className="w-32 px-2 py-2">{t("lab.unit")}</th>
               <th className="w-56 px-2 py-2">{t("lab.refFor")}</th>
               <th className="w-44 px-2 py-2">{t("lab.norm")}</th>
@@ -177,6 +179,24 @@ export function LabFormEditor({
                 <Button size="icon" variant="ghost" aria-label={t("common.delete")} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}><Trash2 /></Button>
               </div>
             );
+            const kindSelect = (
+              <Select
+                aria-label={t("lab.resultType")}
+                value={row.kind}
+                onChange={(e) => {
+                  const kind = e.target.value as RowKind;
+                  setRow(i, {
+                    kind,
+                    unit: kind === "NUMBER" ? row.unit : null,
+                    ranges: kind === "NUMBER" ? (row.ranges.length ? row.ranges : [newRange()]) : [],
+                    options: kind === "CHOICE" && row.options.length < 2 ? newRow("CHOICE").options : row.options,
+                  });
+                }}
+                className="h-9"
+              >
+                {ALL_KINDS.map((k) => <option key={k} value={k}>{t(`lab.kind.${k}`)}</option>)}
+              </Select>
+            );
             const nameInput = (
               <>
                 <Input
@@ -188,7 +208,6 @@ export function LabFormEditor({
                   onChange={(e) => setRow(i, { name: e.target.value })}
                   className={cn("h-9", row.kind === "HEADER" && "font-semibold")}
                 />
-                {row.kind !== "NUMBER" && row.kind !== "HEADER" && <div className="mt-0.5 text-xs text-muted-foreground">{t(`lab.kind.${row.kind}`)}</div>}
                 {nameError && <p className="mt-1 text-xs font-medium text-danger">{nameError}</p>}
               </>
             );
@@ -198,7 +217,9 @@ export function LabFormEditor({
                 <tbody key={row.id} className="border-t border-border bg-muted/30">
                   <tr>
                     <td className="px-3 py-2 align-top text-muted-foreground tabular-nums">{i + 1}</td>
-                    <td colSpan={4} className="px-2 py-2">{nameInput}</td>
+                    <td className="px-2 py-2">{nameInput}</td>
+                    <td className="px-2 py-2">{kindSelect}</td>
+                    <td colSpan={3} />
                     <td className="px-2 py-2">{tools}</td>
                   </tr>
                 </tbody>
@@ -211,6 +232,7 @@ export function LabFormEditor({
                   <tr className="align-top">
                     <td className="px-3 py-2 pt-4 text-muted-foreground tabular-nums">{i + 1}</td>
                     <td className="px-2 py-2">{nameInput}</td>
+                    <td className="px-2 py-2">{kindSelect}</td>
                     <td className="px-2 py-2" />
                     <td colSpan={2} className="px-2 py-2">
                       {row.kind === "CHOICE" && <ChoiceOptions row={row} error={err(`rows[${i}].options`)} onChange={(options) => setRow(i, { options })} />}
@@ -239,12 +261,13 @@ export function LabFormEditor({
                         <>
                           <td className="px-3 py-2 pt-4 text-muted-foreground tabular-nums">{i + 1}</td>
                           <td className="px-2 py-2">{nameInput}</td>
+                          <td className="px-2 py-2">{kindSelect}</td>
                           <td className="px-2 py-2">
                             <Input aria-label={t("lab.unit")} placeholder={t("lab.unit")} value={row.unit ?? ""} maxLength={30} onChange={(e) => setRow(i, { unit: e.target.value || null })} className="h-9" />
                           </td>
                         </>
                       ) : (
-                        <td colSpan={3} />
+                        <td colSpan={4} />
                       )}
                       <td className="px-2 py-2">
                         <button
@@ -286,7 +309,7 @@ export function LabFormEditor({
                   );
                 })}
                 <tr>
-                  <td colSpan={3} />
+                  <td colSpan={4} />
                   <td colSpan={3} className="px-2 pb-2">
                     <button
                       type="button"

@@ -4,8 +4,12 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+/** Build time in Tashkent ("2026-12-02 14:05"), shown in the app so it is obvious which version a PC is running. */
+const BUILD = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 16).replace("T", " ");
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: { __APP_BUILD__: JSON.stringify(BUILD) },
   resolve: {
     alias: {
       "@medclinic/web-ui": fileURLToPath(new URL("../../libs/web-ui/src", import.meta.url)),

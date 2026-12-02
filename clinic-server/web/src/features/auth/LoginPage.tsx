@@ -53,6 +53,7 @@ export function LoginPage() {
         </CardContent>
       </Card>
       <LanguageSwitcher />
+      <p className="text-[11px] text-muted-foreground">{t("common.versionValue", { build: __APP_BUILD__ })}</p>
     </div>
   );
 }

@@ -18,9 +18,18 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
       <LetterheadHeader clinic={clinic} />
       <DocumentTitle
         title={result.templateName ?? result.serviceName}
-        subtitle={[result.sectionName && `${t("lab.section")}: ${result.sectionName}`, formatDateTime(result.readyAt ?? result.createdAt)].filter(Boolean).join(" · ")}
+        subtitle={result.sectionName ? `${t("lab.section")}: ${result.sectionName}` : undefined}
       />
-      {result.patient && <PatientBox patient={result.patient} extra={state ? { label: t("lab.state"), value: state } : undefined} />}
+      {result.patient && (
+        <PatientBox
+          patient={result.patient}
+          facts={[
+            { label: t("lab.orderedAt"), value: formatDateTime(result.createdAt) },
+            { label: t("lab.readyAt"), value: result.readyAt ? formatDateTime(result.readyAt) : "—" },
+          ]}
+          extra={state ? { label: t("lab.state"), value: state } : undefined}
+        />
+      )}
       <table className="mt-5 w-full border-collapse font-sans text-[10.5pt]">
         <thead>
           <tr className="border-b-2 border-black text-left text-[9pt] uppercase tracking-wide">
