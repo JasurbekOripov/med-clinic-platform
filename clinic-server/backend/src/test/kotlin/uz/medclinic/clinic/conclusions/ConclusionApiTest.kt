@@ -119,4 +119,43 @@ class ConclusionApiTest : IntegrationTest() {
         mockMvc.delete("/api/v1/conclusions/templates/${t.path("id").asString()}?version=0") { with(asStaff(doctor)) }
             .andExpect { status { isNoContent() } }
     }
+
+    /** Medicine names here are placeholders, not treatment advice. */
+    @Test
+    fun `prescriptions are saved with the conclusion and the doctor's own medicines fill the next line`() {
+        pay()
+        post(
+            "/api/v1/conclusions",
+            """{"visitItemId":"$itemId","title":"Kardiolog xulosasi","body":"",
+                "prescriptions":[{"name":" Dori A 5 mg ","dose":"1 tabletka","frequency":"kuniga 1 marta","days":30,"note":"ertalab"},{"name":"Dori B"}]}""",
+            doctor,
+        ).andExpect {
+            status { isCreated() }
+            jsonPath("$.body") { value("") }
+            jsonPath("$.prescriptions[0].name") { value("Dori A 5 mg") }
+            jsonPath("$.prescriptions[0].days") { value(30) }
+            jsonPath("$.prescriptions[1].dose") { doesNotExist() }
+        }
+
+        mockMvc.get("/api/v1/conclusions/prescriptions?q=dori a") { with(asStaff(doctor)) }.andExpect {
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].frequency") { value("kuniga 1 marta") }
+        }
+        // Another doctor's medicines are not suggested.
+        mockMvc.get("/api/v1/conclusions/prescriptions?q=dori") { with(asStaff(otherDoctor)) }.andExpect { jsonPath("$.length()") { value(0) } }
+        // LIKE wildcards in the query are plain characters.
+        mockMvc.get("/api/v1/conclusions/prescriptions?q=%") { with(asStaff(doctor)) }.andExpect { jsonPath("$.length()") { value(0) } }
+    }
+
+    @Test
+    fun `a conclusion needs text or at least one prescription, and each line is checked`() {
+        pay()
+        post("/api/v1/conclusions", """{"visitItemId":"$itemId","title":"Xulosa","body":" ","prescriptions":[]}""", doctor)
+            .andExpect { jsonPath("$.fieldErrors[0].field") { value("body") } }
+        post("/api/v1/conclusions", """{"visitItemId":"$itemId","title":"Xulosa","prescriptions":[{"name":" ","days":400}]}""", doctor).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.fieldErrors[*].field") { value(org.hamcrest.Matchers.containsInAnyOrder("prescriptions[0].name", "prescriptions[0].days")) }
+        }
+    }
 }
+

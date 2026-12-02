@@ -3543,6 +3543,35 @@
         }
       }
     },
+    "/api/v1/conclusions/prescriptions" : {
+      "get" : {
+        "tags" : [ "conclusion-controller" ],
+        "operationId" : "recentPrescriptions",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RecentPrescription"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog/doctors" : {
       "get" : {
         "tags" : [ "catalog-controller" ],
@@ -5063,11 +5092,41 @@
             "maxLength" : 20000,
             "minLength" : 0
           },
+          "prescriptions" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/Prescription"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          },
           "version" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           }
         }
+      },
+      "Prescription" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "dose" : {
+            "type" : [ "string", "null" ]
+          },
+          "frequency" : {
+            "type" : [ "string", "null" ]
+          },
+          "days" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name" ]
       },
       "ConclusionNoteResponse" : {
         "type" : "object",
@@ -5121,6 +5180,12 @@
           "body" : {
             "type" : "string"
           },
+          "prescriptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Prescription"
+            }
+          },
           "notes" : {
             "type" : "array",
             "items" : {
@@ -5143,7 +5208,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "authorId", "authorName", "body", "createdAt", "editable", "id", "notes", "patientId", "title", "updatedAt", "version", "visitId", "visitItemId" ]
+        "required" : [ "authorId", "authorName", "body", "createdAt", "editable", "id", "notes", "patientId", "prescriptions", "title", "updatedAt", "version", "visitId", "visitItemId" ]
       },
       "TemplateRequest" : {
         "type" : "object",
@@ -6078,6 +6143,14 @@
             "type" : [ "string", "null" ],
             "maxLength" : 20000,
             "minLength" : 0
+          },
+          "prescriptions" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/Prescription"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
           }
         }
       },
@@ -7123,6 +7196,28 @@
           }
         },
         "required" : [ "beds", "ward" ]
+      },
+      "RecentPrescription" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "dose" : {
+            "type" : [ "string", "null" ]
+          },
+          "frequency" : {
+            "type" : [ "string", "null" ]
+          },
+          "days" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name" ]
       },
       "DoctorResponse" : {
         "type" : "object",

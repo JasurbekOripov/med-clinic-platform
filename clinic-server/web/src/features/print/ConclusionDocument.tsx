@@ -15,7 +15,37 @@ export function ConclusionDocument({ conclusion, patient, clinic }: { conclusion
       <LetterheadHeader clinic={clinic} />
       <DocumentTitle title={conclusion.title} subtitle={formatDateTime(conclusion.createdAt)} />
       <PatientBox patient={patient} />
-      <div className="mt-6 flex-1 whitespace-pre-line text-justify">{conclusion.body}</div>
+      {conclusion.body && <div className="mt-6 whitespace-pre-line text-justify">{conclusion.body}</div>}
+      {conclusion.prescriptions.length > 0 && (
+        <section className="mt-6">
+          <div className="font-sans text-[10pt] font-bold uppercase tracking-wide">{t("conclusions.prescriptions")}</div>
+          <table className="mt-1.5 w-full border-collapse font-sans text-[10pt]">
+            <thead>
+              <tr className="border-b-2 border-black text-left text-[8.5pt] uppercase tracking-wide">
+                <th className="w-6 py-1 pr-2">№</th>
+                <th className="py-1 pr-3">{t("conclusions.rxName")}</th>
+                <th className="py-1 pr-3">{t("conclusions.rxDose")}</th>
+                <th className="py-1 pr-3">{t("conclusions.rxFrequency")}</th>
+                <th className="py-1 pr-3">{t("conclusions.rxDays")}</th>
+                <th className="py-1">{t("conclusions.rxNote")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {conclusion.prescriptions.map((p, i) => (
+                <tr key={i} className="border-b border-neutral-300 align-top">
+                  <td className="py-1 pr-2 tabular-nums">{i + 1}.</td>
+                  <td className="py-1 pr-3 font-semibold">{p.name}</td>
+                  <td className="py-1 pr-3">{p.dose}</td>
+                  <td className="py-1 pr-3">{p.frequency}</td>
+                  <td className="py-1 pr-3 tabular-nums">{p.days ? t("conclusions.rxDaysValue", { count: p.days }) : ""}</td>
+                  <td className="py-1">{p.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      <div className="flex-1" />
       {conclusion.notes.length > 0 && (
         <section className="mt-6 border-t border-neutral-400 pt-3">
           <div className="font-sans text-[10pt] font-bold uppercase tracking-wide">{t("conclusions.notes")}</div>

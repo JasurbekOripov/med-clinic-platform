@@ -130,6 +130,14 @@ Printed conclusion: logo and clinic details from Settings, accent rule, title an
 Web: "Xulosa yozish" on the doctor's paid services → editor (title from the service, free text, own templates inserted at the
 cursor) → A4 print on the clinic letterhead; conclusions history on the patient page with print, same-day edit and notes.
 
+## 9a. Naznacheniya (prescriptions), 2026-12
+
+Owner's decision: doctors write prescriptions as rows inside the conclusion — medicine · dose · how often · days ·
+note (only the name required, up to 30 lines). They follow the conclusion's rules (author, same day; later only
+notes) and print as a table under the text on the letterhead. A conclusion needs text **or** at least one line.
+Typing a medicine the doctor prescribed before suggests it (only their own, `GET /api/v1/conclusions/prescriptions`)
+and fills the empty fields from the last use. No drug database ships with the program: names are the doctor's own.
+
 ## 10. Printing
 
 Printing goes through Chrome's print dialog, which lists every printer connected to that PC and remembers the last one.

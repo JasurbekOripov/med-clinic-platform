@@ -22,6 +22,8 @@ import uz.medclinic.clinic.conclusions.domain.Conclusion
 import uz.medclinic.clinic.conclusions.domain.ConclusionTemplate
 import uz.medclinic.clinic.conclusions.domain.ConclusionText
 import uz.medclinic.clinic.conclusions.domain.MAX_BODY
+import uz.medclinic.clinic.conclusions.domain.MAX_PRESCRIPTIONS
+import uz.medclinic.clinic.conclusions.domain.Prescription
 import uz.medclinic.clinic.shared.Permissions
 import uz.medclinic.platform.domain.ValidationException
 import uz.medclinic.platform.security.CurrentActor
@@ -40,6 +42,7 @@ data class ConclusionResponse(
     val authorName: String,
     val title: String,
     val body: String,
+    val prescriptions: List<Prescription>,
     val notes: List<ConclusionNoteResponse>,
     /** The signed-in user wrote it today and may still change the text. */
     val editable: Boolean,
@@ -48,9 +51,19 @@ data class ConclusionResponse(
     val version: Int,
 )
 
-data class WriteConclusionRequest(val visitItemId: UUID?, @field:Size(max = 200) val title: String?, @field:Size(max = MAX_BODY) val body: String?)
+data class WriteConclusionRequest(
+    val visitItemId: UUID?,
+    @field:Size(max = 200) val title: String?,
+    @field:Size(max = MAX_BODY) val body: String?,
+    @field:Size(max = MAX_PRESCRIPTIONS) val prescriptions: List<Prescription>? = null,
+)
 
-data class EditConclusionRequest(@field:Size(max = 200) val title: String?, @field:Size(max = MAX_BODY) val body: String?, val version: Int?)
+data class EditConclusionRequest(
+    @field:Size(max = 200) val title: String?,
+    @field:Size(max = MAX_BODY) val body: String?,
+    @field:Size(max = MAX_PRESCRIPTIONS) val prescriptions: List<Prescription>? = null,
+    val version: Int?,
+)
 
 data class NoteRequest(@field:Size(max = 5000) val text: String?)
 
@@ -75,13 +88,13 @@ class ConclusionController(private val conclusions: ConclusionService) {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(Permissions.HAS_CONSULTATION_WRITE)
     fun write(@Valid @RequestBody body: WriteConclusionRequest) = response(
-        conclusions.write(body.visitItemId ?: throw ValidationException("visitItemId", "validation.not_null"), ConclusionText.of(body.title, body.body)),
+        conclusions.write(body.visitItemId ?: throw ValidationException("visitItemId", "validation.not_null"), ConclusionText.of(body.title, body.body, body.prescriptions)),
     )
 
     @PutMapping("/{id}")
     @PreAuthorize(Permissions.HAS_CONSULTATION_WRITE)
     fun edit(@PathVariable id: UUID, @Valid @RequestBody body: EditConclusionRequest) = response(
-        conclusions.edit(id, body.version ?: throw ValidationException("version", "validation.not_null"), ConclusionText.of(body.title, body.body)),
+        conclusions.edit(id, body.version ?: throw ValidationException("version", "validation.not_null"), ConclusionText.of(body.title, body.body, body.prescriptions)),
     )
 
     @PostMapping("/{id}/notes")
@@ -96,6 +109,10 @@ class ConclusionController(private val conclusions: ConclusionService) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(type))
             .cacheControl(CacheControl.maxAge(Duration.ZERO).cachePrivate().mustRevalidate()).body(bytes)
     }
+
+    @GetMapping("/prescriptions")
+    @PreAuthorize(Permissions.HAS_CONSULTATION_WRITE)
+    fun recentPrescriptions(@RequestParam(required = false) q: String?) = conclusions.recentPrescriptions(q)
 
     @GetMapping("/templates")
     @PreAuthorize(Permissions.HAS_CONSULTATION_WRITE)
@@ -119,7 +136,7 @@ class ConclusionController(private val conclusions: ConclusionService) {
     private fun response(c: Conclusion): ConclusionResponse {
         val me = CurrentActor.get().actorId
         return ConclusionResponse(
-            c.id, c.patientId, c.visitId, c.visitItemId, c.authorId, c.authorName, c.text.title, c.text.body,
+            c.id, c.patientId, c.visitId, c.visitItemId, c.authorId, c.authorName, c.text.title, c.text.body, c.text.prescriptions,
             c.notes.map { ConclusionNoteResponse(it.id, it.authorName, it.text, it.createdAt) },
             me != null && c.editableBy(me, conclusions.today(), conclusions.writtenOn(c)), c.createdAt, c.updatedAt, c.version,
         )

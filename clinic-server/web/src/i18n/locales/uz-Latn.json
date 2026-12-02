@@ -754,7 +754,21 @@
     "notes": "Qoʻshimchalar",
     "doctor": "Shifokor",
     "signature": "imzo",
-    "stamp": "M.Oʻ."
+    "stamp": "M.Oʻ.",
+    "prescriptions": "Tayinlovlar",
+    "prescriptionsHint": "Har bir dori alohida qatorda. Avval yozgan dorilaringiz nomini yozishni boshlasangiz, taklif qilinadi va miqdori bilan toʻldiriladi.",
+    "addPrescription": "Dori qoʻshish",
+    "rxName": "Dori",
+    "rxDose": "Miqdori",
+    "rxFrequency": "Qabul qilish",
+    "rxDays": "Kun",
+    "rxNote": "Izoh",
+    "rxDaysValue": "{{count}} kun",
+    "freq1": "kuniga 1 marta",
+    "freq2": "kuniga 2 marta",
+    "freq3": "kuniga 3 marta",
+    "freqNeeded": "zarur boʻlganda",
+    "bodyOrRx": "Xulosa matni yoki kamida bitta dori kerak"
   },
   "lab": {
     "forms": "Tahlil shakllari",

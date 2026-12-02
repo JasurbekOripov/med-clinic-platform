@@ -1332,6 +1332,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conclusions/prescriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recentPrescriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/doctors": {
         parameters: {
             query?: never;
@@ -1945,8 +1961,17 @@ export interface components {
         EditConclusionRequest: {
             title?: string | null;
             body?: string | null;
+            prescriptions?: components["schemas"]["Prescription"][] | null;
             /** Format: int32 */
             version?: number | null;
+        };
+        Prescription: {
+            name: string;
+            dose?: string | null;
+            frequency?: string | null;
+            /** Format: int32 */
+            days?: number | null;
+            note?: string | null;
         };
         ConclusionNoteResponse: {
             /** Format: uuid */
@@ -1970,6 +1995,7 @@ export interface components {
             authorName: string;
             title: string;
             body: string;
+            prescriptions: components["schemas"]["Prescription"][];
             notes: components["schemas"]["ConclusionNoteResponse"][];
             editable: boolean;
             /** Format: date-time */
@@ -2324,6 +2350,7 @@ export interface components {
             visitItemId?: string | null;
             title?: string | null;
             body?: string | null;
+            prescriptions?: components["schemas"]["Prescription"][] | null;
         };
         OpenShiftRequest: {
             /** Format: int64 */
@@ -2728,6 +2755,14 @@ export interface components {
         WardBoardResponse: {
             ward: components["schemas"]["WardResponse"];
             beds: components["schemas"]["BedResponse"][];
+        };
+        RecentPrescription: {
+            name: string;
+            dose?: string | null;
+            frequency?: string | null;
+            /** Format: int32 */
+            days?: number | null;
+            note?: string | null;
         };
         DoctorResponse: {
             /** Format: uuid */
@@ -5696,6 +5731,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    recentPrescriptions: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecentPrescription"][];
                 };
             };
         };

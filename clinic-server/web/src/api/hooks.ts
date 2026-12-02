@@ -18,6 +18,8 @@ import type {
   LabResult,
   LabTemplate,
   LabSection,
+  Prescription,
+  RecentPrescription,
   LabSectionRequest,
   LabWorkItem,
   PhysioState,
@@ -530,9 +532,19 @@ export function usePatientConclusions(patientId: string, enabled: boolean) {
 export function useSaveConclusion() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, ...body }: { id?: string; visitItemId?: string; title: string; body: string; version?: number }) =>
+    mutationFn: ({ id, ...body }: { id?: string; visitItemId?: string; title: string; body: string; prescriptions: Prescription[]; version?: number }) =>
       id ? http.put<Conclusion>(`/api/v1/conclusions/${id}`, body) : http.post<Conclusion>("/api/v1/conclusions", body),
     onSuccess: () => invalidate(["conclusions"]),
+  });
+}
+
+/** The doctor's own earlier medicines matching [q], to fill a prescription line (debounce [q] in the caller). */
+export function useRecentPrescriptions(q: string) {
+  return useQuery({
+    queryKey: ["conclusions", "prescriptions", q] as const,
+    queryFn: () => http.get<RecentPrescription[]>(`/api/v1/conclusions/prescriptions${query({ q })}`),
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
 }
 

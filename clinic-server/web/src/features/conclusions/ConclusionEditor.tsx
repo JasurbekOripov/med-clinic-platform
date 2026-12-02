@@ -10,10 +10,11 @@ import { Input, Select, Textarea } from "@medclinic/web-ui/components/ui/input";
 import { errorMessage, fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { useConclusionTemplateMutations, useConclusionTemplates, useSaveConclusion } from "@/api/hooks";
 import type { Conclusion } from "@/api/types";
+import { PrescriptionsEditor, rxLine, toPrescriptions, type RxLine } from "./PrescriptionsEditor";
 
 /**
  * The doctor's text: the printed header, patient data and signature are added automatically, so this is only the
- * title and the free text. Own templates are inserted at the cursor.
+ * title, the free text and the prescriptions (naznacheniya). Own templates are inserted at the cursor.
  */
 export function ConclusionEditor({
   conclusion,
@@ -34,6 +35,7 @@ export function ConclusionEditor({
   const { save: saveTemplate, remove: removeTemplate } = useConclusionTemplateMutations();
   const [title, setTitle] = React.useState(conclusion?.title ?? defaultTitle ?? "");
   const [body, setBody] = React.useState(conclusion?.body ?? "");
+  const [rx, setRx] = React.useState<RxLine[]>(() => (conclusion?.prescriptions ?? []).map((p) => rxLine(p)));
   const [templateName, setTemplateName] = React.useState<string | null>(null);
   const area = React.useRef<HTMLTextAreaElement>(null);
   const server = fieldErrors(t, save.error);
@@ -59,7 +61,9 @@ export function ConclusionEditor({
           onSubmit={(e) => {
             e.preventDefault();
             save.mutate(
-              conclusion ? { id: conclusion.id, title, body, version: conclusion.version } : { visitItemId, title, body },
+              conclusion
+                ? { id: conclusion.id, title, body, prescriptions: toPrescriptions(rx), version: conclusion.version }
+                : { visitItemId, title, body, prescriptions: toPrescriptions(rx) },
               { onSuccess: (c) => { toast.success(t("common.saved")); onSaved(c); } },
             );
           }}
@@ -121,8 +125,10 @@ export function ConclusionEditor({
           </div>
 
           <Field label={t("conclusions.body")} error={server.body} hint={t("conclusions.bodyHint")}>
-            <Textarea ref={area} value={body} onChange={(e) => setBody(e.target.value)} className="min-h-[22rem] font-serif text-base leading-relaxed" />
+            <Textarea ref={area} value={body} onChange={(e) => setBody(e.target.value)} className="min-h-[16rem] font-serif text-base leading-relaxed" />
           </Field>
+
+          <PrescriptionsEditor lines={rx} onChange={setRx} errors={server} />
 
           {(templates.data?.length ?? 0) > 0 && (
             <details className="text-sm">
@@ -149,7 +155,7 @@ export function ConclusionEditor({
           <FormError error={save.error} />
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
-            <Button type="submit" size="lg" disabled={save.isPending || !title.trim() || !body.trim()}>{t("common.save")}</Button>
+            <Button type="submit" size="lg" disabled={save.isPending || !title.trim() || (!body.trim() && toPrescriptions(rx).length === 0)}>{t("common.save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
