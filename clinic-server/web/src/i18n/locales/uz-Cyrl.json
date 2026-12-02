@@ -914,7 +914,12 @@
     "resultType": "Натижа тури",
     "ageSex": "Ёши, жинси",
     "orderedAt": "Таҳлил санаси",
-    "readyAt": "Натижа санаси"
+    "readyAt": "Натижа санаси",
+    "options": "Жавоб вариантлари",
+    "optionsPlaceholder": "Вергул билан: Сариқ, Қизил, Жигарранг",
+    "normalAnswerPick": "Меъёрдаги жавобни босинг",
+    "patientName": "Беморнинг Ф.И.Ш.",
+    "birthAndSex": "Туғилган сана / жинси"
   },
   "shift": {
     "closedTitle": "Смена очилмаган",

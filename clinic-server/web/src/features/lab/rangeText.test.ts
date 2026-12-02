@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRangeText, parsePastedRows, parseRangeText, sexFromLabel } from "./rangeText";
+import { decimalsOf, formatRangeText, parsePastedRows, parseRangeText, sexFromLabel } from "./rangeText";
 import { formatValue } from "./flags";
 
 /** Arbitrary sample values in the lab's own format, not medical advice. */
@@ -12,6 +12,9 @@ describe("norm text", () => {
     expect(parseRangeText("-")).toEqual({ low: null, high: null, text: null });
     expect(parseRangeText("manfiy")).toEqual({ low: null, high: null, text: "manfiy" });
     expect(formatRangeText(parseRangeText("4 - 9"))).toBe("4 - 9");
+    expect(formatRangeText(parseRangeText("4,0 - 5,5"))).toBe("4 - 5,5");
+    expect(decimalsOf([{ low: 0.108, high: 0.282 }, { low: 1, high: null }])).toBe(3);
+    expect(decimalsOf([])).toBe(0);
     expect(formatRangeText({ low: null, high: 5, text: null })).toBe("≤ 5");
   });
 
@@ -23,8 +26,8 @@ describe("norm text", () => {
   });
 
   it("never rounds away typed digits", () => {
-    expect(formatValue(9.45, 1)).toBe("9.45");
-    expect(formatValue(88, 1)).toBe("88.0");
+    expect(formatValue(9.45, 1)).toBe("9,45");
+    expect(formatValue(88, 1)).toBe("88,0");
     expect(formatValue(307, 0)).toBe("307");
   });
 });

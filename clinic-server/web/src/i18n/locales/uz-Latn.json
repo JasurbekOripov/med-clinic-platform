@@ -914,7 +914,12 @@
     "resultType": "Natija turi",
     "ageSex": "Yoshi, jinsi",
     "orderedAt": "Tahlil sanasi",
-    "readyAt": "Natija sanasi"
+    "readyAt": "Natija sanasi",
+    "options": "Javob variantlari",
+    "optionsPlaceholder": "Vergul bilan: Sariq, Qizil, Jigarrang",
+    "normalAnswerPick": "Meʼyordagi javobni bosing",
+    "patientName": "Bemorning F.I.Sh.",
+    "birthAndSex": "Tugʻilgan sana / jinsi"
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",

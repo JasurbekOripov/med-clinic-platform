@@ -7522,13 +7522,13 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
           "parameterName" : {
             "type" : "string"
           },
           "token" : {
-            "type" : "string"
-          },
-          "headerName" : {
             "type" : "string"
           }
         },

@@ -10,7 +10,8 @@ import { Input } from "@medclinic/web-ui/components/ui/input";
 import { fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { useChangePassword, useLogout, useMe } from "@/api/hooks";
 
-const MIN_PASSWORD = 8;
+/** Mirrors the server rule (PasswordPolicy.MIN_LENGTH); the server stays authoritative. */
+const MIN_PASSWORD = 4;
 
 export function ChangePasswordPage() {
   const { t } = useTranslation();

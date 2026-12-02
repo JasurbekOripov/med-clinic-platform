@@ -42,5 +42,8 @@ export const isCritical = (flag: LabFlag | null | undefined) => flag === "CRITIC
 export function formatValue(value: number, decimals: number): string {
   const text = String(value);
   const typed = text.includes("e") ? 0 : (text.split(".")[1]?.length ?? 0);
-  return value.toFixed(Math.min(Math.max(decimals, typed), 10));
+  return decimalComma(value.toFixed(Math.min(Math.max(decimals, typed), 10)));
 }
+
+/** Uzbek and Russian lab forms write decimals with a comma: 6,85. */
+export const decimalComma = (s: string) => s.replace(".", ",");

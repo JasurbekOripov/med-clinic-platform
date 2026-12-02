@@ -159,6 +159,14 @@ Rows can be pasted from Excel (name, unit, whom for, norm; one-cell lines become
 Result entry and the printout show the same columns; the chosen norm comes from the server (`normalRange`). Typed
 digits are never rounded away when printed.
 
+Printed result (2026-12, after the owner's sample form): a patient table (name, birth date / sex, card, test and
+result dates, section), the test title, then indicator · result · norm · unit; the norm column lists every group's
+norm ("Erkak 130–160; Ayol 120–140"), numbers are printed with a decimal comma, and a row keeps at least as many
+decimals as its norms use. "Tanlov" answers are typed in one line and the normal ones are clicked.
+
+Staff passwords (owner's decision, 2026-12): at least 4 characters on the clinic server (LAN only, login throttled);
+the internet-facing Vendor Platform keeps 8.
+
 Lab sections (2026-12): the lab creates its own sections (IXLA, IFA, Gematologiya, ...) under Laboratoriya → Boʻlimlar
 (`LAB_TEMPLATES_MANAGE`); each form belongs to at most one section. The work list filters by section (each lab PC
 remembers its choice), the forms list is grouped by section, and the section is printed under the result title. A

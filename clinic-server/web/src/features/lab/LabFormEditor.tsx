@@ -12,7 +12,7 @@ import { fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import { useLabSections, useLabTemplateMutations, useLabTemplates, useServiceGroups, useServices } from "@/api/hooks";
 import type { FormRow, LabTemplate, PhysioState, ReferenceRange, RowKind } from "@/api/types";
-import { formatRangeText, newRange, parsePastedRows, parseRangeText } from "./rangeText";
+import { decimalsOf, formatRangeText, newRange, parsePastedRows, parseRangeText } from "./rangeText";
 import { refLabel } from "./refLabel";
 import { uuid } from "./uuid";
 
@@ -27,7 +27,7 @@ function newRow(kind: RowKind): FormRow {
     name: "",
     unit: null,
     decimals: 0,
-    options: kind === "CHOICE" ? [{ label: "", normal: true }, { label: "", normal: false }] : [],
+    options: [],
     normalPositive: false,
     ranges: kind === "NUMBER" ? [newRange()] : [],
   };
@@ -91,7 +91,21 @@ export function LabFormEditor({
   // A norm line left without numbers or text says nothing: drop it instead of storing an empty norm.
   const submit = () =>
     save.mutate(
-      { id: template?.id, body: { name, sectionId, serviceIds: [...serviceIds], rows: rows.map((r) => ({ ...r, ranges: r.ranges.filter(hasNorm) })), active, version: template?.version } },
+      {
+        id: template?.id,
+        body: {
+          name,
+          sectionId,
+          serviceIds: [...serviceIds],
+          // Results keep at least the norm's decimals (0,240 with a 0,108–0,282 norm), never fewer than set before.
+          rows: rows.map((r) => {
+            const ranges = r.ranges.filter(hasNorm);
+            return { ...r, ranges, decimals: r.kind === "NUMBER" ? Math.max(r.decimals, decimalsOf(ranges)) : r.decimals };
+          }),
+          active,
+          version: template?.version,
+        },
+      },
       { onSuccess: () => { toast.success(t("common.saved")); onClose(); } },
     );
 
@@ -163,7 +177,7 @@ export function LabFormEditor({
             <tr>
               <th className="w-10 px-3 py-2">#</th>
               <th className="px-2 py-2">{t("lab.indicator")}</th>
-              <th className="w-36 px-2 py-2">{t("lab.resultType")}</th>
+              <th className="w-44 px-2 py-2">{t("lab.resultType")}</th>
               <th className="w-32 px-2 py-2">{t("lab.unit")}</th>
               <th className="w-56 px-2 py-2">{t("lab.refFor")}</th>
               <th className="w-44 px-2 py-2">{t("lab.norm")}</th>
@@ -189,7 +203,7 @@ export function LabFormEditor({
                     kind,
                     unit: kind === "NUMBER" ? row.unit : null,
                     ranges: kind === "NUMBER" ? (row.ranges.length ? row.ranges : [newRange()]) : [],
-                    options: kind === "CHOICE" && row.options.length < 2 ? newRow("CHOICE").options : row.options,
+                    options: kind === "CHOICE" ? row.options : [],
                   });
                 }}
                 className="h-9"
@@ -237,10 +251,13 @@ export function LabFormEditor({
                     <td colSpan={2} className="px-2 py-2">
                       {row.kind === "CHOICE" && <ChoiceOptions row={row} error={err(`rows[${i}].options`)} onChange={(options) => setRow(i, { options })} />}
                       {row.kind === "POS_NEG" && (
-                        <Select aria-label={t("lab.normalAnswer")} value={row.normalPositive ? "1" : "0"} onChange={(e) => setRow(i, { normalPositive: e.target.value === "1" })} className="h-9 w-44">
-                          <option value="0">{t("lab.negative")}</option>
-                          <option value="1">{t("lab.positive")}</option>
-                        </Select>
+                        <label className="flex items-center gap-2 text-sm">
+                          <span className="text-muted-foreground">{t("lab.normalAnswer")}:</span>
+                          <Select value={row.normalPositive ? "1" : "0"} onChange={(e) => setRow(i, { normalPositive: e.target.value === "1" })} className="h-9 w-36">
+                            <option value="0">{t("lab.negative")}</option>
+                            <option value="1">{t("lab.positive")}</option>
+                          </Select>
+                        </label>
                       )}
                       {row.kind === "TEXT" && <span className="text-xs text-muted-foreground">{t("lab.textHint")}</span>}
                     </td>
@@ -389,30 +406,49 @@ function RangeCell({ label, value, invalid, onChange }: { label: string; value: 
   );
 }
 
+/**
+ * Answers of a "choice" row typed in one line ("Sariq, Qizil, Jigarrang"); clicking an answer marks it as the normal
+ * one(s), so any other answer is flagged.
+ */
 function ChoiceOptions({ row, error, onChange }: { row: FormRow; error?: string; onChange: (o: FormRow["options"]) => void }) {
   const { t } = useTranslation();
+  const [text, setText] = React.useState(row.options.map((o) => o.label).join(", "));
+  const normal = new Map(row.options.map((o) => [o.label, o.normal]));
+  const parse = (value: string) =>
+    value.split(",").map((x) => x.trim()).filter(Boolean).filter((x, i, all) => all.indexOf(x) === i).slice(0, 30)
+      .map((label) => ({ label: label.slice(0, 100), normal: normal.get(label) ?? false }));
   return (
     <div className="space-y-1.5">
-      {row.options.map((o, k) => (
-        <div key={k} className="flex items-center gap-2">
-          <Input
-            aria-label={t("lab.option")}
-            placeholder={t("lab.option")}
-            value={o.label}
-            maxLength={100}
-            onChange={(e) => onChange(row.options.map((x, m) => (m === k ? { ...x, label: e.target.value } : x)))}
-            className="h-9 max-w-56"
-          />
-          <label className="flex items-center gap-1.5 text-xs">
-            <input type="checkbox" className="size-4 accent-primary" checked={o.normal} onChange={(e) => onChange(row.options.map((x, m) => (m === k ? { ...x, normal: e.target.checked } : x)))} />
-            {t("lab.normalAnswer")}
-          </label>
-          <Button size="icon" variant="ghost" aria-label={t("common.remove")} onClick={() => onChange(row.options.filter((_, m) => m !== k))}><X /></Button>
+      <Input
+        aria-label={t("lab.options")}
+        placeholder={t("lab.optionsPlaceholder")}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          onChange(parse(e.target.value));
+        }}
+        className="h-9"
+      />
+      {row.options.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-muted-foreground">{t("lab.normalAnswerPick")}:</span>
+          {row.options.map((o, k) => (
+            <button
+              key={o.label}
+              type="button"
+              aria-pressed={o.normal}
+              onClick={() => onChange(row.options.map((x, m) => (m === k ? { ...x, normal: !x.normal } : x)))}
+              className={cn(
+                "rounded-full border px-2.5 py-0.5 font-medium",
+                o.normal ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-border text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {o.normal && "✓ "}
+              {o.label}
+            </button>
+          ))}
         </div>
-      ))}
-      <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline" onClick={() => onChange([...row.options, { label: "", normal: false }])}>
-        <Plus className="size-3.5" /> {t("lab.addOption")}
-      </button>
+      )}
       {error && <p className="text-xs font-medium text-danger">{error}</p>}
     </div>
   );
