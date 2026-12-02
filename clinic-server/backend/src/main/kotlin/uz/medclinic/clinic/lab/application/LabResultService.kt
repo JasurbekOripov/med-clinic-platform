@@ -16,6 +16,7 @@ import uz.medclinic.clinic.lab.domain.PatientContext
 import uz.medclinic.clinic.lab.domain.PhysioState
 import uz.medclinic.clinic.lab.domain.RangeKind
 import uz.medclinic.clinic.lab.domain.RangeSex
+import uz.medclinic.clinic.lab.domain.ReferenceRange
 import uz.medclinic.clinic.lab.domain.ResultEntry
 import uz.medclinic.clinic.lab.domain.ResultStatus
 import uz.medclinic.clinic.lab.domain.RowKind
@@ -44,6 +45,8 @@ data class RowView(
     val value: RowValue?,
     val flag: Flag?,
     val norm: String?,
+    /** The normal range chosen for this patient, so screens can say whom it is for ("men", "pregnancy, 2nd trimester"). */
+    val normalRange: ReferenceRange?,
     val normalLow: BigDecimal?,
     val normalHigh: BigDecimal?,
     val criticalLow: BigDecimal?,
@@ -172,7 +175,7 @@ class LabResultService(
                 RowKind.POS_NEG -> null
                 else -> null
             }
-            RowView(row, value, flag, norm, normal?.low, normal?.high, critical?.low, critical?.high)
+            RowView(row, value, flag, norm, normal, normal?.low, normal?.high, critical?.low, critical?.high)
         }
         val states = rows.flatMap { it.ranges }.filter { it.state != PhysioState.NONE }
         return ResultView(r, patient, templateName, views, states.isNotEmpty(), states.mapNotNull { it.customState }.distinct())

@@ -3,6 +3,7 @@ import { formatDateTime } from "@medclinic/web-ui/lib/format";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import type { LabResult, PrintSettings } from "@/api/types";
 import { flagMark, formatValue, isAbnormal, isCritical } from "@/features/lab/flags";
+import { refLabel } from "@/features/lab/refLabel";
 import { A4Page, DocumentTitle, LetterheadHeader, PatientBox, SignatureFooter } from "./Letterhead";
 
 /** A4 lab result: values outside the norm in bold with ↑/↓, critical values double-marked, the norm chosen for this patient. */
@@ -20,14 +21,15 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
             <th className="py-1.5 pr-3">{t("lab.indicator")}</th>
             <th className="py-1.5 pr-3 text-right">{t("lab.result")}</th>
             <th className="py-1.5 pr-3">{t("lab.unit")}</th>
+            <th className="py-1.5 pr-3">{t("lab.refFor")}</th>
             <th className="py-1.5">{t("lab.norm")}</th>
           </tr>
         </thead>
         <tbody>
-          {result.rows.map(({ row, value, flag, norm }) =>
+          {result.rows.map(({ row, value, flag, norm, normalRange }) =>
             row.kind === "HEADER" ? (
               <tr key={row.id}>
-                <td colSpan={4} className="pb-1 pt-3 text-[10pt] font-bold uppercase tracking-wide">{row.name}</td>
+                <td colSpan={5} className="pb-1 pt-3 text-[10pt] font-bold uppercase tracking-wide">{row.name}</td>
               </tr>
             ) : (
               <tr key={row.id} className="border-b border-neutral-300 align-top">
@@ -36,6 +38,7 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
                   {display(value, row.kind, row.decimals, t)} {flagMark(flag)}
                 </td>
                 <td className="py-1.5 pr-3">{row.unit}</td>
+                <td className="py-1.5 pr-3">{row.kind === "NUMBER" ? refLabel(normalRange, t) : ""}</td>
                 <td className="py-1.5">{row.kind === "POS_NEG" ? t(row.normalPositive ? "lab.positive" : "lab.negative") : norm ?? ""}</td>
               </tr>
             ),

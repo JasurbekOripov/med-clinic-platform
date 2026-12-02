@@ -18,7 +18,8 @@ import { printDocument } from "@/features/print/print";
 import { PrintPortal } from "@/features/print/PrintPortal";
 import { ReasonDialog } from "@/features/visits/ReasonDialog";
 import { flagMark, isAbnormal, isCritical, liveFlag } from "./flags";
-import { parseDecimal } from "./LabFormEditor";
+import { refLabel } from "./refLabel";
+import { parseDecimal } from "./rangeText";
 
 const STATES: PhysioState[] = ["NONE", "PREGNANCY_T1", "PREGNANCY_T2", "PREGNANCY_T3", "FOLLICULAR", "OVULATION", "LUTEAL", "POSTMENOPAUSE", "CUSTOM"];
 
@@ -127,13 +128,14 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
               <th className="px-4 py-2">{t("lab.indicator")}</th>
               <th className="px-4 py-2">{t("lab.result")}</th>
               <th className="px-4 py-2">{t("lab.unit")}</th>
+              <th className="px-4 py-2">{t("lab.refFor")}</th>
               <th className="px-4 py-2">{t("lab.norm")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {r.rows.map((rr) => {
               const { row } = rr;
-              if (row.kind === "HEADER") return <tr key={row.id}><td colSpan={4} className="bg-muted/30 px-4 py-2 font-semibold">{row.name}</td></tr>;
+              if (row.kind === "HEADER") return <tr key={row.id}><td colSpan={5} className="bg-muted/30 px-4 py-2 font-semibold">{row.name}</td></tr>;
               const v = draft.values[row.id];
               const flag: LabFlag | null =
                 row.kind === "NUMBER" ? liveFlag(rr, v?.number ?? null)
@@ -187,6 +189,7 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
                     {error && <p className="mt-1 text-xs font-medium text-danger">{error}</p>}
                   </td>
                   <td className="px-4 py-2 text-muted-foreground">{row.unit}</td>
+                  <td className="px-4 py-2 text-muted-foreground">{row.kind === "NUMBER" ? refLabel(rr.normalRange, t) || (rr.norm ? t("lab.forEveryone") : "") : ""}</td>
                   <td className="px-4 py-2 text-muted-foreground">
                     {row.kind === "POS_NEG" ? t(row.normalPositive ? "lab.positive" : "lab.negative") : rr.norm ?? (row.kind === "NUMBER" ? <span className="text-amber-700">{t("lab.noNorm")}</span> : "")}
                   </td>

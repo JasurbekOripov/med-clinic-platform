@@ -859,7 +859,17 @@
       "CRITICAL_HIGH": "Xavfli darajada yuqori",
       "ABNORMAL": "Meʼyordan tashqari",
       "critical": "Xavfli qiymat"
-    }
+    },
+    "refFor": "Meʼyor kim uchun",
+    "forEveryone": "Hammaga",
+    "addNormFor": "Boshqa guruh uchun meʼyor (ayol, bola, homilador…)",
+    "addIndicator": "Koʻrsatkich qoʻshish",
+    "paste": "Exceldan joylashtirish",
+    "pasteHint": "Excelda qatorlarni belgilab nusxa oling (Ctrl+C) va shu yerga qoʻying (Ctrl+V). Ustunlar: koʻrsatkich, birlik, meʼyor kim uchun, meʼyor. Bitta katakli qator — boʻlim sarlavhasi. Bir xil nomli qatorlar bitta koʻrsatkichning turli meʼyorlari boʻladi.",
+    "pasteAdd": "{{count}} ta qatorni qoʻshish",
+    "refForHint": "Boʻsh qoldirilgan maydonlar — hammaga. Bemorga eng aniq mos meʼyor tanlanadi.",
+    "criticalHint": "Bu xavfli chegara (meʼyor emas): undan chiqsa natija qizil bilan belgilanadi",
+    "textHint": "Natija erkin matn bilan yoziladi"
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",

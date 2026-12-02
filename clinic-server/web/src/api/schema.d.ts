@@ -1863,6 +1863,7 @@ export interface components {
             /** @enum {string|null} */
             flag?: "NORMAL" | "LOW" | "HIGH" | "CRITICAL_LOW" | "CRITICAL_HIGH" | "ABNORMAL" | "NO_RANGE" | null;
             norm?: string | null;
+            normalRange?: components["schemas"]["ReferenceRange"] | null;
             normalLow?: number | null;
             normalHigh?: number | null;
             criticalLow?: number | null;

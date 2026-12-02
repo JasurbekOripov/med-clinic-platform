@@ -4815,6 +4815,13 @@
           "norm" : {
             "type" : [ "string", "null" ]
           },
+          "normalRange" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ReferenceRange"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "normalLow" : {
             "type" : [ "number", "null" ]
           },
@@ -7169,13 +7176,13 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
           "parameterName" : {
             "type" : "string"
           },
           "token" : {
-            "type" : "string"
-          },
-          "headerName" : {
             "type" : "string"
           }
         },

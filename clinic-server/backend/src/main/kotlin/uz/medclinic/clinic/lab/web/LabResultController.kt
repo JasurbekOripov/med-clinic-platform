@@ -21,6 +21,7 @@ import uz.medclinic.clinic.lab.domain.Flag
 import uz.medclinic.clinic.lab.domain.FormRow
 import uz.medclinic.clinic.lab.domain.LabResult
 import uz.medclinic.clinic.lab.domain.PhysioState
+import uz.medclinic.clinic.lab.domain.ReferenceRange
 import uz.medclinic.clinic.lab.domain.ResultStatus
 import uz.medclinic.clinic.lab.domain.RowValue
 import uz.medclinic.clinic.patients.api.PatientSummary
@@ -51,6 +52,7 @@ data class ResultRowResponse(
     val value: RowValue?,
     val flag: Flag?,
     val norm: String?,
+    val normalRange: ReferenceRange?,
     val normalLow: BigDecimal?,
     val normalHigh: BigDecimal?,
     val criticalLow: BigDecimal?,
@@ -80,7 +82,7 @@ data class LabResultResponse(
     constructor(v: ResultView) : this(
         v.result.id, v.result.visitId, v.result.serviceName, v.templateName, v.patient?.let(::LabPatient), v.result.status, v.result.state,
         v.result.customState, v.result.comment,
-        v.rows.map { ResultRowResponse(it.row, it.value, it.flag, it.norm, it.normalLow, it.normalHigh, it.criticalLow, it.criticalHigh) },
+        v.rows.map { ResultRowResponse(it.row, it.value, it.flag, it.norm, it.normalRange, it.normalLow, it.normalHigh, it.criticalLow, it.criticalHigh) },
         v.usesStates, v.customStates, v.result.readyByName, v.result.readyAt, v.result.correctedAt, v.result.correctionReason,
         v.result.createdAt, v.result.version,
     )

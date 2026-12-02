@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ClipboardPaste, Plus, Trash2, X } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -6,17 +6,18 @@ import { FormError, PageHeader } from "@medclinic/web-ui/components/Common";
 import { Field } from "@medclinic/web-ui/components/Field";
 import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Card } from "@medclinic/web-ui/components/ui/card";
-import { Input, Select } from "@medclinic/web-ui/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@medclinic/web-ui/components/ui/dialog";
+import { Input, Select, Textarea } from "@medclinic/web-ui/components/ui/input";
 import { fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import { useLabTemplateMutations, useLabTemplates, useServiceGroups, useServices } from "@/api/hooks";
 import type { FormRow, LabTemplate, PhysioState, ReferenceRange, RowKind } from "@/api/types";
+import { formatRangeText, newRange, parsePastedRows, parseRangeText } from "./rangeText";
+import { refLabel } from "./refLabel";
 import { uuid } from "./uuid";
 
-const KINDS: RowKind[] = ["NUMBER", "CHOICE", "POS_NEG", "TEXT", "HEADER"];
+const EXTRA_KINDS: RowKind[] = ["HEADER", "CHOICE", "POS_NEG", "TEXT"];
 const STATES: PhysioState[] = ["NONE", "PREGNANCY_T1", "PREGNANCY_T2", "PREGNANCY_T3", "FOLLICULAR", "OVULATION", "LUTEAL", "POSTMENOPAUSE", "CUSTOM"];
-
-const newRange = (): ReferenceRange => ({ kind: "NORMAL", sex: "ANY", state: "NONE", ageFrom: null, ageTo: null, low: null, high: null, text: null });
 
 function newRow(kind: RowKind): FormRow {
   return {
@@ -24,7 +25,7 @@ function newRow(kind: RowKind): FormRow {
     kind,
     name: "",
     unit: null,
-    decimals: 1,
+    decimals: 0,
     options: kind === "CHOICE" ? [{ label: "", normal: true }, { label: "", normal: false }] : [],
     normalPositive: false,
     ranges: kind === "NUMBER" ? [newRange()] : [],
@@ -36,9 +37,12 @@ export function copyOf(source: LabTemplate, suffix: string): Pick<LabTemplate, "
   return { name: `${source.name} ${suffix}`, serviceIds: [], rows: source.rows.map((r) => ({ ...r, id: uuid() })) };
 }
 
+type RangeTarget = { row: number; range: number };
+
 /**
- * The lab's form editor: rows of five kinds; number rows carry reference ranges qualified by sex, age and
- * physiological state, plus optional critical limits. Every value is entered by the lab; nothing is prefilled.
+ * The lab's form editor, laid out like their paper form: indicator · unit · whom the norm is for · norm. One norm per
+ * line; "+ norm" adds a line for women, children or pregnancy. Rows can be pasted from Excel. Nothing is prefilled:
+ * every norm is the lab's own.
  */
 export function LabFormEditor({
   template,
@@ -59,10 +63,14 @@ export function LabFormEditor({
   const [serviceIds, setServiceIds] = React.useState<Set<string>>(new Set(source?.serviceIds ?? []));
   const [rows, setRows] = React.useState<FormRow[]>(source?.rows ?? [newRow("NUMBER")]);
   const [active, setActive] = React.useState(template?.active ?? true);
+  const [editingWho, setEditingWho] = React.useState<RangeTarget | null>(null);
+  const [pasting, setPasting] = React.useState(false);
   const errors = fieldErrors(t, save.error);
   const err = (path: string) => errors[path];
 
   const setRow = (i: number, patch: Partial<FormRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const setRange = (i: number, j: number, patch: Partial<ReferenceRange>) =>
+    setRows((rs) => rs.map((r, k) => (k === i ? { ...r, ranges: r.ranges.map((x, m) => (m === j ? { ...x, ...patch } : x)) } : r)));
   const move = (i: number, d: -1 | 1) =>
     setRows((rs) => {
       const j = i + d;
@@ -71,16 +79,23 @@ export function LabFormEditor({
       [next[i], next[j]] = [next[j]!, next[i]!];
       return next;
     });
+  const addRow = (kind: RowKind) => setRows((rs) => [...rs.filter((r) => !isBlank(r)), newRow(kind)]);
 
   const takenBy = new Map((all.data ?? []).filter((x) => x.id !== template?.id).flatMap((x) => x.serviceIds.map((s) => [s, x.name] as const)));
   const labServices = (services.data ?? []).filter((s) => !s.perDoctor && (s.active || serviceIds.has(s.id)));
   const groupName = new Map((groups.data ?? []).map((g) => [g.id, g.name]));
 
+  // A norm line left without numbers or text says nothing: drop it instead of storing an empty norm.
   const submit = () =>
     save.mutate(
-      { id: template?.id, body: { name, serviceIds: [...serviceIds], rows, active, version: template?.version } },
+      { id: template?.id, body: { name, serviceIds: [...serviceIds], rows: rows.map((r) => ({ ...r, ranges: r.ranges.filter(hasNorm) })), active, version: template?.version } },
       { onSuccess: () => { toast.success(t("common.saved")); onClose(); } },
     );
+
+  const rangeError = (i: number, j: number) => {
+    const at = `rows[${i}].ranges[${j}]`;
+    return err(at) ?? err(`${at}.high`) ?? err(`${at}.low`) ?? err(`${at}.ageTo`) ?? err(`${at}.ageFrom`) ?? err(`${at}.state`) ?? err(`${at}.customState`);
+  };
 
   return (
     <>
@@ -133,202 +148,351 @@ export function LabFormEditor({
       </Card>
 
       {err("rows") && <p className="mb-3 text-sm font-medium text-danger">{err("rows")}</p>}
-      <div className="space-y-3">
-        {rows.map((row, i) => (
-          <Card key={row.id} className={cn("p-4", row.kind === "HEADER" && "bg-muted/40")}>
-            <div className="flex flex-wrap items-start gap-3">
-              <span className="mt-2 w-6 text-right text-sm text-muted-foreground tabular-nums">{i + 1}.</span>
-              <Select
-                aria-label={t("lab.rowKind")}
-                value={row.kind}
-                onChange={(e) => {
-                  const kind = e.target.value as RowKind;
-                  setRow(i, { kind, ranges: kind === "NUMBER" ? (row.ranges.length ? row.ranges : [newRange()]) : row.ranges.filter((r) => r.text), options: kind === "CHOICE" && row.options.length < 2 ? newRow("CHOICE").options : row.options });
-                }}
-                className="w-44"
-              >
-                {KINDS.map((k) => <option key={k} value={k}>{t(`lab.kind.${k}`)}</option>)}
-              </Select>
-              <div className="min-w-48 flex-1">
+      <Card className="overflow-x-auto">
+        <table className="w-full min-w-[820px] text-sm">
+          <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <tr>
+              <th className="w-10 px-3 py-2">#</th>
+              <th className="px-2 py-2">{t("lab.indicator")}</th>
+              <th className="w-32 px-2 py-2">{t("lab.unit")}</th>
+              <th className="w-56 px-2 py-2">{t("lab.refFor")}</th>
+              <th className="w-44 px-2 py-2">{t("lab.norm")}</th>
+              <th className="w-32 px-2 py-2" />
+            </tr>
+          </thead>
+          {rows.map((row, i) => {
+            const nameError = err(`rows[${i}].name`);
+            const tools = (
+              <div className="flex justify-end">
+                <Button size="icon" variant="ghost" aria-label={t("lab.moveUp")} onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp /></Button>
+                <Button size="icon" variant="ghost" aria-label={t("lab.moveDown")} onClick={() => move(i, 1)} disabled={i === rows.length - 1}><ArrowDown /></Button>
+                <Button size="icon" variant="ghost" aria-label={t("common.delete")} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}><Trash2 /></Button>
+              </div>
+            );
+            const nameInput = (
+              <>
                 <Input
                   aria-label={t("lab.rowName")}
                   placeholder={row.kind === "HEADER" ? t("lab.headerPlaceholder") : t("lab.rowName")}
                   value={row.name}
                   maxLength={200}
-                  aria-invalid={err(`rows[${i}].name`) ? true : undefined}
+                  aria-invalid={nameError ? true : undefined}
                   onChange={(e) => setRow(i, { name: e.target.value })}
-                  className={cn(row.kind === "HEADER" && "font-semibold")}
+                  className={cn("h-9", row.kind === "HEADER" && "font-semibold")}
                 />
-                {err(`rows[${i}].name`) && <p className="mt-1 text-xs font-medium text-danger">{err(`rows[${i}].name`)}</p>}
-              </div>
-              {row.kind === "NUMBER" && (
-                <>
-                  <Input aria-label={t("lab.unit")} placeholder={t("lab.unit")} value={row.unit ?? ""} maxLength={30} onChange={(e) => setRow(i, { unit: e.target.value || null })} className="w-28" />
-                  <Select aria-label={t("lab.decimals")} value={row.decimals} onChange={(e) => setRow(i, { decimals: Number(e.target.value) })} className="w-28" title={t("lab.decimals")}>
-                    {[0, 1, 2, 3, 4].map((d) => <option key={d} value={d}>{d === 0 ? "0" : `0.${"0".repeat(d)}`}</option>)}
-                  </Select>
-                </>
-              )}
-              <div className="ml-auto flex">
-                <Button size="icon" variant="ghost" aria-label={t("lab.moveUp")} onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp /></Button>
-                <Button size="icon" variant="ghost" aria-label={t("lab.moveDown")} onClick={() => move(i, 1)} disabled={i === rows.length - 1}><ArrowDown /></Button>
-                <Button size="icon" variant="ghost" aria-label={t("common.delete")} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}><Trash2 /></Button>
-              </div>
-            </div>
+                {row.kind !== "NUMBER" && row.kind !== "HEADER" && <div className="mt-0.5 text-xs text-muted-foreground">{t(`lab.kind.${row.kind}`)}</div>}
+                {nameError && <p className="mt-1 text-xs font-medium text-danger">{nameError}</p>}
+              </>
+            );
 
-            {row.kind === "CHOICE" && (
-              <div className="ml-9 mt-3 space-y-2">
-                {row.options.map((o, k) => (
-                  <div key={k} className="flex items-center gap-3">
-                    <Input
-                      aria-label={t("lab.option")}
-                      placeholder={t("lab.option")}
-                      value={o.label}
-                      maxLength={100}
-                      onChange={(e) => setRow(i, { options: row.options.map((x, m) => (m === k ? { ...x, label: e.target.value } : x)) })}
-                      className="max-w-72"
-                    />
-                    <label className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" className="size-4 accent-primary" checked={o.normal} onChange={(e) => setRow(i, { options: row.options.map((x, m) => (m === k ? { ...x, normal: e.target.checked } : x)) })} />
-                      {t("lab.normalAnswer")}
-                    </label>
-                    <Button size="icon" variant="ghost" aria-label={t("common.remove")} onClick={() => setRow(i, { options: row.options.filter((_, m) => m !== k) })}><X /></Button>
-                  </div>
-                ))}
-                <Button size="sm" variant="ghost" onClick={() => setRow(i, { options: [...row.options, { label: "", normal: false }] })}><Plus /> {t("lab.addOption")}</Button>
-                {err(`rows[${i}].options`) && <p className="text-xs font-medium text-danger">{err(`rows[${i}].options`)}</p>}
-              </div>
-            )}
+            if (row.kind === "HEADER") {
+              return (
+                <tbody key={row.id} className="border-t border-border bg-muted/30">
+                  <tr>
+                    <td className="px-3 py-2 align-top text-muted-foreground tabular-nums">{i + 1}</td>
+                    <td colSpan={4} className="px-2 py-2">{nameInput}</td>
+                    <td className="px-2 py-2">{tools}</td>
+                  </tr>
+                </tbody>
+              );
+            }
 
-            {row.kind === "POS_NEG" && (
-              <div className="ml-9 mt-3 flex items-center gap-3 text-sm">
-                <span className="text-muted-foreground">{t("lab.normalAnswer")}:</span>
-                <Select value={row.normalPositive ? "1" : "0"} onChange={(e) => setRow(i, { normalPositive: e.target.value === "1" })} className="w-44">
-                  <option value="0">{t("lab.negative")}</option>
-                  <option value="1">{t("lab.positive")}</option>
-                </Select>
-              </div>
-            )}
+            if (row.kind !== "NUMBER") {
+              return (
+                <tbody key={row.id} className="border-t border-border">
+                  <tr className="align-top">
+                    <td className="px-3 py-2 pt-4 text-muted-foreground tabular-nums">{i + 1}</td>
+                    <td className="px-2 py-2">{nameInput}</td>
+                    <td className="px-2 py-2" />
+                    <td colSpan={2} className="px-2 py-2">
+                      {row.kind === "CHOICE" && <ChoiceOptions row={row} error={err(`rows[${i}].options`)} onChange={(options) => setRow(i, { options })} />}
+                      {row.kind === "POS_NEG" && (
+                        <Select aria-label={t("lab.normalAnswer")} value={row.normalPositive ? "1" : "0"} onChange={(e) => setRow(i, { normalPositive: e.target.value === "1" })} className="h-9 w-44">
+                          <option value="0">{t("lab.negative")}</option>
+                          <option value="1">{t("lab.positive")}</option>
+                        </Select>
+                      )}
+                      {row.kind === "TEXT" && <span className="text-xs text-muted-foreground">{t("lab.textHint")}</span>}
+                    </td>
+                    <td className="px-2 py-2">{tools}</td>
+                  </tr>
+                </tbody>
+              );
+            }
 
-            {row.kind === "NUMBER" && <RangesTable rowIndex={i} ranges={row.ranges} onChange={(ranges) => setRow(i, { ranges })} err={err} />}
-          </Card>
+            const lines = row.ranges.length > 0 ? row.ranges : [null];
+            return (
+              <tbody key={row.id} className="border-t border-border">
+                {lines.map((range, j) => {
+                  const problem = range ? rangeError(i, j) : undefined;
+                  return (
+                    <tr key={j} className={cn("align-top", range?.kind === "CRITICAL" && "bg-red-50/60")}>
+                      {j === 0 ? (
+                        <>
+                          <td className="px-3 py-2 pt-4 text-muted-foreground tabular-nums">{i + 1}</td>
+                          <td className="px-2 py-2">{nameInput}</td>
+                          <td className="px-2 py-2">
+                            <Input aria-label={t("lab.unit")} placeholder={t("lab.unit")} value={row.unit ?? ""} maxLength={30} onChange={(e) => setRow(i, { unit: e.target.value || null })} className="h-9" />
+                          </td>
+                        </>
+                      ) : (
+                        <td colSpan={3} />
+                      )}
+                      <td className="px-2 py-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!range) setRow(i, { ranges: [newRange()] });
+                            setEditingWho({ row: i, range: j });
+                          }}
+                          className={cn(
+                            "flex h-9 w-full items-center rounded-lg border border-border bg-card px-3 text-left hover:border-primary/50",
+                            range?.kind === "CRITICAL" && "border-red-200 text-red-800",
+                          )}
+                        >
+                          <span className="truncate">
+                            {range?.kind === "CRITICAL" && `${t("lab.rangeCritical")}: `}
+                            {refLabel(range, t) || <span className="text-muted-foreground">{t("lab.forEveryone")}</span>}
+                          </span>
+                        </button>
+                      </td>
+                      <td className="px-2 py-2">
+                        <RangeCell
+                          label={`${row.name || t("lab.rowName")} — ${t("lab.norm")}`}
+                          value={range ?? newRange()}
+                          invalid={Boolean(problem)}
+                          onChange={(v) => (range ? setRange(i, j, v) : setRow(i, { ranges: [newRange(v)] }))}
+                        />
+                        {problem && <p className="mt-1 text-xs font-medium text-danger">{problem}</p>}
+                      </td>
+                      <td className="px-2 py-2">
+                        {j === 0 ? (
+                          tools
+                        ) : (
+                          <div className="flex justify-end">
+                            <Button size="icon" variant="ghost" aria-label={t("common.remove")} onClick={() => setRow(i, { ranges: row.ranges.filter((_, m) => m !== j) })}><X /></Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                <tr>
+                  <td colSpan={3} />
+                  <td colSpan={3} className="px-2 pb-2">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                      onClick={() => {
+                        setRow(i, { ranges: [...row.ranges, newRange()] });
+                        setEditingWho({ row: i, range: row.ranges.length });
+                      }}
+                    >
+                      <Plus className="size-3.5" /> {t("lab.addNormFor")}
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            );
+          })}
+        </table>
+      </Card>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Button onClick={() => addRow("NUMBER")}><Plus /> {t("lab.addIndicator")}</Button>
+        {EXTRA_KINDS.map((k) => (
+          <Button key={k} variant="secondary" size="sm" onClick={() => addRow(k)}><Plus /> {t(`lab.kind.${k}`)}</Button>
         ))}
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        {KINDS.map((k) => (
-          <Button key={k} variant="secondary" size="sm" onClick={() => setRows((rs) => [...rs, newRow(k)])}><Plus /> {t(`lab.kind.${k}`)}</Button>
-        ))}
+        <Button variant="secondary" size="sm" className="ml-auto" onClick={() => setPasting(true)}><ClipboardPaste /> {t("lab.paste")}</Button>
       </div>
       <div className="mt-6 flex justify-end">
         <Button size="lg" onClick={submit} disabled={save.isPending}>{t("common.save")}</Button>
       </div>
+
+      {editingWho && rows[editingWho.row]?.ranges[editingWho.range] && (
+        <WhoDialog
+          range={rows[editingWho.row]!.ranges[editingWho.range]!}
+          onClose={() => setEditingWho(null)}
+          onSave={(patch) => { setRange(editingWho.row, editingWho.range, patch); setEditingWho(null); }}
+        />
+      )}
+      {pasting && (
+        <PasteDialog
+          onClose={() => setPasting(false)}
+          onAdd={(pasted) => { setRows((rs) => [...rs.filter((r) => !isBlank(r)), ...pasted]); setPasting(false); }}
+        />
+      )}
     </>
   );
 }
 
-function RangesTable({ rowIndex, ranges, onChange, err }: { rowIndex: number; ranges: ReferenceRange[]; onChange: (r: ReferenceRange[]) => void; err: (p: string) => string | undefined }) {
-  const { t } = useTranslation();
-  const set = (j: number, patch: Partial<ReferenceRange>) => onChange(ranges.map((r, k) => (k === j ? { ...r, ...patch } : r)));
-  const at = (j: number, f?: string) => `rows[${rowIndex}].ranges[${j}]${f ? `.${f}` : ""}`;
+function hasNorm(r: ReferenceRange): boolean {
+  return r.low != null || r.high != null || Boolean(r.text?.trim());
+}
 
+/** A freshly added, untouched row: replaced rather than kept when rows are pasted or added. */
+function isBlank(r: FormRow): boolean {
+  return r.name.trim() === "" && !r.unit && r.ranges.every((x) => x.low == null && x.high == null && !x.text);
+}
+
+/** The norm as one text box: "130 - 160", "≤ 5", "manfiy". Keeps what is being typed and follows outside changes. */
+function RangeCell({ label, value, invalid, onChange }: { label: string; value: ReferenceRange; invalid: boolean; onChange: (v: Pick<ReferenceRange, "low" | "high" | "text">) => void }) {
+  const [text, setText] = React.useState(formatRangeText(value));
+  React.useEffect(() => {
+    if (formatRangeText(parseRangeText(text)) !== formatRangeText(value)) setText(formatRangeText(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only outside changes of the value matter
+  }, [value.low, value.high, value.text]);
   return (
-    <div className="ml-9 mt-3">
-      <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("lab.ranges")}</div>
-      {ranges.length === 0 && <p className="text-sm text-muted-foreground">{t("lab.noRanges")}</p>}
-      <div className="space-y-2">
-        {ranges.map((r, j) => {
-          const problem = err(at(j)) ?? err(at(j, "high")) ?? err(at(j, "ageTo")) ?? err(at(j, "ageFrom")) ?? err(at(j, "state")) ?? err(at(j, "customState"));
-          return (
-            <div key={j} className={cn("rounded-lg border p-2", r.kind === "CRITICAL" ? "border-red-200 bg-red-50/50" : "border-border", problem && "border-danger")}>
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <Select aria-label={t("lab.rangeKind")} value={r.kind} onChange={(e) => set(j, { kind: e.target.value as ReferenceRange["kind"] })} className="h-9 w-36">
-                  <option value="NORMAL">{t("lab.rangeNormal")}</option>
-                  <option value="CRITICAL">{t("lab.rangeCritical")}</option>
-                </Select>
-                <Select aria-label={t("patients.gender")} value={r.sex} onChange={(e) => set(j, { sex: e.target.value as ReferenceRange["sex"] })} className="h-9 w-32">
-                  <option value="ANY">{t("lab.sexAny")}</option>
-                  <option value="MALE">{t("gender.MALE")}</option>
-                  <option value="FEMALE">{t("gender.FEMALE")}</option>
-                </Select>
-                <AgeInput label={t("lab.ageFrom")} value={r.ageFrom ?? null} onChange={(ageFrom) => set(j, { ageFrom })} />
-                <AgeInput label={t("lab.ageTo")} value={r.ageTo ?? null} onChange={(ageTo) => set(j, { ageTo })} />
-                <Select aria-label={t("lab.state")} value={r.state} onChange={(e) => set(j, { state: e.target.value as PhysioState })} className="h-9 w-56">
-                  {STATES.map((s) => <option key={s} value={s}>{t(`lab.stateName.${s}`)}</option>)}
-                </Select>
-                {r.state === "CUSTOM" && (
-                  <Input aria-label={t("lab.customState")} placeholder={t("lab.customState")} value={r.customState ?? ""} maxLength={60} onChange={(e) => set(j, { customState: e.target.value })} className="h-9 w-36" />
-                )}
-                <span className="flex items-center gap-1">
-                  <NumberCell label={t("lab.low")} value={r.low ?? null} onChange={(low) => set(j, { low })} />
-                  <span className="text-muted-foreground">–</span>
-                  <NumberCell label={t("lab.high")} value={r.high ?? null} onChange={(high) => set(j, { high })} />
-                </span>
-                <Input aria-label={t("lab.normText")} placeholder={t("lab.normText")} value={r.text ?? ""} maxLength={60} onChange={(e) => set(j, { text: e.target.value || null })} className="h-9 w-32" />
-                <Button size="icon" variant="ghost" aria-label={t("lab.copyRange")} title={t("lab.copyRange")} onClick={() => onChange([...ranges.slice(0, j + 1), { ...r }, ...ranges.slice(j + 1)])}><Copy /></Button>
-                <Button size="icon" variant="ghost" aria-label={t("common.remove")} onClick={() => onChange(ranges.filter((_, k) => k !== j))}><X /></Button>
-              </div>
-              {problem && <p className="mt-1 text-xs font-medium text-danger">{problem}</p>}
-            </div>
-          );
-        })}
-      </div>
-      <Button size="sm" variant="ghost" className="mt-1" onClick={() => onChange([...ranges, newRange()])}><Plus /> {t("lab.addRange")}</Button>
+    <Input
+      aria-label={label}
+      placeholder="—"
+      value={text}
+      maxLength={60}
+      aria-invalid={invalid ? true : undefined}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(parseRangeText(e.target.value));
+      }}
+      className="h-9 tabular-nums"
+    />
+  );
+}
+
+function ChoiceOptions({ row, error, onChange }: { row: FormRow; error?: string; onChange: (o: FormRow["options"]) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-1.5">
+      {row.options.map((o, k) => (
+        <div key={k} className="flex items-center gap-2">
+          <Input
+            aria-label={t("lab.option")}
+            placeholder={t("lab.option")}
+            value={o.label}
+            maxLength={100}
+            onChange={(e) => onChange(row.options.map((x, m) => (m === k ? { ...x, label: e.target.value } : x)))}
+            className="h-9 max-w-56"
+          />
+          <label className="flex items-center gap-1.5 text-xs">
+            <input type="checkbox" className="size-4 accent-primary" checked={o.normal} onChange={(e) => onChange(row.options.map((x, m) => (m === k ? { ...x, normal: e.target.checked } : x)))} />
+            {t("lab.normalAnswer")}
+          </label>
+          <Button size="icon" variant="ghost" aria-label={t("common.remove")} onClick={() => onChange(row.options.filter((_, m) => m !== k))}><X /></Button>
+        </div>
+      ))}
+      <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline" onClick={() => onChange([...row.options, { label: "", normal: false }])}>
+        <Plus className="size-3.5" /> {t("lab.addOption")}
+      </button>
+      {error && <p className="text-xs font-medium text-danger">{error}</p>}
     </div>
+  );
+}
+
+/** Whom one norm is for: sex, age, state; or a critical (panic) limit instead of a normal range. */
+function WhoDialog({ range, onClose, onSave }: { range: ReferenceRange; onClose: () => void; onSave: (r: Partial<ReferenceRange>) => void }) {
+  const { t } = useTranslation();
+  const [r, setR] = React.useState(range);
+  const set = (patch: Partial<ReferenceRange>) => setR((x) => ({ ...x, ...patch }));
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogTitle>{t("lab.refFor")}</DialogTitle>
+        <DialogDescription>{t("lab.refForHint")}</DialogDescription>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <Field label={t("patients.gender")}>
+            <Select value={r.sex} onChange={(e) => set({ sex: e.target.value as ReferenceRange["sex"] })}>
+              <option value="ANY">{t("lab.sexAny")}</option>
+              <option value="MALE">{t("gender.MALE")}</option>
+              <option value="FEMALE">{t("gender.FEMALE")}</option>
+            </Select>
+          </Field>
+          <Field label={t("lab.state")}>
+            <Select value={r.state} onChange={(e) => set({ state: e.target.value as PhysioState })}>
+              {STATES.map((s) => <option key={s} value={s}>{t(`lab.stateName.${s}`)}</option>)}
+            </Select>
+          </Field>
+          <AgeInput label={t("lab.ageFrom")} value={r.ageFrom ?? null} onChange={(ageFrom) => set({ ageFrom })} />
+          <AgeInput label={t("lab.ageTo")} value={r.ageTo ?? null} onChange={(ageTo) => set({ ageTo })} />
+          {r.state === "CUSTOM" && (
+            <Field label={t("lab.customState")}>
+              <Input value={r.customState ?? ""} maxLength={60} onChange={(e) => set({ customState: e.target.value })} />
+            </Field>
+          )}
+          <label className="flex cursor-pointer items-center gap-3 text-sm sm:col-span-2">
+            <input type="checkbox" className="size-4 accent-primary" checked={r.kind === "CRITICAL"} onChange={(e) => set({ kind: e.target.checked ? "CRITICAL" : "NORMAL" })} />
+            {t("lab.criticalHint")}
+          </label>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+          <Button onClick={() => onSave({ kind: r.kind, sex: r.sex, state: r.state, customState: r.state === "CUSTOM" ? r.customState : null, ageFrom: r.ageFrom, ageTo: r.ageTo })}>{t("common.save")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 function AgeInput({ label, value, onChange }: { label: string; value: { value: number; unit: "DAYS" | "MONTHS" | "YEARS" } | null; onChange: (v: { value: number; unit: "DAYS" | "MONTHS" | "YEARS" } | null) => void }) {
   const { t } = useTranslation();
   return (
-    <span className="flex items-center gap-1" title={label}>
-      <Input
-        aria-label={label}
-        placeholder={label}
-        inputMode="numeric"
-        value={value?.value ?? ""}
-        onChange={(e) => {
-          const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
-          onChange(digits === "" ? null : { value: Number(digits), unit: value?.unit ?? "YEARS" });
-        }}
-        className="h-9 w-28 text-right tabular-nums"
-      />
-      <Select aria-label={`${label} — ${t("lab.ageUnit")}`} value={value?.unit ?? "YEARS"} disabled={!value} onChange={(e) => value && onChange({ ...value, unit: e.target.value as "DAYS" | "MONTHS" | "YEARS" })} className="h-9 w-24">
-        <option value="DAYS">{t("lab.days")}</option>
-        <option value="MONTHS">{t("lab.months")}</option>
-        <option value="YEARS">{t("lab.years")}</option>
-      </Select>
-    </span>
+    <Field label={label}>
+      <div className="flex gap-2">
+        <Input
+          aria-label={label}
+          inputMode="numeric"
+          value={value?.value ?? ""}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+            onChange(digits === "" ? null : { value: Number(digits), unit: value?.unit ?? "YEARS" });
+          }}
+          className="w-24 text-right tabular-nums"
+        />
+        <Select aria-label={`${label} — ${t("lab.ageUnit")}`} value={value?.unit ?? "YEARS"} disabled={!value} onChange={(e) => value && onChange({ ...value, unit: e.target.value as "DAYS" | "MONTHS" | "YEARS" })} className="w-28">
+          <option value="DAYS">{t("lab.days")}</option>
+          <option value="MONTHS">{t("lab.months")}</option>
+          <option value="YEARS">{t("lab.years")}</option>
+        </Select>
+      </div>
+    </Field>
   );
 }
 
-/** Decimal input that keeps what is being typed ("4." or "0,5") and follows outside changes (copy, delete). */
-function NumberCell({ label, value, onChange }: { label: string; value: number | null; onChange: (v: number | null) => void }) {
-  const [text, setText] = React.useState(value === null ? "" : String(value));
-  React.useEffect(() => {
-    if (parseDecimal(text) !== value) setText(value === null ? "" : String(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only outside changes of the value matter
-  }, [value]);
+/** Copy rows from Excel (name · unit · whom for · norm) and paste them in one go. */
+function PasteDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (rows: FormRow[]) => void }) {
+  const { t } = useTranslation();
+  const [text, setText] = React.useState("");
+  const rows = React.useMemo(() => parsePastedRows(text), [text]);
   return (
-    <Input
-      aria-label={label}
-      placeholder={label}
-      inputMode="decimal"
-      value={text}
-      onChange={(e) => {
-        const next = e.target.value.replace(/[^0-9.,-]/g, "").slice(0, 16);
-        setText(next);
-        onChange(parseDecimal(next));
-      }}
-      className="h-9 w-24 text-right tabular-nums"
-    />
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-3xl">
+        <DialogTitle>{t("lab.paste")}</DialogTitle>
+        <DialogDescription>{t("lab.pasteHint")}</DialogDescription>
+        <Textarea
+          autoFocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={"Gemoglobin (HGB)\tg/l\tErkak\t130 - 160\nGemoglobin (HGB)\tg/l\tAyol\t120 - 140"}
+          className="mt-4 h-40 font-mono text-xs"
+        />
+        {rows.length > 0 && (
+          <div className="mt-3 max-h-56 overflow-y-auto rounded-lg border border-border">
+            <table className="w-full text-xs">
+              <tbody className="divide-y divide-border">
+                {rows.map((r) => (
+                  <tr key={r.id} className={cn(r.kind === "HEADER" && "bg-muted/40 font-semibold")}>
+                    <td className="px-2 py-1">{r.name}</td>
+                    <td className="px-2 py-1 text-muted-foreground">{r.unit}</td>
+                    <td className="px-2 py-1">{r.ranges.map((x) => [refLabel(x, t) || t("lab.forEveryone"), formatRangeText(x)].join(": ")).join("; ")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+          <Button disabled={rows.length === 0} onClick={() => onAdd(rows)}>{t("lab.pasteAdd", { count: rows.length })}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
-}
-
-/** "0,5" and "0.5" both mean one half (comma is common on Uzbek and Russian keyboards); anything else is empty. */
-export function parseDecimal(v: string): number | null {
-  const clean = v.replace(",", ".").trim();
-  if (clean === "" || clean === "-" || clean === ".") return null;
-  const n = Number(clean);
-  return Number.isFinite(n) ? n : null;
 }

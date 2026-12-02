@@ -35,7 +35,12 @@ export function flagMark(flag: LabFlag | null | undefined): string {
 export const isAbnormal = (flag: LabFlag | null | undefined) => flag != null && flag !== "NORMAL" && flag !== "NO_RANGE";
 export const isCritical = (flag: LabFlag | null | undefined) => flag === "CRITICAL_LOW" || flag === "CRITICAL_HIGH";
 
-/** A number in the row's precision; the lab chose the number of decimals per row. */
+/**
+ * A number with at least the row's decimals, but never fewer than were typed: 9.45 in a 1-decimal row stays 9.45
+ * (rounding a lab value away would change the result).
+ */
 export function formatValue(value: number, decimals: number): string {
-  return value.toFixed(decimals);
+  const text = String(value);
+  const typed = text.includes("e") ? 0 : (text.split(".")[1]?.length ?? 0);
+  return value.toFixed(Math.min(Math.max(decimals, typed), 10));
 }

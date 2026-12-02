@@ -144,6 +144,13 @@ Owner's decisions (2026-11): the lab creates its own result forms; ranges can di
 etc.); results typed by hand, no barcodes or analyzer link yet; "Tayyor" makes results visible to doctors and printable
 by Reception. The program ships with **no medical values**.
 
+Form editor (2026-12, after the owner showed the lab's current form): a table like the lab's paper form — indicator ·
+unit · whom the norm is for ("Erkak", "Ayol · Homiladorlik, 2-trimestr", "1–14 yil") · norm typed as text
+("130 - 160", "≤ 5", "manfiy"). Extra norm lines per indicator for other groups; critical limits via the same dialog.
+Rows can be pasted from Excel (name, unit, whom for, norm; one-cell lines become headings; repeated names add norms).
+Result entry and the printout show the same columns; the chosen norm comes from the server (`normalRange`). Typed
+digits are never rounded away when printed.
+
 | Module | Contents |
 |---|---|
 | `lab` | result forms (`LAB_TEMPLATES_MANAGE`, now in the Lab role template): rows of kind header / number / choice / positive-negative / text; number rows carry reference ranges qualified by sex, age (days, months, years; upper bound exclusive) and physiological state (pregnancy trimester, cycle phase, postmenopause, custom label), kind normal or critical (partitioning as in CLSI EP28 / HL7 FHIR `ObservationDefinition.qualifiedInterval`). The most specific matching range is used; critical limits are checked first; with no matching range the value is printed without a norm, never guessed. Changing rows stores a new version (results keep theirs). A price-list service has at most one form. Audited. |
