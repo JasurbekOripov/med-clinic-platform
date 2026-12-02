@@ -248,7 +248,8 @@
     "INPATIENT_WORK": "Statsionar",
     "OPERATIONS_WORK": "Operatsiyalar",
     "PATIENT_DELETE": "Bemorni oʻchirish",
-    "AGENT_MANAGE": "Agentlar"
+    "AGENT_MANAGE": "Agentlar",
+    "PAYMENT_CORRECT": "Toʻlov turini tuzatish"
   },
   "settings": {
     "title": "Sozlamalar",
@@ -466,7 +467,10 @@
       "item_not_refundable": "Faqat toʻlangan xizmatni qaytarish mumkin"
     },
     "payment": {
-      "amount_changed": "Tashrif oʻzgargan, summa endi boshqa. Roʻyxat yangilandi — qayta tekshiring."
+      "amount_changed": "Tashrif oʻzgargan, summa endi boshqa. Roʻyxat yangilandi — qayta tekshiring.",
+      "same_method": "Boshqa toʻlov turini tanlang",
+      "shift_closed": "Kassir smenasi yopilgan: Z-hisobot chop etilgan, toʻlovni endi oʻzgartirib boʻlmaydi",
+      "no_shift": "Bu toʻlov smenaga bogʻlanmagan, oʻzgartirib boʻlmaydi"
     },
     "queue": {
       "prefix_taken": "Bu harf band",
@@ -687,7 +691,14 @@
     "noReceipts": "Toʻlovlar yoʻq",
     "reprint": "Qayta chop etish",
     "receipts": "Cheklar",
-    "desk": "Kassa"
+    "desk": "Kassa",
+    "changeMethod": "Toʻlov turini oʻzgartirish",
+    "changeMethodShort": "Turini oʻzgartirish",
+    "changeMethodHint": "Chek №{{no}}, {{amount}} soʻm, hozir: {{method}}. Kassirning smenasi ochiq boʻlgandagina oʻzgartirish mumkin; smena hisobi avtomatik yangilanadi.",
+    "newMethod": "Yangi toʻlov turi",
+    "changeReason": "Sababi",
+    "changeMethodConfirm": "Oʻzgartirish",
+    "methodChanged": "{{from}} → {{to}}: {{by}}, {{at}}"
   },
   "receipt": {
     "number": "Chek №",

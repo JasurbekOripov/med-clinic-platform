@@ -980,6 +980,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cashier/payments/{id}/method": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changeMethod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/backups/run": {
         parameters: {
             query?: never;
@@ -2467,6 +2483,16 @@ export interface components {
             /** Format: int64 */
             amount?: number | null;
         };
+        MethodCorrectionResponse: {
+            /** @enum {string} */
+            oldMethod: "CASH" | "CARD" | "TRANSFER";
+            /** @enum {string} */
+            newMethod: "CASH" | "CARD" | "TRANSFER";
+            reason: string;
+            byName: string;
+            /** Format: date-time */
+            at: string;
+        };
         PaymentLineResponse: {
             serviceName: string;
             doctorName?: string | null;
@@ -2496,6 +2522,7 @@ export interface components {
             slips: components["schemas"]["TicketSlip"][];
             /** Format: date-time */
             createdAt: string;
+            corrections: components["schemas"]["MethodCorrectionResponse"][];
         };
         SlipLine: {
             serviceName: string;
@@ -2512,6 +2539,13 @@ export interface components {
             /** Format: date */
             day: string;
             lines: components["schemas"]["SlipLine"][];
+        };
+        ChangeMethodRequest: {
+            /** @enum {string|null} */
+            from?: "CASH" | "CARD" | "TRANSFER" | null;
+            /** @enum {string|null} */
+            to?: "CASH" | "CARD" | "TRANSFER" | null;
+            reason?: string | null;
         };
         BackupStartedResponse: {
             /** Format: uuid */
@@ -5228,6 +5262,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentResponse"];
+                };
+            };
+        };
+    };
+    changeMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeMethodRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

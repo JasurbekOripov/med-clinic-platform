@@ -568,6 +568,16 @@ export function useReprint() {
   return useMutation({ mutationFn: (id: string) => http.post<Payment>(`/api/v1/cashier/payments/${id}/reprint`) });
 }
 
+/** The Admin's correction of a payment's method; shift totals and reports follow. */
+export function useChangePaymentMethod() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; from: PaymentMethod; to: PaymentMethod; reason: string }) =>
+      http.post<Payment>(`/api/v1/cashier/payments/${id}/method`, body),
+    onSuccess: () => invalidate(["cashier"]),
+  });
+}
+
 // ---------- laboratory ----------
 
 export function useLabTemplates() {

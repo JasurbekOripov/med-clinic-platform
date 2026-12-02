@@ -42,6 +42,10 @@ data class UnpaidVisitResponse(
 
 data class PaymentLineResponse(val serviceName: String, val doctorName: String?, val price: Long, val discount: Long, val amount: Long)
 
+data class MethodCorrectionResponse(val oldMethod: PaymentMethod, val newMethod: PaymentMethod, val reason: String, val byName: String, val at: Instant)
+
+data class ChangeMethodRequest(val from: PaymentMethod?, val to: PaymentMethod?, @field:Size(max = 500) val reason: String?)
+
 data class PaymentResponse(
     val id: UUID,
     val receiptNo: Long,
@@ -55,6 +59,8 @@ data class PaymentResponse(
     /** One slip per room with its queue number, printed together with the receipt. */
     val slips: List<TicketSlip>,
     val createdAt: Instant,
+    /** The Admin's method changes, oldest first (the receipt shows the current method). */
+    val corrections: List<MethodCorrectionResponse>,
 )
 
 data class PaymentRequest(
@@ -99,6 +105,17 @@ class CashierController(private val payments: PaymentService, private val patien
     @PreAuthorize(Permissions.HAS_RECEIPT_REPRINT)
     fun byVisit(@RequestParam visitId: UUID) = payments.byVisit(visitId).map(::response)
 
+    @PostMapping("/payments/{id}/method")
+    @PreAuthorize(Permissions.HAS_PAYMENT_CORRECT)
+    fun changeMethod(@PathVariable id: UUID, @Valid @RequestBody body: ChangeMethodRequest) = response(
+        payments.changeMethod(
+            id,
+            body.from ?: throw ValidationException("from", "validation.not_null"),
+            body.to ?: throw ValidationException("method", "validation.not_null"),
+            body.reason,
+        ),
+    )
+
     /** Records the reprint (audited) and returns the payment; the printout is marked as a copy. */
     @PostMapping("/payments/{id}/reprint")
     @PreAuthorize(Permissions.HAS_RECEIPT_REPRINT)
@@ -107,5 +124,6 @@ class CashierController(private val payments: PaymentService, private val patien
     private fun response(p: Payment) = PaymentResponse(
         p.id, p.receiptNo, p.visitId, p.visitNo, patients.find(p.patientId)?.let(::PatientRef), p.amount, p.method, p.cashierName,
         p.lines.map { PaymentLineResponse(it.serviceName, it.doctorName, it.price, it.discount, it.amount) }, tickets.byPayment(p.id), p.createdAt,
+        p.corrections.map { MethodCorrectionResponse(it.oldMethod, it.newMethod, it.reason, it.byName, it.at) },
     )
 }

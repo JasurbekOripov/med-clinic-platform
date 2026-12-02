@@ -4,10 +4,12 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import uz.medclinic.clinic.audit.api.AuditEvent
 import uz.medclinic.clinic.audit.api.AuditRecorder
+import uz.medclinic.clinic.cashier.domain.MethodCorrection
 import uz.medclinic.clinic.cashier.domain.Payment
 import uz.medclinic.clinic.cashier.domain.PaymentLine
 import uz.medclinic.clinic.cashier.domain.PaymentMethod
 import uz.medclinic.clinic.cashier.domain.PaymentRepository
+import uz.medclinic.clinic.cashier.domain.Refund
 import uz.medclinic.clinic.cashier.domain.ShiftRepository
 import uz.medclinic.clinic.cashier.domain.ShiftStatus
 import uz.medclinic.clinic.identity.api.StaffDirectory
@@ -19,6 +21,7 @@ import uz.medclinic.platform.domain.NotFoundException
 import uz.medclinic.platform.domain.Page
 import uz.medclinic.platform.domain.PageQuery
 import uz.medclinic.platform.domain.ValidationException
+import uz.medclinic.platform.domain.VersionConflictException
 import uz.medclinic.platform.security.CurrentActor
 import java.time.Clock
 import java.util.UUID
@@ -89,6 +92,27 @@ class PaymentService(
 
     @Transactional(readOnly = true)
     fun byVisit(visitId: UUID): List<Payment> = payments.findByVisit(visitId)
+
+    /**
+     * The Admin corrects the method (cash pressed for a card payment). Only while the cashier's shift is open: a closed
+     * shift's Z report was counted and signed, and changing its cash afterwards would make the drawer disagree with paper.
+     * [from] is the method the Admin saw, so two people correcting at once cannot overwrite each other.
+     */
+    @Transactional
+    fun changeMethod(id: UUID, from: PaymentMethod, to: PaymentMethod, reason: String?): Payment {
+        val cleanReason = Refund.reason(reason)
+        if (from == to) throw ValidationException("method", "payment.same_method")
+        val payment = get(id)
+        val shift = payment.shiftId?.let { shifts.lock(it) } ?: throw DomainException("payment.no_shift", DomainException.Kind.CONFLICT)
+        if (shift.status != ShiftStatus.OPEN) throw DomainException("payment.shift_closed", DomainException.Kind.CONFLICT)
+        val me = CurrentActor.staffId()
+        val correction = MethodCorrection(Ids.newId(), from, to, cleanReason, me, staff.find(me)?.fullName ?: CurrentActor.get().actorName, clock.instant())
+        if (payment.method != from || !payments.changeMethod(id, correction)) throw VersionConflictException(ENTITY, id)
+        audit.record(
+            AuditEvent("payment.method_changed", ENTITY, id, before = mapOf("method" to from), after = mapOf("method" to to, "reason" to cleanReason, "receiptNo" to payment.receiptNo)),
+        )
+        return get(id)
+    }
 
     private companion object {
         const val ENTITY = "payment"

@@ -2,6 +2,7 @@ package uz.medclinic.clinic.cashier.infrastructure
 
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
+import uz.medclinic.clinic.cashier.domain.MethodCorrection
 import uz.medclinic.clinic.cashier.domain.Payment
 import uz.medclinic.clinic.cashier.domain.PaymentLine
 import uz.medclinic.clinic.cashier.domain.PaymentMethod
@@ -48,6 +49,20 @@ class JdbcPaymentRepository(private val jdbc: JdbcClient, private val clinic: Cl
         return payment.copy(receiptNo = receiptNo)
     }
 
+    override fun changeMethod(paymentId: UUID, correction: MethodCorrection): Boolean {
+        val rows = jdbc.sql("update payment set method = :to where id = :id and method = :from")
+            .param("id", paymentId).param("from", correction.oldMethod.name).param("to", correction.newMethod.name).update()
+        if (rows == 0) return false
+        jdbc.sql(
+            """
+            insert into payment_correction (id, payment_id, old_method, new_method, reason, by_id, by_name, created_at)
+            values (:id, :p, :from, :to, :reason, :byId, :byName, :at)
+            """,
+        ).param("id", correction.id).param("p", paymentId).param("from", correction.oldMethod.name).param("to", correction.newMethod.name)
+            .param("reason", correction.reason).param("byId", correction.byId).param("byName", correction.byName).param("at", correction.at.toDb()).update()
+        return true
+    }
+
     override fun findById(id: UUID): Payment? =
         withLines(jdbc.sql("select * from payment where id = :id").param("id", id).query(::header).list()).firstOrNull()
 
@@ -75,7 +90,15 @@ class JdbcPaymentRepository(private val jdbc: JdbcClient, private val clinic: Cl
                     rs.getLong("price"), rs.getLong("discount"), rs.getLong("amount"),
                 )
             }.list().groupBy({ it.first }, { it.second })
-        return headers.map { it.build(lines[it.id].orEmpty()) }
+        val corrections = jdbc.sql("select * from payment_correction where payment_id = any(:ids) order by created_at, id")
+            .param("ids", headers.map { it.id }.toTypedArray())
+            .query { rs, _ ->
+                rs.uuid("payment_id") to MethodCorrection(
+                    rs.uuid("id"), PaymentMethod.valueOf(rs.getString("old_method")), PaymentMethod.valueOf(rs.getString("new_method")),
+                    rs.getString("reason"), rs.uuid("by_id"), rs.getString("by_name"), rs.instant("created_at"),
+                )
+            }.list().groupBy({ it.first }, { it.second })
+        return headers.map { it.build(lines[it.id].orEmpty()).copy(corrections = corrections[it.id].orEmpty()) }
     }
 
     private fun header(rs: ResultSet, @Suppress("UNUSED_PARAMETER") row: Int): Header {

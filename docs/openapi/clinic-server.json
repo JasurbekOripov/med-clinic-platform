@@ -2962,6 +2962,43 @@
         }
       }
     },
+    "/api/v1/cashier/payments/{id}/method" : {
+      "post" : {
+        "tags" : [ "cashier-controller" ],
+        "operationId" : "changeMethod",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeMethodRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/backups/run" : {
       "post" : {
         "tags" : [ "backup-controller" ],
@@ -6442,6 +6479,30 @@
         },
         "required" : [ "itemIds" ]
       },
+      "MethodCorrectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "oldMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "newMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "byName" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "at", "byName", "newMethod", "oldMethod", "reason" ]
+      },
       "PaymentLineResponse" : {
         "type" : "object",
         "properties" : {
@@ -6518,9 +6579,15 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "corrections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MethodCorrectionResponse"
+            }
           }
         },
-        "required" : [ "amount", "cashierName", "createdAt", "id", "lines", "method", "receiptNo", "slips", "visitId", "visitNo" ]
+        "required" : [ "amount", "cashierName", "corrections", "createdAt", "id", "lines", "method", "receiptNo", "slips", "visitId", "visitNo" ]
       },
       "SlipLine" : {
         "type" : "object",
@@ -6566,6 +6633,24 @@
           }
         },
         "required" : [ "day", "id", "label", "lines", "queueName" ]
+      },
+      "ChangeMethodRequest" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "to" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        }
       },
       "BackupStartedResponse" : {
         "type" : "object",
