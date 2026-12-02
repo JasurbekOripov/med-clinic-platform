@@ -56,7 +56,9 @@
     "createdAt": "Yaratilgan",
     "uploadFile": "Fayl tanlash",
     "remove": "Olib tashlash",
-    "sum": "soʻm"
+    "sum": "soʻm",
+    "version": "Dastur versiyasi",
+    "versionValue": "Versiya: {{build}}"
   },
   "home": {
     "morning": "Xayrli tong, {{name}}",
@@ -788,8 +790,8 @@
     "editForm": "Shaklni tahrirlash",
     "formHint": "Qatorlar, birliklar va meʼyorlarni kiriting. Dasturda tayyor tibbiy qiymatlar yoʻq.",
     "versionNote": "Hozirgi versiya: {{version}}. Qatorlarni oʻzgartirsangiz yangi versiya yaratiladi; avvalgi natijalar oʻzgarmaydi.",
-    "formName": "Shakl nomi",
-    "formNameHint": "Masalan: Umumiy qon tahlili",
+    "formName": "Tahlil nomi",
+    "formNameHint": "Masalan: Umumiy qon tahlili. Chop etishda sarlavha boʻladi.",
     "activeLabel": "Faol",
     "services": "Qaysi xizmatlar shu shakl bilan toʻldiriladi",
     "rowKind": "Qator turi",
@@ -898,7 +900,7 @@
     "refForHint": "Boʻsh qoldirilgan maydonlar — hammaga. Bemorga eng aniq mos meʼyor tanlanadi.",
     "criticalHint": "Bu xavfli chegara (meʼyor emas): undan chiqsa natija qizil bilan belgilanadi",
     "textHint": "Natija erkin matn bilan yoziladi",
-    "section": "Boʻlim",
+    "section": "Boʻlim (kategoriya)",
     "sections": "Boʻlimlar",
     "sectionsSubtitle": "Laboratoriya boʻlimlari: IXLA, IFA, biokimyo va h.k. Har bir tahlil shakli bitta boʻlimga tegishli; ishlar roʻyxatini boʻlim boʻyicha koʻrish mumkin, natijada boʻlim nomi chop etiladi.",
     "newSection": "Boʻlim qoʻshish",
@@ -908,7 +910,11 @@
     "allSections": "Hammasi",
     "noSection": "Boʻlimsiz",
     "formsCountShort": "Shakllar: {{count}}",
-    "confirmDeleteSection": "“{{name}}” boʻlimini oʻchirasizmi?"
+    "confirmDeleteSection": "“{{name}}” boʻlimini oʻchirasizmi?",
+    "resultType": "Natija turi",
+    "ageSex": "Yoshi, jinsi",
+    "orderedAt": "Tahlil sanasi",
+    "readyAt": "Natija sanasi"
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",

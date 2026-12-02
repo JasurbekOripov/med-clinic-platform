@@ -75,6 +75,7 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
+        <div className="px-6 py-3 text-[11px] text-muted-foreground" title={t("common.version")}>{t("common.versionValue", { build: __APP_BUILD__ })}</div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

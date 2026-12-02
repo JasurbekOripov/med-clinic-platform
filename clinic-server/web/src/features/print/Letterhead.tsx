@@ -44,7 +44,7 @@ export function DocumentTitle({ title, subtitle }: { title: string; subtitle?: s
 
 type PatientFacts = { fullName: string; cardNo: number; birthDate: string; gender: string };
 
-export function PatientBox({ patient, extra }: { patient: PatientFacts; extra?: { label: string; value: string } }) {
+export function PatientBox({ patient, extra, facts = [] }: { patient: PatientFacts; extra?: { label: string; value: string }; facts?: { label: string; value: string }[] }) {
   const { t } = useTranslation();
   return (
     <section className="mt-5 grid grid-cols-[auto_1fr_auto_auto] gap-x-4 gap-y-1 rounded border border-neutral-400 px-4 py-3 font-sans text-[10.5pt]">
@@ -56,6 +56,12 @@ export function PatientBox({ patient, extra }: { patient: PatientFacts; extra?: 
       <span className="font-semibold">{formatDate(patient.birthDate)} ({t("patients.age", { count: ageOn(patient.birthDate) })})</span>
       <span className="text-neutral-600">{t("patients.gender")}:</span>
       <span className="font-semibold">{t(`gender.${patient.gender}`)}</span>
+      {facts.map((f) => (
+        <React.Fragment key={f.label}>
+          <span className="text-neutral-600">{f.label}:</span>
+          <span className="font-semibold">{f.value}</span>
+        </React.Fragment>
+      ))}
       {extra && (
         <>
           <span className="text-neutral-600">{extra.label}:</span>
