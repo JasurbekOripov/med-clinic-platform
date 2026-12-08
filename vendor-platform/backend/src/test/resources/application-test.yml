@@ -15,3 +15,6 @@ vendor:
       generate-if-missing: true
   monitoring:
     evaluation-enabled: false
+springdoc:
+  api-docs:
+    enabled: true

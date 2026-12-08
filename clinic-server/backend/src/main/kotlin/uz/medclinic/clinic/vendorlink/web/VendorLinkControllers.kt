@@ -23,6 +23,7 @@ import uz.medclinic.clinic.vendorlink.domain.LicenseState
 import uz.medclinic.clinic.vendorlink.infrastructure.JdbcInstallationRepository
 import uz.medclinic.license.LicenseVerifier
 import uz.medclinic.platform.domain.ValidationException
+import uz.medclinic.platform.security.CurrentActor
 import java.time.Instant
 import java.util.UUID
 
@@ -94,6 +95,8 @@ class LicenseController(
     @GetMapping("/status")
     fun status(): LicenseStatusResponse {
         val s = licenses.status()
+        // Before sign-in (login page) only whether the system may be used; the details are for signed-in staff.
+        if (CurrentActor.get().actorId == null) return LicenseStatusResponse(s.state, s.usable, null, null, null, null, null, emptyList(), false)
         return LicenseStatusResponse(
             s.state, s.usable, s.payload?.clinicName, s.payload?.plan, s.payload?.validUntil, s.graceEndsAt, s.payload?.maxUsers,
             s.payload?.modules.orEmpty(), s.clockWarning,

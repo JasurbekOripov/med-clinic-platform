@@ -289,3 +289,24 @@ Privacy: only totals leave the clinic (income by method, discounts, refunds, exp
 (short polling every 5 s; no inbound port). Exception to "no user-facing text in the backend": bot messages have no
 screen of ours to translate codes, so they live in `resources/telegram/<lang>.properties` (uz-Latn, uz-Cyrl, ru).
 
+## 18. Security review (2026-12)
+
+Checked across both apps:
+
+| Area | State |
+|---|---|
+| Permissions | Every endpoint checks a permission (method or controller level); public ones are login/CSRF/me, the login-page settings and logo, first-run setup (refused once done), device API (device credential) and pairing claim (rate-limited). |
+| Data scoping | Doctors see only paid services, their own and room queues; lab work only for the lab; reports only with `REPORTS_VIEW`. |
+| SQL | All values are bound parameters; dynamic SQL uses fixed fragments only. |
+| XSS / browser | React escaping, no raw HTML; CSP `default-src 'self'`, `frame-ancestors 'none'`, same-origin referrer; uploads accept PNG/JPEG by content only (no SVG). |
+| Sessions | CSRF (SPA mode), HttpOnly cookies (Secure in production), idle + absolute timeouts, screen lock on shared PCs. |
+| Passwords | Delegating encoder (bcrypt); clinic min 4 (owner's decision), vendor min 8; login lock after 5 failures per login / 20 per IP for 15 min. |
+| Secrets | Vendor device token and Telegram token AES-GCM encrypted with a local key file; never logged; errors return codes only, no stack traces or messages. |
+| Logs | No patient data or secrets in log lines. |
+| Fixed now | Vendor API description (`/v3/api-docs`) was public on the internet-facing platform → off unless enabled; clinic license status showed clinic name, plan and user limit before sign-in → state only. |
+
+Remaining risks to handle in the installer / operations: HTTPS on the clinic LAN (self-signed CA installed on clinic PCs);
+PostgreSQL listening on localhost only; Windows firewall allowing only 443 from the LAN; the service running under a
+restricted account; the secret key file protected with NTFS ACL/DPAPI; encrypted backups with an offline recovery key;
+short passwords → keep the lockout, consider alerting the Admin (Telegram) on repeated lockouts; dependency updates.
+

@@ -29,10 +29,17 @@ class LicenseEnforcementTest : IntegrationTest() {
         pairClinic(TestLicenses.payload(clinicId, validUntil = Instant.parse("2026-11-20T00:00:00Z"), graceDays = 14))
         val admin = createStaff()
 
-        mockMvc.get("/api/v1/license/status").andExpect {
+        mockMvc.get("/api/v1/license/status") { with(asStaff(admin)) }.andExpect {
             jsonPath("$.state") { value("GRACE") }
             jsonPath("$.usable") { value(true) }
             jsonPath("$.graceEndsAt") { value("2026-12-04T00:00:00Z") }
+        }
+        // Before sign-in only the state is shown, not the clinic's license details.
+        mockMvc.get("/api/v1/license/status").andExpect {
+            jsonPath("$.state") { value("GRACE") }
+            jsonPath("$.graceEndsAt") { doesNotExist() }
+            jsonPath("$.clinicName") { doesNotExist() }
+            jsonPath("$.maxUsers") { doesNotExist() }
         }
         mockMvc.get("/api/v1/staff") { with(asStaff(admin)) }.andExpect { status { isOk() } }
 
