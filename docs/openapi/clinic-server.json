@@ -71,6 +71,69 @@
         }
       }
     },
+    "/api/v1/stock/{id}" : {
+      "put" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockItemRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockItemResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "delete",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "version",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/staff/{id}" : {
       "get" : {
         "tags" : [ "staff-controller" ],
@@ -99,7 +162,7 @@
       },
       "put" : {
         "tags" : [ "staff-controller" ],
-        "operationId" : "update_1",
+        "operationId" : "update_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -232,7 +295,7 @@
       },
       "put" : {
         "tags" : [ "settings-controller" ],
-        "operationId" : "update_2",
+        "operationId" : "update_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -313,7 +376,7 @@
     "/api/v1/roles/{id}" : {
       "put" : {
         "tags" : [ "role-controller" ],
-        "operationId" : "update_3",
+        "operationId" : "update_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -348,7 +411,7 @@
       },
       "delete" : {
         "tags" : [ "role-controller" ],
-        "operationId" : "delete",
+        "operationId" : "delete_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -475,7 +538,7 @@
     "/api/v1/queues/{id}" : {
       "put" : {
         "tags" : [ "queue-controller" ],
-        "operationId" : "update_4",
+        "operationId" : "update_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -510,7 +573,7 @@
       },
       "delete" : {
         "tags" : [ "queue-controller" ],
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -563,7 +626,7 @@
       },
       "put" : {
         "tags" : [ "patient-controller" ],
-        "operationId" : "update_5",
+        "operationId" : "update_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -598,7 +661,7 @@
       },
       "delete" : {
         "tags" : [ "patient-controller" ],
-        "operationId" : "delete_2",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -813,7 +876,7 @@
       },
       "put" : {
         "tags" : [ "lab-template-controller" ],
-        "operationId" : "update_6",
+        "operationId" : "update_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -848,7 +911,7 @@
       },
       "delete" : {
         "tags" : [ "lab-template-controller" ],
-        "operationId" : "delete_3",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -876,7 +939,7 @@
     "/api/v1/lab/sections/{id}" : {
       "put" : {
         "tags" : [ "lab-section-controller" ],
-        "operationId" : "update_7",
+        "operationId" : "update_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -911,7 +974,7 @@
       },
       "delete" : {
         "tags" : [ "lab-section-controller" ],
-        "operationId" : "delete_4",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1395,7 +1458,7 @@
     "/api/v1/agents/{id}" : {
       "put" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "update_8",
+        "operationId" : "update_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1430,7 +1493,7 @@
       },
       "delete" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "delete_5",
+        "operationId" : "delete_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1630,6 +1693,118 @@
         }
       }
     },
+    "/api/v1/stock" : {
+      "get" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "items",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockItemResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockItemRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockItemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stock/{id}/moves" : {
+      "get" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "moves",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockMoveResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "move",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockMoveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockItemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/staff" : {
       "get" : {
         "tags" : [ "staff-controller" ],
@@ -1689,7 +1864,7 @@
       },
       "post" : {
         "tags" : [ "staff-controller" ],
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1903,7 +2078,7 @@
       },
       "post" : {
         "tags" : [ "role-controller" ],
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2000,7 +2175,7 @@
       },
       "post" : {
         "tags" : [ "queue-controller" ],
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2098,7 +2273,7 @@
       },
       "post" : {
         "tags" : [ "patient-controller" ],
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2430,7 +2605,7 @@
       },
       "post" : {
         "tags" : [ "lab-template-controller" ],
-        "operationId" : "create_5",
+        "operationId" : "create_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2477,7 +2652,7 @@
       },
       "post" : {
         "tags" : [ "lab-section-controller" ],
-        "operationId" : "create_6",
+        "operationId" : "create_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3562,7 +3737,7 @@
       },
       "post" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "create_7",
+        "operationId" : "create_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4693,6 +4868,67 @@
           }
         },
         "required" : [ "createdAt", "id", "items", "paid", "patientId", "total", "unpaid", "version", "visitNo" ]
+      },
+      "StockItemRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "unit" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "minQty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active" ]
+      },
+      "StockItemResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "minQty" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "balance" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "low" : {
+            "type" : "boolean"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "balance", "id", "low", "minQty", "name", "unit", "version" ]
       },
       "StaffRequest" : {
         "type" : "object",
@@ -6516,6 +6752,28 @@
         },
         "required" : [ "itemIds" ]
       },
+      "StockMoveRequest" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "IN", "OUT", "COUNT" ]
+          },
+          "qty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "unitPrice" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "note" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          }
+        }
+      },
       "StaffWithPasswordResponse" : {
         "type" : "object",
         "properties" : {
@@ -7626,6 +7884,42 @@
         },
         "required" : [ "login", "password" ]
       },
+      "StockMoveResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "IN", "OUT", "COUNT" ]
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "balanceAfter" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unitPrice" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "byName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "balanceAfter", "byName", "createdAt", "id", "kind", "note", "qty" ]
+      },
       "PageResponseStaffResponse" : {
         "type" : "object",
         "properties" : {
@@ -8635,13 +8929,13 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
-          "headerName" : {
-            "type" : "string"
-          },
           "parameterName" : {
             "type" : "string"
           },
           "token" : {
+            "type" : "string"
+          },
+          "headerName" : {
             "type" : "string"
           }
         },

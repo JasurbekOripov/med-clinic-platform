@@ -14,6 +14,7 @@ enum class Permission(val group: PermissionGroup) {
     AUDIT_VIEW(PermissionGroup.ADMINISTRATION),
     LICENSE_MANAGE(PermissionGroup.ADMINISTRATION),
     DATA_IMPORT(PermissionGroup.ADMINISTRATION),
+    STOCK_MANAGE(PermissionGroup.ADMINISTRATION),
 
     // Registration
     PATIENT_VIEW(PermissionGroup.REGISTRATION),
@@ -59,6 +60,7 @@ object Permissions {
     const val HAS_AUDIT_VIEW = "hasAuthority('AUDIT_VIEW')"
     const val HAS_LICENSE_MANAGE = "hasAuthority('LICENSE_MANAGE')"
     const val HAS_DATA_IMPORT = "hasAuthority('DATA_IMPORT')"
+    const val HAS_STOCK_MANAGE = "hasAuthority('STOCK_MANAGE')"
     const val HAS_PATIENT_VIEW = "hasAuthority('PATIENT_VIEW')"
     const val HAS_PATIENT_EDIT = "hasAuthority('PATIENT_EDIT')"
     const val HAS_PATIENT_DELETE = "hasAuthority('PATIENT_DELETE')"

@@ -317,3 +317,16 @@ today's visits and new patients, occupied beds, today's operations; the month's 
 bar chart; the month's top 5 doctors and services by income. Refreshes every minute. Data: `GET /api/v1/reports/dashboard`
 (reports module, using the cashier, inpatient and operations `api` interfaces).
 
+
+## 20. Stock (consumables)
+
+Kept deliberately simple: one list of items (name, unit, minimum), each with a balance that only movements change.
+
+- **Kirim (in)**: quantity, optional unit price and "from whom / invoice".
+- **Chiqim (out)**: quantity and, required, "to whom or where" (room, nurse). It never goes below zero (`stock.not_enough` with the balance left).
+- **Sanoq (count)**: the quantity found on the shelf becomes the balance; the history stores the difference with a required reason.
+- An item at or below its minimum is marked "Kam qoldi" (low), and the list can be filtered to low items only.
+- Only an empty item can be deleted (`stock.not_empty`); an inactive item takes counts only. Names are unique per branch (`stock.item_exists`).
+- Every change writes an audit row; each item keeps its last 200 movements with who and when.
+- Permission `STOCK_MANAGE` (Admin by default; give it to a nurse or storekeeper role as needed). Patient data is not involved.
+- Not included on purpose: automatic write-off per service, suppliers directory, batches/expiry dates. ASSUMPTION: add them only when the clinic asks.

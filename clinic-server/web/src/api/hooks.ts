@@ -3,6 +3,10 @@ import { ApiError, http, query, readCookie } from "@medclinic/web-ui/api/client"
 import type {
   Agent,
   AgentRequest,
+  StockItem,
+  StockItemRequest,
+  StockMove,
+  StockMoveRequest,
   AuditEntry,
   PayKind,
   PayRule,
@@ -87,6 +91,8 @@ export const keys = {
   doctors: ["catalog", "doctors"] as const,
   discounts: ["catalog", "discounts"] as const,
   agents: ["agents"] as const,
+  stock: ["stock"] as const,
+  stockMoves: (itemId: string) => ["stock", "moves", itemId] as const,
   patientVisits: (patientId: string) => ["visits", "patient", patientId] as const,
   unpaid: (page: number) => ["cashier", "unpaid", page] as const,
   printSettings: ["settings", "print"] as const,
@@ -423,6 +429,26 @@ export function useAgents() {
 }
 
 export const useAgentMutations = () => useCatalogMutation<AgentRequest, Agent>("/api/v1/agents", "agents");
+
+// ---------- stock (consumables) ----------
+
+export function useStock() {
+  return useQuery({ queryKey: keys.stock, queryFn: () => http.get<StockItem[]>("/api/v1/stock") });
+}
+
+export function useStockMoves(itemId: string) {
+  return useQuery({ queryKey: keys.stockMoves(itemId), queryFn: () => http.get<StockMove[]>(`/api/v1/stock/${itemId}/moves`) });
+}
+
+export const useStockItemMutations = () => useCatalogMutation<StockItemRequest, StockItem>("/api/v1/stock", "stock");
+
+export function useStockMove() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: StockMoveRequest }) => http.post<StockItem>(`/api/v1/stock/${id}/moves`, body),
+    onSuccess: () => invalidate(["stock"]),
+  });
+}
 
 // ---------- visits ----------
 

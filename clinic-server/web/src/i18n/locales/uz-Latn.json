@@ -20,7 +20,8 @@
     "backups": "Zaxira nusxa",
     "inpatient": "Statsionar",
     "reports": "Hisobotlar",
-    "operations": "Operatsiyalar"
+    "operations": "Operatsiyalar",
+    "stock": "Ombor"
   },
   "common": {
     "save": "Saqlash",
@@ -84,6 +85,7 @@
     "inpatientHint": "Palatalar, yotgan bemorlar va koʻrsatmalar",
     "reportsHint": "Tushum, shifokorlar haqi va agentlar",
     "operationsHint": "Operatsiyalar jadvali va bayonnomalar",
+    "stockHint": "Sarf materiallari: kirim, chiqim, qoldiq",
     "dash": {
       "todayIncome": "Bugungi tushum",
       "vsYesterday": "kecha: {{amount}}",
@@ -267,6 +269,7 @@
     "LAB_TEMPLATES_MANAGE": "Laboratoriya shakllari",
     "INPATIENT_WORK": "Statsionar",
     "OPERATIONS_WORK": "Operatsiyalar",
+    "STOCK_MANAGE": "Ombor (sarf materiallari)",
     "PATIENT_DELETE": "Bemorni oʻchirish",
     "AGENT_MANAGE": "Agentlar",
     "PAYMENT_CORRECT": "Toʻlov turini tuzatish"
@@ -584,6 +587,12 @@
       "bad_token": "Token formati notoʻgʻri",
       "not_configured": "Avval botni ulang",
       "not_yours": "Faqat oʻzingizni uzishingiz mumkin"
+    },
+    "stock": {
+      "item_exists": "Bunday nomli mahsulot bor",
+      "not_enough": "Omborda yetarli emas: {{balance}} qoldi",
+      "not_empty": "Omborda qoldiq bor. Avval sanoq bilan 0 qiling yoki nofaol qiling",
+      "item_inactive": "Mahsulot nofaol: avval faollashtiring"
     }
   },
   "gender": {
@@ -675,6 +684,67 @@
     "activeLabel": "Faol (roʻyxatga olishda tanlash mumkin)",
     "confirmDelete": "“{{name}}” agentini oʻchirasizmi?",
     "deleteHint": "Oldingi tashriflardagi maʼlumotlar saqlanib qoladi."
+  },
+  "stock": {
+    "title": "Ombor",
+    "subtitle": "Sarf materiallari: nima keldi, nima ketdi va nimasi kam qoldi.",
+    "new": "Yangi mahsulot",
+    "edit": "Mahsulotni tahrirlash",
+    "empty": "Hali mahsulot yoʻq. «Yangi mahsulot» tugmasi bilan qoʻshing.",
+    "nothingFound": "Hech narsa topilmadi",
+    "search": "Nomi boʻyicha qidirish",
+    "lowOnly": "Faqat kam qolganlar",
+    "low": "Kam qoldi",
+    "minShort": "Eng kami: {{qty}} {{unit}}",
+    "name": "Nomi",
+    "nameHint": "Masalan: Shprits 5 ml, Bint 7×14, Qoʻlqop (M)",
+    "unit": "Oʻlchov birligi",
+    "unitPresets": "dona,quti,qadoq,ml,l,g,kg,juft,rulon,flakon,ampula",
+    "minQty": "Eng kam miqdor",
+    "minHint": "Qoldiq shu miqdorga tushsa, «Kam qoldi» belgisi chiqadi",
+    "activeLabel": "Faol (kirim va chiqim qilish mumkin)",
+    "confirmDelete": "“{{name}}” mahsulotini oʻchirasizmi?",
+    "deleteHint": "Faqat qoldigʻi 0 boʻlgan mahsulot oʻchiriladi. Tarix saqlanib qoladi.",
+    "count": "Sanoq (qoldiqni tekshirish)",
+    "history": "Tarix",
+    "historyOf": "Tarix: {{name}}",
+    "noMoves": "Hali harakat yoʻq",
+    "kind": {
+      "IN": "Kirim",
+      "OUT": "Chiqim",
+      "COUNT": "Sanoq"
+    },
+    "moveTitle": {
+      "IN": "Kirim: {{name}}",
+      "OUT": "Chiqim: {{name}}",
+      "COUNT": "Sanoq: {{name}}"
+    },
+    "qtyLabel": {
+      "IN": "Nechta keldi",
+      "OUT": "Nechta berildi",
+      "COUNT": "Javonda nechta bor"
+    },
+    "noteLabel": {
+      "IN": "Kimdan / hujjat",
+      "OUT": "Kimga yoki qayerga",
+      "COUNT": "Izoh"
+    },
+    "noteHint": {
+      "IN": "Masalan: Medfarm, faktura №15",
+      "OUT": "Masalan: Muolaja xonasi, hamshira Karimova",
+      "COUNT": "Masalan: Oylik sanoq, singan 2 ta"
+    },
+    "unitPrice": "Bittasining narxi",
+    "nowOnShelf": "Hozir omborda",
+    "after": "Saqlangandan keyin: {{qty}} {{unit}}",
+    "notEnoughHint": "Yetarli emas: omborda {{balance}} {{unit}} bor",
+    "when": "Sana",
+    "what": "Harakat",
+    "qty": "Miqdor",
+    "balance": "Qoldiq",
+    "note": "Izoh",
+    "by": "Kim",
+    "priceEach": "bittasi {{price}} soʻm"
   },
   "paymentMethod": {
     "CASH": "Naqd",
