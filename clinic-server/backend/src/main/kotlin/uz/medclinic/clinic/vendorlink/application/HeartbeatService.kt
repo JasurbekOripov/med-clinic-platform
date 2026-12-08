@@ -8,7 +8,7 @@ import uz.medclinic.clinic.vendorlink.VendorLinkProperties
 import uz.medclinic.clinic.vendorlink.domain.ClockGuard
 import uz.medclinic.clinic.vendorlink.infrastructure.ErrorCounter
 import uz.medclinic.clinic.vendorlink.infrastructure.JdbcInstallationRepository
-import uz.medclinic.clinic.vendorlink.infrastructure.TokenCipher
+import uz.medclinic.clinic.shared.SecretCipher
 import uz.medclinic.clinic.vendorlink.infrastructure.VendorClient
 import uz.medclinic.common.Ids
 import uz.medclinic.platform.domain.DomainException
@@ -33,7 +33,7 @@ class HeartbeatService(
     private val installation: InstallationService,
     private val licenses: LicenseService,
     private val client: VendorClient,
-    private val cipher: TokenCipher,
+    private val cipher: SecretCipher,
     private val errors: ErrorCounter,
     private val properties: VendorLinkProperties,
     private val build: BuildProperties?,

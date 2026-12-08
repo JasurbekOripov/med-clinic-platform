@@ -1,4 +1,4 @@
-import { Download, Pencil } from "lucide-react";
+import { Download, Pencil, Send } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import { usePayRuleActions, usePayRules, useReport } from "@/api/hooks";
 import type { PayKind, Report } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 import { preset, type PresetKey } from "./period";
+import { TelegramDialog } from "./TelegramDialog";
 
 type Tab = "days" | "services" | "doctors" | "agents";
 const PRESETS: PresetKey[] = ["today", "yesterday", "week", "month", "lastMonth"];
@@ -26,6 +27,7 @@ export function ReportsPage() {
   const today = todayInTashkent();
   const [range, setRange] = React.useState(preset("today", today));
   const [tab, setTab] = React.useState<Tab>("days");
+  const [telegram, setTelegram] = React.useState(false);
   const { data, isPending, error, refetch, isFetching } = useReport(range.from, range.to);
   const activePreset = PRESETS.find((p) => {
     const r = preset(p, today);
@@ -38,9 +40,12 @@ export function ReportsPage() {
         title={t("reports.title")}
         subtitle={t("reports.subtitle")}
         actions={
+          <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => setTelegram(true)}><Send /> Telegram</Button>
           <Button variant="secondary" onClick={() => void downloadFile(`/api/v1/reports/export?from=${range.from}&to=${range.to}&lang=${i18n.language}`, `hisobot-${range.from}-${range.to}.xlsx`).catch((e) => toast.error(errorMessage(t, e)))}>
             <Download /> {t("reports.excel")}
           </Button>
+          </div>
         }
       />
       <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -81,6 +86,7 @@ export function ReportsPage() {
           {tab === "agents" && <AgentsTable report={data} />}
         </div>
       )}
+      {telegram && <TelegramDialog onClose={() => setTelegram(false)} />}
     </>
   );
 }

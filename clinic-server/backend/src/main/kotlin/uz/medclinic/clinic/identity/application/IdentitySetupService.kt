@@ -48,6 +48,9 @@ class IdentitySetupService(
     override fun activeWith(permission: Permission): List<StaffRef> = staff.activeWith(permission).map { (id, name) -> StaffRef(id, name) }
 
     @Transactional(readOnly = true)
+    override fun holds(staffId: UUID, permission: Permission): Boolean = staff.holds(staffId, permission)
+
+    @Transactional(readOnly = true)
     override fun active(): List<StaffRef> = staff.activeAll().map { (id, name) -> StaffRef(id, name) }
 
     @Transactional(readOnly = true)

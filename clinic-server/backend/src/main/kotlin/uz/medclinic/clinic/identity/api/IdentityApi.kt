@@ -28,6 +28,12 @@ interface StaffDirectory {
      */
     fun activeWith(permission: Permission): List<StaffRef>
 
+    /**
+     * Whether this person, active now, holds [permission] — the Admin included (unlike [activeWith]); the vendor's
+     * support account never counts. For checks made outside a request, e.g. before sending a report.
+     */
+    fun holds(staffId: UUID, permission: Permission): Boolean
+
     /** All active staff (e.g. who received cash from the drawer), sorted by name. */
     fun active(): List<StaffRef>
 

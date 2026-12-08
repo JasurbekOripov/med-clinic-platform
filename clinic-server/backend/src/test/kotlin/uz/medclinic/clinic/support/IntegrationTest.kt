@@ -33,7 +33,7 @@ import uz.medclinic.clinic.vendorlink.application.InstallationService
 import uz.medclinic.clinic.vendorlink.application.LicenseService
 import uz.medclinic.clinic.vendorlink.infrastructure.Installation
 import uz.medclinic.clinic.vendorlink.infrastructure.JdbcInstallationRepository
-import uz.medclinic.clinic.vendorlink.infrastructure.TokenCipher
+import uz.medclinic.clinic.shared.SecretCipher
 import uz.medclinic.common.Ids
 import uz.medclinic.license.LicensePayload
 import uz.medclinic.platform.security.LoginThrottle
@@ -59,7 +59,7 @@ abstract class IntegrationTest {
     @Autowired protected lateinit var installation: InstallationService
     @Autowired protected lateinit var licenses: LicenseService
     @Autowired protected lateinit var installationRepository: JdbcInstallationRepository
-    @Autowired protected lateinit var cipher: TokenCipher
+    @Autowired protected lateinit var cipher: SecretCipher
     @Autowired protected lateinit var identitySetup: IdentitySetup
     @Autowired protected lateinit var settingsSetup: SettingsSetup
     @Autowired protected lateinit var principals: Principals

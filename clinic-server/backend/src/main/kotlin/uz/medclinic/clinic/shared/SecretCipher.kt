@@ -1,8 +1,8 @@
-package uz.medclinic.clinic.vendorlink.infrastructure
+package uz.medclinic.clinic.shared
 
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
-import uz.medclinic.clinic.vendorlink.VendorLinkProperties
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -13,15 +13,15 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Encrypts the vendor device token at rest with AES-256-GCM. The key lives in a local file next to the data,
- * so a database dump alone does not reveal the token.
+ * Encrypts secrets stored in the database (the vendor device token, the Telegram bot token) with AES-256-GCM. The key
+ * lives in a local file next to the data, so a database dump or backup alone does not reveal them.
  * ASSUMPTION: on Windows the installer milestone will protect this key with DPAPI and NTFS permissions.
  */
 @Component
-class TokenCipher(properties: VendorLinkProperties) {
+class SecretCipher(@Value("\${clinic.vendor.secret-key-path:./data/secret.key}") keyPath: String) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val random = SecureRandom()
-    private val key: SecretKey = loadOrCreate(Path.of(properties.secretKeyPath))
+    private val key: SecretKey = loadOrCreate(Path.of(keyPath))
 
     fun encrypt(plain: String): ByteArray {
         val iv = ByteArray(IV_BYTES).also(random::nextBytes)

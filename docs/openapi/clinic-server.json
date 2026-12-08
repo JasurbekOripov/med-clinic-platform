@@ -373,6 +373,57 @@
         }
       }
     },
+    "/api/v1/reports/telegram/token" : {
+      "put" : {
+        "tags" : [ "telegram-controller" ],
+        "operationId" : "setToken",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "telegram-controller" ],
+        "operationId" : "removeToken",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/reports/telegram/schedule" : {
+      "put" : {
+        "tags" : [ "telegram-controller" ],
+        "operationId" : "schedule",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScheduleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/v1/reports/doctor-pay/{staffId}" : {
       "put" : {
         "tags" : [ "report-controller" ],
@@ -1877,6 +1928,56 @@
         }
       }
     },
+    "/api/v1/reports/telegram/send-now" : {
+      "post" : {
+        "tags" : [ "telegram-controller" ],
+        "operationId" : "sendNow",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "integer",
+                    "format" : "int32"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/telegram/link-code" : {
+      "post" : {
+        "tags" : [ "telegram-controller" ],
+        "operationId" : "linkCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LinkCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkCodeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/queues" : {
       "get" : {
         "tags" : [ "queue-controller" ],
@@ -2109,7 +2210,7 @@
       },
       "post" : {
         "tags" : [ "operation-controller" ],
-        "operationId" : "schedule",
+        "operationId" : "schedule_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3575,6 +3676,24 @@
         }
       }
     },
+    "/api/v1/reports/telegram" : {
+      "get" : {
+        "tags" : [ "telegram-controller" ],
+        "operationId" : "status_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TelegramStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/export" : {
       "get" : {
         "tags" : [ "report-controller" ],
@@ -3769,7 +3888,7 @@
     "/api/v1/license/status" : {
       "get" : {
         "tags" : [ "license-controller" ],
-        "operationId" : "status_1",
+        "operationId" : "status_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -4207,7 +4326,7 @@
     "/api/v1/backups" : {
       "get" : {
         "tags" : [ "backup-controller" ],
-        "operationId" : "status_2",
+        "operationId" : "status_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -4361,6 +4480,26 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/telegram/recipients/{id}" : {
+      "delete" : {
+        "tags" : [ "telegram-controller" ],
+        "operationId" : "unlink",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -4832,6 +4971,30 @@
           }
         },
         "required" : [ "activeStaff", "assignable", "id", "permissions", "system", "version" ]
+      },
+      "TokenRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        }
+      },
+      "ScheduleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "dailyTime" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 5,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "enabled" ]
       },
       "PayRuleRequest" : {
         "type" : "object",
@@ -6419,6 +6582,35 @@
           }
         }
       },
+      "LinkCodeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "language" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 8,
+            "minLength" : 0
+          }
+        }
+      },
+      "LinkCodeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "botUsername" : {
+            "type" : "string"
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "botUsername", "code", "expiresAt", "link" ]
+      },
       "TicketDoneRequest" : {
         "type" : "object",
         "properties" : {
@@ -7708,6 +7900,57 @@
           }
         },
         "required" : [ "card", "cash", "discount", "expenses", "gross", "income", "net", "newPatients", "patients", "payments", "refunds", "transfer", "visits" ]
+      },
+      "RecipientResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "staffName" : {
+            "type" : "string"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "linkedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "id", "linkedAt", "mine", "staffName" ]
+      },
+      "TelegramStatusResponse" : {
+        "type" : "object",
+        "properties" : {
+          "configured" : {
+            "type" : "boolean"
+          },
+          "botUsername" : {
+            "type" : [ "string", "null" ]
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "dailyTime" : {
+            "type" : "string"
+          },
+          "lastOkAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "lastError" : {
+            "type" : [ "string", "null" ]
+          },
+          "recipients" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RecipientResponse"
+            }
+          }
+        },
+        "required" : [ "configured", "dailyTime", "enabled", "recipients" ]
       },
       "PayRuleResponse" : {
         "type" : "object",

@@ -19,6 +19,8 @@ import type {
   LabTemplate,
   LabSection,
   Operation,
+  TelegramStatus,
+  TelegramLink,
   OperationRequest,
   OperatingRoom,
   StaffRef,
@@ -823,5 +825,24 @@ export function useOperationActions() {
       mutationFn: ({ id, ...body }: { id: string; reason: string; version: number }) => http.post<Operation>(`/api/v1/operations/${id}/cancel`, body),
       onSuccess: done,
     }),
+  };
+}
+
+// ---------- Telegram report bot ----------
+
+export function useTelegram(enabled: boolean) {
+  return useQuery({ queryKey: ["reports", "telegram"], queryFn: () => http.get<TelegramStatus>("/api/v1/reports/telegram"), enabled });
+}
+
+export function useTelegramActions() {
+  const invalidate = useInvalidate();
+  const done = () => invalidate(["reports", "telegram"]);
+  return {
+    setToken: useMutation({ mutationFn: (token: string) => http.put<void>("/api/v1/reports/telegram/token", { token }), onSuccess: done }),
+    removeToken: useMutation({ mutationFn: () => http.delete("/api/v1/reports/telegram/token"), onSuccess: done }),
+    schedule: useMutation({ mutationFn: (body: { enabled: boolean; dailyTime: string }) => http.put<void>("/api/v1/reports/telegram/schedule", body), onSuccess: done }),
+    linkCode: useMutation({ mutationFn: (language: string) => http.post<TelegramLink>("/api/v1/reports/telegram/link-code", { language }) }),
+    unlink: useMutation({ mutationFn: (id: string) => http.delete(`/api/v1/reports/telegram/recipients/${id}`), onSuccess: done }),
+    sendNow: useMutation({ mutationFn: () => http.post<{ sent: number }>("/api/v1/reports/telegram/send-now") }),
   };
 }

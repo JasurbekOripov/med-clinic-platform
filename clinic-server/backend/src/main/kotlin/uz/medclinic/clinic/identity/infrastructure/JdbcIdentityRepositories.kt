@@ -189,6 +189,15 @@ class JdbcStaffRepository(private val jdbc: JdbcClient, private val clinic: Clin
             """,
         ).param("p", permission.name).query { rs, _ -> rs.uuid("id") to rs.getString("full_name") }.list()
 
+    override fun holds(staffId: UUID, permission: Permission): Boolean =
+        jdbc.sql(
+            """
+            select count(*) from staff s join role r on r.id = s.role_id
+            where s.id = :id and s.active and r.deleted_at is null and r.template is distinct from 'VENDOR_SUPPORT'
+              and (r.system or :p = any(r.permissions) or :p = any(s.granted)) and not (:p = any(s.denied))
+            """,
+        ).param("id", staffId).param("p", permission.name).query(Int::class.java).single() > 0
+
     override fun activeAll(): List<Pair<UUID, String>> =
         jdbc.sql(
             "select s.id, s.full_name from staff s join role r on r.id = s.role_id where s.active and r.template is distinct from 'VENDOR_SUPPORT' order by s.full_name, s.id",

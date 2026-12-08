@@ -560,6 +560,15 @@
       "locked": "Bayonnomani faqat yozilgan kuni tuzatish mumkin",
       "end_before_start": "Tugash vaqti boshlanishdan oldin",
       "in_future": "Tugash vaqti kelajakda"
+    },
+    "telegram": {
+      "unauthorized": "Token notoʻgʻri — @BotFather bergan tokenni tekshiring",
+      "unreachable": "Telegram bilan aloqa yoʻq (internet?)",
+      "blocked": "Foydalanuvchi botni bloklagan",
+      "failed": "Telegram soʻrovni rad etdi",
+      "bad_token": "Token formati notoʻgʻri",
+      "not_configured": "Avval botni ulang",
+      "not_yours": "Faqat oʻzingizni uzishingiz mumkin"
     }
   },
   "gender": {
@@ -1205,5 +1214,30 @@
       "SEDATION": "Sedatsiya",
       "NONE": "Anesteziyasiz"
     }
+  },
+  "telegram": {
+    "title": "Telegram hisobotlari",
+    "subtitle": "Har kuni belgilangan vaqtda Telegramga kunlik hisobot. Faqat umumiy summalar yuboriladi.",
+    "bot": "Bot",
+    "notConfigured": "ulanmagan",
+    "tokenHint": "Telegramda @BotFather orqali bot yarating (/newbot) va bergan tokenni shu yerga qoʻying. Token shifrlangan holda saqlanadi va qayta koʻrsatilmaydi.",
+    "token": "Bot tokeni",
+    "connect": "Ulash",
+    "dailyTime": "Kunlik hisobot vaqti",
+    "dailyOn": "Har kuni yuborish",
+    "sendNow": "Hozir yuborish",
+    "sent": "{{count}} kishiga yuborildi",
+    "disconnect": "Botni uzish",
+    "lastOk": "Oxirgi aloqa: {{at}}",
+    "myLink": "Mening Telegramim",
+    "link": "Telegramni ulash",
+    "linkSteps": "Botni oching va “Start” tugmasini bosing — ulanadi.",
+    "openBot": "@{{bot}} ni ochish",
+    "orSend": "yoki botga yuboring:",
+    "codeValid": "Kod {{at}} gacha amal qiladi va bir marta ishlatiladi.",
+    "recipients": "Hisobot oladiganlar",
+    "you": "siz",
+    "unlink": "Uzish",
+    "privacy": "Bemorlarning ismlari va maʼlumotlari Telegramga yuborilmaydi — faqat tushum, toʻlov turlari, qaytarish, chiqim, tashriflar soni va eng koʻp tushum keltirgan xizmatlar."
   }
 }

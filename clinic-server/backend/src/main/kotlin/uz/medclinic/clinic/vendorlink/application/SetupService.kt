@@ -11,7 +11,7 @@ import uz.medclinic.clinic.settings.api.SettingsSetup
 import uz.medclinic.clinic.vendorlink.VendorLinkProperties
 import uz.medclinic.clinic.vendorlink.infrastructure.Installation
 import uz.medclinic.clinic.vendorlink.infrastructure.JdbcInstallationRepository
-import uz.medclinic.clinic.vendorlink.infrastructure.TokenCipher
+import uz.medclinic.clinic.shared.SecretCipher
 import uz.medclinic.clinic.vendorlink.infrastructure.VendorClient
 import uz.medclinic.platform.domain.DomainException
 import uz.medclinic.platform.domain.Text
@@ -39,7 +39,7 @@ class SetupService(
     private val installation: InstallationService,
     private val licenses: LicenseService,
     private val client: VendorClient,
-    private val cipher: TokenCipher,
+    private val cipher: SecretCipher,
     private val identity: IdentitySetup,
     private val settings: SettingsSetup,
     private val audit: AuditRecorder,

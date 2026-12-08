@@ -276,3 +276,16 @@ Owner's request: the clinic has an operating theatre; at least plan and record o
 | Roles | New role template **Jarroh / Surgeon** = doctor + `OPERATIONS_WORK` (new clinics; existing ones can add the permission to a role). |
 | Payment | Unchanged: Reception orders the operation's price-list service and the cashier takes the money. |
 
+## 17. Telegram reports (2026-12)
+
+The Admin connects the clinic's own bot (token from @BotFather; checked with Telegram, stored AES-GCM encrypted with
+the local secret key, never shown or logged again). Anyone with `REPORTS_VIEW` links their own Telegram with a
+one-time code (15 minutes, `/start CODE`); access is re-checked before every message (deactivated or demoted staff stop
+receiving). A daily summary goes out at the chosen time (default 21:00 Tashkent, sent late if the server was off);
+`/bugun`, `/kecha`, `/oy` answer on demand. Private chats only.
+
+Privacy: only totals leave the clinic (income by method, discounts, refunds, expenses, net, visit/patient counts, top
+5 services) — never patient names or data. Network: the clinic server needs outbound HTTPS to `api.telegram.org`
+(short polling every 5 s; no inbound port). Exception to "no user-facing text in the backend": bot messages have no
+screen of ours to translate codes, so they live in `resources/telegram/<lang>.properties` (uz-Latn, uz-Cyrl, ru).
+
