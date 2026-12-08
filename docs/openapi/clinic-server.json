@@ -6454,6 +6454,20 @@
           }
         }
       },
+      "PaymentPartDto" : {
+        "type" : "object",
+        "properties" : {
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "amount", "method" ]
+      },
       "PaymentRequest" : {
         "type" : "object",
         "properties" : {
@@ -6474,6 +6488,14 @@
           "method" : {
             "type" : [ "string", "null" ],
             "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "parts" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentPartDto"
+            },
+            "maxItems" : 3,
+            "minItems" : 0
           },
           "amount" : {
             "type" : [ "integer", "null" ],
@@ -6561,8 +6583,14 @@
             "format" : "int64"
           },
           "method" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentPartDto"
+            }
           },
           "cashierName" : {
             "type" : "string"
@@ -6590,7 +6618,7 @@
             }
           }
         },
-        "required" : [ "amount", "cashierName", "corrections", "createdAt", "id", "lines", "method", "receiptNo", "slips", "visitId", "visitNo" ]
+        "required" : [ "amount", "cashierName", "corrections", "createdAt", "id", "lines", "parts", "receiptNo", "slips", "visitId", "visitNo" ]
       },
       "SlipLine" : {
         "type" : "object",

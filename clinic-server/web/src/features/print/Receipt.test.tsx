@@ -24,6 +24,7 @@ const payment: Payment = {
   ],
   createdAt: "2026-11-26T05:30:00Z",
   corrections: [],
+  parts: [{ method: "CASH", amount: 196000 }],
 };
 
 const clinic: PrintSettings = { name: "Shifo Med", address: "Toshkent, Chilonzor 5", receiptFooter: "Rahmat!", hasLogo: false };
@@ -40,6 +41,13 @@ describe("Receipt", () => {
     expect(screen.getByText(/196 000/)).toBeInTheDocument();
     expect(screen.getByText("Rahmat!")).toBeInTheDocument();
     expect(screen.getByText("Aliyeva Malika")).toBeInTheDocument();
+  });
+
+  it("lists each part of a split payment", () => {
+    const split = { ...payment, method: null, parts: [{ method: "CASH" as const, amount: 100000 }, { method: "CARD" as const, amount: 96000 }] };
+    render(<Receipt payment={split} clinic={clinic} />);
+    expect(screen.getByText("100 000")).toBeInTheDocument();
+    expect(screen.getByText("96 000")).toBeInTheDocument();
   });
 });
 

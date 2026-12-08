@@ -26,9 +26,9 @@ class JdbcCashierReports(private val jdbc: JdbcClient) : CashierReports {
             """
             select
               (select count(*) from payment where created_at >= :f and created_at < :t) as payments,
-              coalesce((select sum(amount) from payment where method = 'CASH' and created_at >= :f and created_at < :t), 0) as cash,
-              coalesce((select sum(amount) from payment where method = 'CARD' and created_at >= :f and created_at < :t), 0) as card,
-              coalesce((select sum(amount) from payment where method = 'TRANSFER' and created_at >= :f and created_at < :t), 0) as transfer,
+              coalesce((select sum(pp.amount) from payment_part pp join payment p on p.id = pp.payment_id where pp.method = 'CASH' and p.created_at >= :f and p.created_at < :t), 0) as cash,
+              coalesce((select sum(pp.amount) from payment_part pp join payment p on p.id = pp.payment_id where pp.method = 'CARD' and p.created_at >= :f and p.created_at < :t), 0) as card,
+              coalesce((select sum(pp.amount) from payment_part pp join payment p on p.id = pp.payment_id where pp.method = 'TRANSFER' and p.created_at >= :f and p.created_at < :t), 0) as transfer,
               coalesce((select sum(l.price) from payment_line l join payment p on p.id = l.payment_id where p.created_at >= :f and p.created_at < :t), 0) as gross,
               coalesce((select sum(l.discount) from payment_line l join payment p on p.id = l.payment_id where p.created_at >= :f and p.created_at < :t), 0) as discount,
               coalesce((select sum(amount) from refund where status = 'PAID_OUT' and paid_out_at >= :f and paid_out_at < :t), 0) as refunds,
@@ -45,8 +45,8 @@ class JdbcCashierReports(private val jdbc: JdbcClient) : CashierReports {
         jdbc.sql(
             """
             with days as (
-              select (created_at at time zone 'Asia/Tashkent')::date as d, method, amount, 0::bigint as refund, 0::bigint as expense
-              from payment where created_at >= :f and created_at < :t
+              select (p.created_at at time zone 'Asia/Tashkent')::date as d, pp.method, pp.amount, 0::bigint as refund, 0::bigint as expense
+              from payment_part pp join payment p on p.id = pp.payment_id where p.created_at >= :f and p.created_at < :t
               union all
               select (paid_out_at at time zone 'Asia/Tashkent')::date, null, 0, amount, 0 from refund
               where status = 'PAID_OUT' and paid_out_at >= :f and paid_out_at < :t

@@ -470,7 +470,7 @@ export function useUnpaidVisits(page: number) {
 export function usePay() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (body: { visitId: string; itemIds: string[]; method: PaymentMethod; amount: number }) =>
+    mutationFn: (body: { visitId: string; itemIds: string[]; method?: PaymentMethod; parts?: { method: PaymentMethod; amount: number }[]; amount: number }) =>
       http.post<Payment>("/api/v1/cashier/payments", body),
     // A rejected payment (amount changed, already paid) also means the screen is stale. Not awaited: the caller gets
     // the payment immediately, even though the refreshed list no longer contains the paid visit.

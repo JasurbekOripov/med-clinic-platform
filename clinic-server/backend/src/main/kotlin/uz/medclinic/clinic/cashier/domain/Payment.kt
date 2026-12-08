@@ -1,5 +1,6 @@
 package uz.medclinic.clinic.cashier.domain
 
+import uz.medclinic.platform.domain.ValidationException
 import java.time.Instant
 import java.util.UUID
 
@@ -19,13 +20,17 @@ data class PaymentLine(
     val amount: Long,
 )
 
+/** One method's share of a payment (a split payment has several, at most one per method). */
+data class PaymentPart(val method: PaymentMethod, val amount: Long)
+
 data class Payment(
     val id: UUID,
     val receiptNo: Long,
     val visitId: UUID,
     val visitNo: Long,
     val patientId: UUID,
-    val method: PaymentMethod,
+    /** How the money came in: one part for an ordinary payment, several for a split one. */
+    val parts: List<PaymentPart>,
     val cashierId: UUID,
     val cashierName: String,
     val lines: List<PaymentLine>,
@@ -37,9 +42,33 @@ data class Payment(
 ) {
     init {
         require(lines.isNotEmpty())
+        require(parts.map { it.method }.toSet().size == parts.size) { "one part per method" }
     }
 
     val amount: Long get() = lines.sumOf { it.amount }
+
+    /** The single method, or null for a split (or free) payment. */
+    val method: PaymentMethod? get() = parts.singleOrNull()?.method
+
+    /** Stored in payment.method: the method, 'MIXED' for a split payment; a free payment is filed as cash. */
+    val storedMethod: String get() = method?.name ?: if (parts.isEmpty()) PaymentMethod.CASH.name else "MIXED"
+
+    companion object {
+        /**
+         * Parts as the cashier entered them: positive amounts, one per method, adding up exactly to [total]. A free
+         * (fully discounted) visit has no money parts at all.
+         */
+        fun parts(requested: List<PaymentPart>, total: Long): List<PaymentPart> {
+            if (requested.isEmpty()) throw ValidationException("parts", "validation.not_empty")
+            if (requested.map { it.method }.toSet().size != requested.size) throw ValidationException("parts", "payment.parts_duplicate")
+            if (total == 0L) return emptyList()
+            if (requested.any { it.amount <= 0 }) throw ValidationException("parts", "payment.parts_positive")
+            if (requested.sumOf { it.amount } != total) {
+                throw ValidationException("parts", "payment.parts_sum", mapOf("total" to total, "sum" to requested.sumOf { it.amount }))
+            }
+            return requested.sortedBy { it.method.ordinal }
+        }
+    }
 }
 
 data class MethodCorrection(

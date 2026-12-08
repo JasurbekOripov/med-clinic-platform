@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import uz.medclinic.clinic.audit.api.AuditEvent
 import uz.medclinic.clinic.audit.api.AuditRecorder
+import uz.medclinic.clinic.cashier.domain.PaymentMethod
 import uz.medclinic.clinic.cashier.domain.PaymentRepository
 import uz.medclinic.clinic.cashier.domain.Refund
 import uz.medclinic.clinic.cashier.domain.RefundRepository
@@ -44,7 +45,7 @@ class RefundService(
         val item = visits.markRefunded(itemId, now)
         val me = CurrentActor.staffId()
         val refund = Refund(
-            Ids.newId(), payment.id, item.visitId, itemId, item.patientId, line.serviceName, line.amount, payment.method, why,
+            Ids.newId(), payment.id, item.visitId, itemId, item.patientId, line.serviceName, line.amount, payment.method ?: payment.parts.maxByOrNull { it.amount }?.method ?: PaymentMethod.CASH, why,
             me, staff.find(me)?.fullName ?: CurrentActor.get().actorName, now, RefundStatus.APPROVED, null, null, null, 0,
         )
         refunds.insert(refund)

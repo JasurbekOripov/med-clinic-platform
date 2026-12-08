@@ -1,10 +1,10 @@
-import { Banknote, CreditCard, Landmark, Search, Wallet } from "lucide-react";
+import { Banknote, CreditCard, Landmark, Split, Search, Wallet } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState, ErrorState, FormError, PageHeader, Pagination, Segmented, Spinner } from "@medclinic/web-ui/components/Common";
 import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Card } from "@medclinic/web-ui/components/ui/card";
-import { Input } from "@medclinic/web-ui/components/ui/input";
+import { Input, MoneyInput, Select } from "@medclinic/web-ui/components/ui/input";
 import { formatDateTime } from "@medclinic/web-ui/lib/format";
 import { formatAmount } from "@medclinic/web-ui/lib/money";
 import { cn } from "@medclinic/web-ui/lib/utils";
@@ -112,7 +112,10 @@ function PaymentPanel({ visit, onPaid }: { visit: UnpaidVisit; onPaid: (p: Payme
   const { t } = useTranslation();
   const pay = usePay();
   const [chosen, setChosen] = React.useState<Set<string>>(() => new Set(visit.items.map((i) => i.id)));
-  const [method, setMethod] = React.useState<PaymentMethod>("CASH");
+  const [method, setMethod] = React.useState<PaymentMethod | "SPLIT">("CASH");
+  // Split: the cash part is typed, the rest goes to card (or transfer).
+  const [cashPart, setCashPart] = React.useState<number | null>(null);
+  const [restMethod, setRestMethod] = React.useState<PaymentMethod>("CARD");
 
   // The list refreshes in the background: forget services that are no longer unpaid (paid elsewhere, cancelled).
   React.useEffect(() => {
@@ -121,6 +124,8 @@ function PaymentPanel({ visit, onPaid }: { visit: UnpaidVisit; onPaid: (p: Payme
 
   const items = visit.items.filter((i) => chosen.has(i.id));
   const amount = items.reduce((s, i) => s + i.amount, 0);
+  const rest = amount - (cashPart ?? 0);
+  const splitValid = method !== "SPLIT" || (cashPart !== null && cashPart > 0 && rest > 0);
   const toggle = (id: string, on: boolean) => setChosen((c) => { const n = new Set(c); if (on) n.add(id); else n.delete(id); return n; });
 
   return (
@@ -150,8 +155,8 @@ function PaymentPanel({ visit, onPaid }: { visit: UnpaidVisit; onPaid: (p: Payme
         ))}
       </ul>
 
-      <div className="mb-5 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("cashier.method")}>
-        {METHODS.map(({ value, icon: Icon }) => (
+      <div className="mb-5 grid grid-cols-4 gap-2" role="radiogroup" aria-label={t("cashier.method")}>
+        {[...METHODS, { value: "SPLIT" as const, icon: Split }].map(({ value, icon: Icon }) => (
           <button
             key={value}
             type="button"
@@ -164,10 +169,29 @@ function PaymentPanel({ visit, onPaid }: { visit: UnpaidVisit; onPaid: (p: Payme
             )}
           >
             <Icon className="size-5" aria-hidden />
-            {t(`paymentMethod.${value}`)}
+            {value === "SPLIT" ? t("cashier.split") : t(`paymentMethod.${value}`)}
           </button>
         ))}
       </div>
+
+      {method === "SPLIT" && (
+        <div className="mb-5 space-y-3 rounded-xl border border-border p-4">
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span className="font-medium">{t("paymentMethod.CASH")}</span>
+            <MoneyInput value={cashPart} onValueChange={setCashPart} suffix={t("common.sum")} aria-label={t("paymentMethod.CASH")} className="w-48 text-right" autoFocus />
+          </label>
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <Select aria-label={t("cashier.restMethod")} value={restMethod} onChange={(e) => setRestMethod(e.target.value as PaymentMethod)} className="h-9 w-40">
+              <option value="CARD">{t("paymentMethod.CARD")}</option>
+              <option value="TRANSFER">{t("paymentMethod.TRANSFER")}</option>
+            </Select>
+            <span className={cn("w-48 text-right font-semibold tabular-nums", rest <= 0 && "text-danger")}>
+              {formatAmount(Math.max(rest, 0))} {t("common.sum")}
+            </span>
+          </div>
+          {!splitValid && cashPart !== null && <p className="text-xs font-medium text-danger">{t("cashier.splitHint")}</p>}
+        </div>
+      )}
 
       <div className="mb-4 flex items-baseline justify-between rounded-xl bg-muted px-4 py-4">
         <span className="text-muted-foreground">{t("cashier.toReceive")}</span>
@@ -179,11 +203,20 @@ function PaymentPanel({ visit, onPaid }: { visit: UnpaidVisit; onPaid: (p: Payme
       <Button
         size="lg"
         className="w-full"
-        disabled={items.length === 0 || pay.isPending}
+        disabled={items.length === 0 || pay.isPending || !splitValid}
         onClick={() =>
           // mutateAsync, not mutate callbacks: the panel may unmount when the paid visit leaves the list, and the receipt
           // must still open.
-          void pay.mutateAsync({ visitId: visit.visitId, itemIds: items.map((i) => i.id), method, amount }).then(onPaid, () => undefined)
+          void pay
+            .mutateAsync({
+              visitId: visit.visitId,
+              itemIds: items.map((i) => i.id),
+              amount,
+              ...(method === "SPLIT"
+                ? { parts: [{ method: "CASH" as const, amount: cashPart ?? 0 }, { method: restMethod, amount: rest }] }
+                : { method }),
+            })
+            .then(onPaid, () => undefined)
         }
       >
         <Wallet /> {t("cashier.accept")}

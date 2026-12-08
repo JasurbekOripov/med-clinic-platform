@@ -207,6 +207,10 @@ expenses (recipient = a staff member or anyone else, mandatory comment, amount).
 
 Every action is in the audit log with who, when and where (computer address and browser).
 
+Split payment (2026-12): one payment can be paid partly in cash and the rest by card or transfer (`payment_part`, V25;
+`payment.method` = `MIXED`). Shift X/Z totals, period reports and the expected cash in the drawer add up the parts; the
+receipt lists each part. Changing the type afterwards is only offered for single-method payments.
+
 Payment method correction (2026-12): the Admin (`PAYMENT_CORRECT`) changes a payment's method with a reason while
 the cashier's shift is still open (the Z report of a closed shift was counted and signed, so it stays as printed).
 Shift and period totals follow the payment's current method; every change is kept in `payment_correction`, shown

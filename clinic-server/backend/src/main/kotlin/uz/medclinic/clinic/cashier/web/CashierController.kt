@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController
 import uz.medclinic.clinic.cashier.application.PaymentService
 import uz.medclinic.clinic.cashier.domain.Payment
 import uz.medclinic.clinic.cashier.domain.PaymentMethod
+import uz.medclinic.clinic.cashier.domain.PaymentPart
 import uz.medclinic.clinic.patients.api.PatientQueries
 import uz.medclinic.clinic.patients.api.PatientSummary
 import uz.medclinic.clinic.queues.api.TicketQueries
@@ -53,7 +54,9 @@ data class PaymentResponse(
     val visitNo: Long,
     val patient: PatientRef?,
     val amount: Long,
-    val method: PaymentMethod,
+    /** The single method; null for a split payment (see [parts]). */
+    val method: PaymentMethod?,
+    val parts: List<PaymentPartDto>,
     val cashierName: String,
     val lines: List<PaymentLineResponse>,
     /** One slip per room with its queue number, printed together with the receipt. */
@@ -63,10 +66,15 @@ data class PaymentResponse(
     val corrections: List<MethodCorrectionResponse>,
 )
 
+data class PaymentPartDto(val method: PaymentMethod, val amount: Long)
+
 data class PaymentRequest(
     val visitId: UUID?,
     @field:Size(min = 1, max = 100) val itemIds: Set<UUID> = emptySet(),
-    val method: PaymentMethod?,
+    /** One method for the whole amount... */
+    val method: PaymentMethod? = null,
+    /** ...or the split between methods (takes precedence). */
+    @field:Size(max = 3) val parts: List<PaymentPartDto>? = null,
     /** The total shown to the cashier; guards against paying for a visit someone changed meanwhile. */
     val amount: Long?,
 )
@@ -91,7 +99,8 @@ class CashierController(private val payments: PaymentService, private val patien
         val payment = payments.pay(
             body.visitId ?: throw ValidationException("visitId", "validation.not_null"),
             body.itemIds,
-            body.method ?: throw ValidationException("method", "validation.not_null"),
+            body.parts?.map { PaymentPart(it.method, it.amount) }
+                ?: listOf(PaymentPart(body.method ?: throw ValidationException("method", "validation.not_null"), body.amount ?: 0)),
             body.amount ?: throw ValidationException("amount", "validation.not_null"),
         )
         return response(payment)
@@ -122,7 +131,7 @@ class CashierController(private val payments: PaymentService, private val patien
     fun reprint(@PathVariable id: UUID) = response(payments.reprint(id))
 
     private fun response(p: Payment) = PaymentResponse(
-        p.id, p.receiptNo, p.visitId, p.visitNo, patients.find(p.patientId)?.let(::PatientRef), p.amount, p.method, p.cashierName,
+        p.id, p.receiptNo, p.visitId, p.visitNo, patients.find(p.patientId)?.let(::PatientRef), p.amount, p.method, p.parts.map { PaymentPartDto(it.method, it.amount) }, p.cashierName,
         p.lines.map { PaymentLineResponse(it.serviceName, it.doctorName, it.price, it.discount, it.amount) }, tickets.byPayment(p.id), p.createdAt,
         p.corrections.map { MethodCorrectionResponse(it.oldMethod, it.newMethod, it.reason, it.byName, it.at) },
     )

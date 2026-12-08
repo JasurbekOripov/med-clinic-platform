@@ -146,5 +146,33 @@ class ShiftApiTest : IntegrationTest() {
         val audited = jdbc.sql("select count(*) from audit_log where action = 'payment.method_changed'").query(Long::class.java).single()
         assertThat(audited).isEqualTo(1)
     }
+
+    @Test
+    fun `one payment can be split between cash and card, and the shift counts each part`() {
+        post("/api/v1/cashier/shifts", "{}", cashier)
+        val v = visit(consultation)
+        val item = v.path("items")[0].path("id").asString()
+        val pay = { parts: String -> post("/api/v1/cashier/payments", """{"visitId":"${v.path("id").asString()}","itemIds":["$item"],"amount":150000,"parts":$parts}""", cashier) }
+
+        pay("""[{"method":"CASH","amount":100000},{"method":"CARD","amount":40000}]""").andExpect { jsonPath("$.fieldErrors[0].code") { value("payment.parts_sum") } }
+        pay("""[{"method":"CASH","amount":100000},{"method":"CASH","amount":50000}]""").andExpect { jsonPath("$.fieldErrors[0].code") { value("payment.parts_duplicate") } }
+        pay("""[{"method":"CASH","amount":150000},{"method":"CARD","amount":0}]""").andExpect { jsonPath("$.fieldErrors[0].code") { value("payment.parts_positive") } }
+        val paymentId = id(
+            pay("""[{"method":"CARD","amount":50000},{"method":"CASH","amount":100000}]""").andExpect {
+                status { isCreated() }
+                jsonPath("$.method") { doesNotExist() }
+                jsonPath("$.parts[0].method") { value("CASH") }
+                jsonPath("$.parts[1].amount") { value(50000) }
+            },
+        )
+        mockMvc.get("/api/v1/cashier/shifts/current") { with(asStaff(cashier)) }.andExpect {
+            jsonPath("$.totals.cash") { value(100000) }
+            jsonPath("$.totals.card") { value(50000) }
+            jsonPath("$.expectedCash") { value(100000) }
+        }
+        // A split payment's type cannot be swapped as a whole.
+        post("/api/v1/cashier/payments/$paymentId/method", """{"from":"CASH","to":"CARD","reason":"Xato"}""", admin)
+            .andExpect { jsonPath("$.code") { value("payment.split_method_change") } }
+    }
 }
 

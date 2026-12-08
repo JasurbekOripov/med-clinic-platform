@@ -2475,12 +2475,19 @@ export interface components {
             visitItemId?: string | null;
             reason?: string | null;
         };
+        PaymentPartDto: {
+            /** @enum {string} */
+            method: "CASH" | "CARD" | "TRANSFER";
+            /** Format: int64 */
+            amount: number;
+        };
         PaymentRequest: {
             /** Format: uuid */
             visitId?: string | null;
             itemIds: string[];
             /** @enum {string|null} */
             method?: "CASH" | "CARD" | "TRANSFER" | null;
+            parts?: components["schemas"]["PaymentPartDto"][] | null;
             /** Format: int64 */
             amount?: number | null;
         };
@@ -2516,8 +2523,9 @@ export interface components {
             patient?: components["schemas"]["PatientRef"] | null;
             /** Format: int64 */
             amount: number;
-            /** @enum {string} */
-            method: "CASH" | "CARD" | "TRANSFER";
+            /** @enum {string|null} */
+            method?: "CASH" | "CARD" | "TRANSFER" | null;
+            parts: components["schemas"]["PaymentPartDto"][];
             cashierName: string;
             lines: components["schemas"]["PaymentLineResponse"][];
             slips: components["schemas"]["TicketSlip"][];
