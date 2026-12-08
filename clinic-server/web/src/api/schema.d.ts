@@ -1364,6 +1364,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/queues/{id}/tickets": {
         parameters: {
             query?: never;
@@ -3084,6 +3100,74 @@ export interface components {
             /** Format: int64 */
             value?: number | null;
         };
+        BedOccupancy: {
+            /** Format: int32 */
+            occupied: number;
+            /** Format: int32 */
+            total: number;
+        };
+        Dashboard: {
+            /** Format: date */
+            today: string;
+            todayTotals: components["schemas"]["MoneyTotals"];
+            /** Format: int64 */
+            yesterdayIncome: number;
+            /** Format: int32 */
+            todayVisits: number;
+            /** Format: int32 */
+            todayNewPatients: number;
+            monthTotals: components["schemas"]["MoneyTotals"];
+            /** Format: int32 */
+            monthVisits: number;
+            last30Days: components["schemas"]["DayIncome"][];
+            topDoctors: components["schemas"]["RankedLine"][];
+            topServices: components["schemas"]["RankedLine"][];
+            beds: components["schemas"]["BedOccupancy"];
+            operations: components["schemas"]["OperationCounts"];
+        };
+        DayIncome: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            income: number;
+        };
+        MoneyTotals: {
+            /** Format: int32 */
+            payments: number;
+            /** Format: int64 */
+            cash: number;
+            /** Format: int64 */
+            card: number;
+            /** Format: int64 */
+            transfer: number;
+            /** Format: int64 */
+            gross: number;
+            /** Format: int64 */
+            discount: number;
+            /** Format: int64 */
+            refunds: number;
+            /** Format: int64 */
+            expenses: number;
+            /** Format: int64 */
+            income: number;
+            /** Format: int64 */
+            net: number;
+        };
+        OperationCounts: {
+            /** Format: int32 */
+            planned: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            cancelled: number;
+        };
+        RankedLine: {
+            name: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: int64 */
+            amount: number;
+        };
         TicketLine: {
             serviceName: string;
             doctorName?: string | null;
@@ -3267,9 +3351,9 @@ export interface components {
             stale: boolean;
         };
         CsrfToken: {
+            headerName: string;
             parameterName: string;
             token: string;
-            headerName: string;
         };
         CsrfResponse: {
             headerName: string;
@@ -6331,6 +6415,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PayRuleResponse"][];
+                };
+            };
+        };
+    };
+    dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dashboard"];
                 };
             };
         };

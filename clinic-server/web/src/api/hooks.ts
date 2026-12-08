@@ -20,6 +20,7 @@ import type {
   LabSection,
   Operation,
   TelegramStatus,
+  Dashboard,
   TelegramLink,
   OperationRequest,
   OperatingRoom,
@@ -845,4 +846,8 @@ export function useTelegramActions() {
     unlink: useMutation({ mutationFn: (id: string) => http.delete(`/api/v1/reports/telegram/recipients/${id}`), onSuccess: done }),
     sendNow: useMutation({ mutationFn: () => http.post<{ sent: number }>("/api/v1/reports/telegram/send-now") }),
   };
+}
+
+export function useDashboard(enabled: boolean) {
+  return useQuery({ queryKey: ["reports", "dashboard"], queryFn: () => http.get<Dashboard>("/api/v1/reports/dashboard"), enabled, refetchInterval: 60_000 });
 }

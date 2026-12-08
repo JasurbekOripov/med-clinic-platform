@@ -310,3 +310,10 @@ PostgreSQL listening on localhost only; Windows firewall allowing only 443 from 
 restricted account; the secret key file protected with NTFS ACL/DPAPI; encrypted backups with an offline recovery key;
 short passwords → keep the lockout, consider alerting the Admin (Telegram) on repeated lockouts; dependency updates.
 
+## 19. Owner dashboard (2026-12)
+
+For `REPORTS_VIEW`, the home page starts with: today's income (with % against yesterday), today by payment type,
+today's visits and new patients, occupied beds, today's operations; the month's income and net with a 30-day income
+bar chart; the month's top 5 doctors and services by income. Refreshes every minute. Data: `GET /api/v1/reports/dashboard`
+(reports module, using the cashier, inpatient and operations `api` interfaces).
+

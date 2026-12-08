@@ -50,6 +50,7 @@ export type LabTemplate = S["LabTemplateResponse"];
 export type LabSection = S["LabSectionResponse"];
 export type Operation = S["OperationResponse"];
 export type TelegramStatus = S["TelegramStatusResponse"];
+export type Dashboard = S["Dashboard"];
 export type TelegramLink = S["LinkCodeResponse"];
 export type OperationRequest = S["OperationRequest"];
 export type OperatingRoom = S["RoomResponse"];

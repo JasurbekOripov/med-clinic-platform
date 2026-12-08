@@ -3759,6 +3759,24 @@
         }
       }
     },
+    "/api/v1/reports/dashboard" : {
+      "get" : {
+        "tags" : [ "report-controller" ],
+        "operationId" : "dashboard",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/queues/{id}/tickets" : {
       "get" : {
         "tags" : [ "queue-controller" ],
@@ -7973,6 +7991,171 @@
         },
         "required" : [ "fullName", "staffId" ]
       },
+      "BedOccupancy" : {
+        "type" : "object",
+        "properties" : {
+          "occupied" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "occupied", "total" ]
+      },
+      "Dashboard" : {
+        "type" : "object",
+        "properties" : {
+          "today" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "todayTotals" : {
+            "$ref" : "#/components/schemas/MoneyTotals"
+          },
+          "yesterdayIncome" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "todayVisits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "todayNewPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "monthTotals" : {
+            "$ref" : "#/components/schemas/MoneyTotals"
+          },
+          "monthVisits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "last30Days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayIncome"
+            }
+          },
+          "topDoctors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RankedLine"
+            }
+          },
+          "topServices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RankedLine"
+            }
+          },
+          "beds" : {
+            "$ref" : "#/components/schemas/BedOccupancy"
+          },
+          "operations" : {
+            "$ref" : "#/components/schemas/OperationCounts"
+          }
+        },
+        "required" : [ "beds", "last30Days", "monthTotals", "monthVisits", "operations", "today", "todayNewPatients", "todayTotals", "todayVisits", "topDoctors", "topServices", "yesterdayIncome" ]
+      },
+      "DayIncome" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "income" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "day", "income" ]
+      },
+      "MoneyTotals" : {
+        "type" : "object",
+        "properties" : {
+          "payments" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cash" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "card" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "transfer" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "gross" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "discount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "refunds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expenses" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "income" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "net" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "card", "cash", "discount", "expenses", "gross", "income", "net", "payments", "refunds", "transfer" ]
+      },
+      "OperationCounts" : {
+        "type" : "object",
+        "properties" : {
+          "planned" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cancelled" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "cancelled", "done", "planned" ]
+      },
+      "RankedLine" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "amount", "count", "name" ]
+      },
       "TicketLine" : {
         "type" : "object",
         "properties" : {
@@ -8452,13 +8635,13 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
           "parameterName" : {
             "type" : "string"
           },
           "token" : {
-            "type" : "string"
-          },
-          "headerName" : {
             "type" : "string"
           }
         },

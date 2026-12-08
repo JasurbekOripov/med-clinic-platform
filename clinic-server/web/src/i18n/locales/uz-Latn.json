@@ -83,7 +83,22 @@
     "backupsHint": "Maʼlumotlarning har kungi zaxira nusxasi",
     "inpatientHint": "Palatalar, yotgan bemorlar va koʻrsatmalar",
     "reportsHint": "Tushum, shifokorlar haqi va agentlar",
-    "operationsHint": "Operatsiyalar jadvali va bayonnomalar"
+    "operationsHint": "Operatsiyalar jadvali va bayonnomalar",
+    "dash": {
+      "todayIncome": "Bugungi tushum",
+      "vsYesterday": "kecha: {{amount}}",
+      "byMethod": "Bugun toʻlov turlari",
+      "patients": "Bugungi tashriflar",
+      "newPatients": "yangi bemorlar: {{count}}",
+      "beds": "band joylar",
+      "operations": "bugungi operatsiyalar",
+      "month": "Shu oy tushumi",
+      "monthNet": "sof: {{amount}} · tashriflar: {{visits}}",
+      "chart": "Soʻnggi 30 kun tushumi",
+      "topDoctors": "Shu oy: shifokorlar (tushum)",
+      "topServices": "Shu oy: xizmatlar (tushum)",
+      "none": "Hali maʼlumot yoʻq"
+    }
   },
   "auth": {
     "title": "Tizimga kirish",
