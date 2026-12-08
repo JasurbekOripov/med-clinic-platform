@@ -572,10 +572,172 @@
         }
       }
     },
+    "/api/v1/operations/{id}" : {
+      "get" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperationResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "replan",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OperationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/{id}/protocol" : {
+      "put" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "protocol",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProtocolRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/rooms/{id}" : {
+      "put" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "updateRoom",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoomRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoomResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "deleteRoom",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "version",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/lab/templates/{id}" : {
       "get" : {
         "tags" : [ "lab-template-controller" ],
-        "operationId" : "get_4",
+        "operationId" : "get_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -726,7 +888,7 @@
     "/api/v1/lab/results/{id}" : {
       "get" : {
         "tags" : [ "lab-result-controller" ],
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -840,7 +1002,7 @@
     "/api/v1/conclusions/{id}" : {
       "get" : {
         "tags" : [ "conclusion-controller" ],
-        "operationId" : "get_6",
+        "operationId" : "get_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1900,6 +2062,199 @@
         }
       }
     },
+    "/api/v1/operations" : {
+      "get" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "patientId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OperationResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "schedule",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OperationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/{id}/done" : {
+      "post" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "done_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DoneRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/{id}/cancel" : {
+      "post" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/rooms" : {
+      "get" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "rooms",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RoomResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "createRoom",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoomRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoomResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/license/upload" : {
       "post" : {
         "tags" : [ "license-controller" ],
@@ -1955,7 +2310,7 @@
     "/api/v1/lab/templates" : {
       "get" : {
         "tags" : [ "lab-template-controller" ],
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2002,7 +2357,7 @@
     "/api/v1/lab/sections" : {
       "get" : {
         "tags" : [ "lab-section-controller" ],
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2688,7 +3043,7 @@
     "/api/v1/cashier/shifts" : {
       "get" : {
         "tags" : [ "shift-controller" ],
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -3087,7 +3442,7 @@
     "/api/v1/agents" : {
       "get" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -3344,6 +3699,55 @@
         }
       }
     },
+    "/api/v1/operations/{id}/signature" : {
+      "get" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "signature_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/staff" : {
+      "get" : {
+        "tags" : [ "operation-controller" ],
+        "operationId" : "doctors",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StaffRef"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/license/vendor-link" : {
       "get" : {
         "tags" : [ "license-controller" ],
@@ -3443,7 +3847,7 @@
     "/api/v1/lab/results/{id}/signature" : {
       "get" : {
         "tags" : [ "lab-result-controller" ],
-        "operationId" : "signature_1",
+        "operationId" : "signature_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3471,7 +3875,7 @@
     "/api/v1/inpatient/stays/{id}" : {
       "get" : {
         "tags" : [ "inpatient-controller" ],
-        "operationId" : "get_7",
+        "operationId" : "get_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3555,7 +3959,7 @@
     "/api/v1/conclusions/{id}/signature" : {
       "get" : {
         "tags" : [ "conclusion-controller" ],
-        "operationId" : "signature_2",
+        "operationId" : "signature_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3612,7 +4016,7 @@
     "/api/v1/catalog/doctors" : {
       "get" : {
         "tags" : [ "catalog-controller" ],
-        "operationId" : "doctors",
+        "operationId" : "doctors_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -3668,7 +4072,7 @@
     "/api/v1/cashier/shifts/{id}" : {
       "get" : {
         "tags" : [ "shift-controller" ],
-        "operationId" : "get_8",
+        "operationId" : "get_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3734,7 +4138,7 @@
     "/api/v1/cashier/payments/{id}" : {
       "get" : {
         "tags" : [ "cashier-controller" ],
-        "operationId" : "get_9",
+        "operationId" : "get_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4630,6 +5034,222 @@
           }
         },
         "required" : [ "birthDate", "cardNo", "createdAt", "firstName", "fullName", "gender", "id", "lastName", "phone", "updatedAt", "version" ]
+      },
+      "OperationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "patientId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "roomId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "plannedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "durationMin" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "procedure" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "surgeonId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "assistants" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "anesthesiologistId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "anesthesia" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "GENERAL", "SPINAL", "EPIDURAL", "LOCAL", "SEDATION", "NONE" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "OperationPatient" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cardNo" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "gender" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "birthDate", "cardNo", "fullName", "gender", "id" ]
+      },
+      "OperationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "patient" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/OperationPatient"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "roomId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "roomName" : {
+            "type" : [ "string", "null" ]
+          },
+          "plannedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "durationMin" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "procedure" : {
+            "type" : "string"
+          },
+          "surgeonId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "surgeonName" : {
+            "type" : "string"
+          },
+          "assistants" : {
+            "type" : [ "string", "null" ]
+          },
+          "anesthesiologistId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "anesthesiologistName" : {
+            "type" : [ "string", "null" ]
+          },
+          "anesthesia" : {
+            "type" : "string",
+            "enum" : [ "GENERAL", "SPINAL", "EPIDURAL", "LOCAL", "SEDATION", "NONE" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PLANNED", "DONE", "CANCELLED" ]
+          },
+          "startedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "endedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "protocol" : {
+            "type" : [ "string", "null" ]
+          },
+          "doneAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "cancelReason" : {
+            "type" : [ "string", "null" ]
+          },
+          "protocolEditable" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "anesthesia", "durationMin", "id", "plannedAt", "procedure", "protocolEditable", "status", "surgeonId", "surgeonName", "version" ]
+      },
+      "ProtocolRequest" : {
+        "type" : "object",
+        "properties" : {
+          "protocol" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 20000,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "RoomRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active" ]
+      },
+      "RoomResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "id", "name", "version" ]
       },
       "AgeBound" : {
         "type" : "object",
@@ -5824,6 +6444,42 @@
           }
         },
         "required" : [ "patient", "reason" ]
+      },
+      "DoneRequest" : {
+        "type" : "object",
+        "properties" : {
+          "startedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "endedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "protocol" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 20000,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "CancelRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
       },
       "LicenseStatusResponse" : {
         "type" : "object",
@@ -7193,6 +7849,19 @@
         },
         "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
       },
+      "StaffRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fullName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fullName", "id" ]
+      },
       "VendorLinkResponse" : {
         "type" : "object",
         "properties" : {
@@ -7492,19 +8161,6 @@
           }
         },
         "required" : [ "cashierName", "expectedCash", "id", "openedAt", "shiftNo", "status", "totals" ]
-      },
-      "StaffRef" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "fullName" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "fullName", "id" ]
       },
       "DebtResponse" : {
         "type" : "object",

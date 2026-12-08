@@ -262,3 +262,17 @@ Admin per doctor); agents are not paid through the system, but the report **calc
 | Doctor pay | `PERCENT` of the amount the patient paid (after discount, rounded half up) or `FIXED` UZS per paid service; edited from the doctors tab (`PRICE_LIST_MANAGE`), audited. A doctor without a rule shows "not set" and earns 0. |
 | Excel | `GET /api/v1/reports/export` — the same figures, one sheet per table, headers in the user's language. |
 | Access | `REPORTS_VIEW` (Admin by default). Reports read only paid lines stored with the payment (service, group, doctor), so later price-list edits do not change past reports. |
+
+## 16. Operations (2026-12)
+
+Owner's request: the clinic has an operating theatre; at least plan and record operations.
+
+| Part | As built |
+|---|---|
+| Operating rooms | Admin (`SETTINGS_MANAGE`): add, rename, switch off; a room with planned operations ahead cannot be deleted. |
+| Plan | Reception (`VISIT_CREATE`) or a surgeon (`OPERATIONS_WORK`): patient, procedure, date/time and length, room, surgeon, assistants (names), anesthesiologist, anesthesia type, note. One operation at a time per room (overlaps refused, `operation.room_busy`). |
+| Close | The surgeon (`OPERATIONS_WORK`) marks it done with the actual start/end and the protocol; the protocol can be corrected on the same day by the surgeon; afterwards it is a record. Cancelling needs a reason. Everything is audited. |
+| Print | A4 protocol on the letterhead with the surgeon's signature. |
+| Roles | New role template **Jarroh / Surgeon** = doctor + `OPERATIONS_WORK` (new clinics; existing ones can add the permission to a role). |
+| Payment | Unchanged: Reception orders the operation's price-list service and the cashier takes the money. |
+

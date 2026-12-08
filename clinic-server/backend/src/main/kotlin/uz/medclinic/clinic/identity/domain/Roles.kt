@@ -16,6 +16,8 @@ enum class RoleTemplate(val system: Boolean, val defaults: Set<Permission>) {
     DOCTOR(false, setOf(PATIENT_VIEW, MEDICAL_HISTORY_VIEW, CONSULTATION_WRITE, SERVICE_ORDER, QUEUE_MANAGE)),
     LAB(false, setOf(PATIENT_VIEW, LAB_WORK, LAB_TEMPLATES_MANAGE)),
     NURSE(false, setOf(PATIENT_VIEW, MEDICAL_HISTORY_VIEW, INPATIENT_WORK)),
+    /** A doctor who also operates: plans operations and writes the protocol. */
+    SURGEON(false, setOf(PATIENT_VIEW, MEDICAL_HISTORY_VIEW, CONSULTATION_WRITE, SERVICE_ORDER, QUEUE_MANAGE, OPERATIONS_WORK)),
     VENDOR_SUPPORT(true, Permission.entries.toSet()),
     ;
 

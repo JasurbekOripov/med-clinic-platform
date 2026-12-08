@@ -19,7 +19,8 @@
     "lab": "Laboratoriya",
     "backups": "Zaxira nusxa",
     "inpatient": "Statsionar",
-    "reports": "Hisobotlar"
+    "reports": "Hisobotlar",
+    "operations": "Operatsiyalar"
   },
   "common": {
     "save": "Saqlash",
@@ -81,7 +82,8 @@
     "labHint": "Tahlil shakllari va natijalar",
     "backupsHint": "Maʼlumotlarning har kungi zaxira nusxasi",
     "inpatientHint": "Palatalar, yotgan bemorlar va koʻrsatmalar",
-    "reportsHint": "Tushum, shifokorlar haqi va agentlar"
+    "reportsHint": "Tushum, shifokorlar haqi va agentlar",
+    "operationsHint": "Operatsiyalar jadvali va bayonnomalar"
   },
   "auth": {
     "title": "Tizimga kirish",
@@ -211,7 +213,8 @@
     "DOCTOR": "Shifokor",
     "LAB": "Laborant",
     "NURSE": "Hamshira",
-    "VENDOR_SUPPORT": "Vendor yordami"
+    "VENDOR_SUPPORT": "Vendor yordami",
+    "SURGEON": "Jarroh"
   },
   "permissionGroup": {
     "ADMINISTRATION": "Boshqaruv",
@@ -542,6 +545,21 @@
       "unknown_bed": "Bunday karavot yoʻq",
       "name_taken": "Bunday nomli palata bor",
       "beds_occupied": "Band karavotlarni olib tashlab boʻlmaydi"
+    },
+    "operation": {
+      "room_busy": "Xona band: “{{procedure}}” shu vaqtga rejalashtirilgan",
+      "room_exists": "Bunday nomli xona bor",
+      "room_in_use": "Xonada {{count}} ta rejalashtirilgan operatsiya bor",
+      "unknown_room": "Xona topilmadi yoki faol emas",
+      "unknown_staff": "Xodim topilmadi",
+      "unknown_patient": "Bemor topilmadi",
+      "patient_fixed": "Rejalashtirilgan operatsiyada bemorni oʻzgartirib boʻlmaydi",
+      "not_planned": "Operatsiya allaqachon bajarilgan yoki bekor qilingan",
+      "not_done": "Operatsiya hali bajarilmagan",
+      "not_author": "Bayonnomani faqat jarroh tuzatadi",
+      "locked": "Bayonnomani faqat yozilgan kuni tuzatish mumkin",
+      "end_before_start": "Tugash vaqti boshlanishdan oldin",
+      "in_future": "Tugash vaqti kelajakda"
     }
   },
   "gender": {
@@ -1131,5 +1149,61 @@
     "paidVisits": "Toʻlangan tashriflar",
     "owed": "Toʻlanishi kerak",
     "agentsTotal": "Agentlarga jami: {{amount}} soʻm"
+  },
+  "operations": {
+    "title": "Operatsiyalar",
+    "subtitle": "Kun boʻyicha operatsiyalar, xonalar boʻyicha. Toʻlov oddiy xizmat kabi kassada.",
+    "schedule": "Jadval",
+    "rooms": "Operatsion xonalar",
+    "roomsSubtitle": "Operatsion xonalar roʻyxati. Bir xonada bir vaqtda bitta operatsiya rejalashtiriladi.",
+    "newRoom": "Xona qoʻshish",
+    "roomPlaceholder": "Masalan: 1-operatsion",
+    "noRooms": "Hali xonalar yoʻq",
+    "confirmDeleteRoom": "“{{name}}” xonasini oʻchirasizmi?",
+    "plan": "Operatsiyani rejalashtirish",
+    "edit": "Operatsiyani oʻzgartirish",
+    "patient": "Bemor",
+    "procedure": "Operatsiya nomi",
+    "procedurePlaceholder": "Masalan: Laparoskopik xolesistektomiya",
+    "date": "Sana",
+    "time": "Vaqt",
+    "duration": "Davomiyligi (daq.)",
+    "room": "Xona",
+    "surgeon": "Jarroh",
+    "assistants": "Assistentlar",
+    "assistantsPlaceholder": "Ismlar, vergul bilan",
+    "anesthesiologist": "Anesteziolog",
+    "anesthesia": "Anesteziya",
+    "note": "Izoh",
+    "when": "Rejalashtirilgan vaqt",
+    "actual": "Haqiqiy vaqt",
+    "cancelReason": "Bekor qilish sababi",
+    "protocol": "Operatsiya bayonnomasi",
+    "protocolTitle": "Operatsiya bayonnomasi",
+    "protocolHint": "Operatsiya qanday oʻtgani, topilmalar, bajarilgan ishlar, asoratlar, tavsiyalar.",
+    "markDone": "Bajarildi",
+    "editProtocol": "Bayonnomani tuzatish",
+    "cancel": "Bekor qilish",
+    "cancelTitle": "Operatsiyani bekor qilish",
+    "startedAt": "Boshlandi",
+    "endedAt": "Tugadi",
+    "endDay": "Tugagan sana",
+    "noRoom": "Xona belgilanmagan",
+    "none": "Bu kunga operatsiyalar yoʻq",
+    "prevDay": "Oldingi kun",
+    "nextDay": "Keyingi kun",
+    "status": {
+      "PLANNED": "Rejalashtirilgan",
+      "DONE": "Bajarildi",
+      "CANCELLED": "Bekor qilingan"
+    },
+    "anesthesiaKind": {
+      "GENERAL": "Umumiy (narkoz)",
+      "SPINAL": "Spinal",
+      "EPIDURAL": "Epidural",
+      "LOCAL": "Mahalliy",
+      "SEDATION": "Sedatsiya",
+      "NONE": "Anesteziyasiz"
+    }
   }
 }

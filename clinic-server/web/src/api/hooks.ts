@@ -18,6 +18,10 @@ import type {
   LabResult,
   LabTemplate,
   LabSection,
+  Operation,
+  OperationRequest,
+  OperatingRoom,
+  StaffRef,
   Prescription,
   RecentPrescription,
   LabSectionRequest,
@@ -768,5 +772,56 @@ export function usePayRuleActions() {
       onSuccess: () => invalidate(["reports"]),
     }),
     remove: useMutation({ mutationFn: (staffId: string) => http.delete(`/api/v1/reports/doctor-pay/${staffId}`), onSuccess: () => invalidate(["reports"]) }),
+  };
+}
+
+// ---------- operations ----------
+
+export function useOperations(from: string, to: string) {
+  return useQuery({
+    queryKey: ["operations", "list", from, to],
+    queryFn: () => http.get<Operation[]>(`/api/v1/operations${query({ from, to })}`),
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+  });
+}
+
+export function usePatientOperations(patientId: string, enabled: boolean) {
+  return useQuery({ queryKey: ["operations", "patient", patientId], queryFn: () => http.get<Operation[]>(`/api/v1/operations${query({ patientId })}`), enabled });
+}
+
+export function useOperationRooms() {
+  return useQuery({ queryKey: ["operations", "rooms"], queryFn: () => http.get<OperatingRoom[]>("/api/v1/operations/rooms") });
+}
+
+export const useOperationRoomMutations = () =>
+  useCatalogMutation<{ name: string; active: boolean; version?: number }, OperatingRoom>("/api/v1/operations/rooms", "operations");
+
+export function useOperationStaff(enabled: boolean) {
+  return useQuery({ queryKey: ["operations", "staff"], queryFn: () => http.get<StaffRef[]>("/api/v1/operations/staff"), enabled, staleTime: 5 * 60_000 });
+}
+
+export function useOperationActions() {
+  const invalidate = useInvalidate();
+  const done = () => invalidate(["operations"]);
+  return {
+    save: useMutation({
+      mutationFn: ({ id, body }: { id?: string; body: OperationRequest }) =>
+        id ? http.put<Operation>(`/api/v1/operations/${id}`, body) : http.post<Operation>("/api/v1/operations", body),
+      onSuccess: done,
+    }),
+    complete: useMutation({
+      mutationFn: ({ id, ...body }: { id: string; startedAt: string; endedAt: string; protocol: string; version: number }) =>
+        http.post<Operation>(`/api/v1/operations/${id}/done`, body),
+      onSuccess: done,
+    }),
+    protocol: useMutation({
+      mutationFn: ({ id, ...body }: { id: string; protocol: string; version: number }) => http.put<Operation>(`/api/v1/operations/${id}/protocol`, body),
+      onSuccess: done,
+    }),
+    cancel: useMutation({
+      mutationFn: ({ id, ...body }: { id: string; reason: string; version: number }) => http.post<Operation>(`/api/v1/operations/${id}/cancel`, body),
+      onSuccess: done,
+    }),
   };
 }

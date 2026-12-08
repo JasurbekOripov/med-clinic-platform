@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { AlertTriangle, BarChart3, BedDouble, ClipboardList, Contact, DatabaseBackup, FlaskConical, Handshake, ListOrdered, Tags, Wallet, FileSpreadsheet, Home, KeyRound, LogOut, Settings, ShieldCheck, UserRoundCog, Users } from "lucide-react";
+import { AlertTriangle, BarChart3, BedDouble, Scissors, ClipboardList, Contact, DatabaseBackup, FlaskConical, Handshake, ListOrdered, Tags, Wallet, FileSpreadsheet, Home, KeyRound, LogOut, Settings, ShieldCheck, UserRoundCog, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { EmptyState, Spinner } from "@medclinic/web-ui/components/Common";
@@ -23,6 +23,7 @@ export const NAV: NavItem[] = [
   { to: "/", label: "nav.home", icon: Home, hint: null, needs: [] },
   { to: "/patients", label: "nav.patients", icon: Contact, hint: "home.patientsHint", needs: ["PATIENT_VIEW"] },
   { to: "/queue", label: "nav.queue", icon: ListOrdered, hint: "home.queueHint", needs: [], any: QUEUE_READERS },
+  { to: "/operations", label: "nav.operations", icon: Scissors, hint: "home.operationsHint", needs: [], any: ["OPERATIONS_WORK", "VISIT_CREATE", "SETTINGS_MANAGE"] },
   { to: "/inpatient", label: "nav.inpatient", icon: BedDouble, hint: "home.inpatientHint", needs: [], any: ["VISIT_CREATE", "PAYMENT_ACCEPT", "CONSULTATION_WRITE", "INPATIENT_WORK", "SETTINGS_MANAGE"] },
   { to: "/lab", label: "nav.lab", icon: FlaskConical, hint: "home.labHint", needs: [], any: ["LAB_WORK", "LAB_TEMPLATES_MANAGE"] },
   { to: "/cashier", label: "nav.cashier", icon: Wallet, hint: "home.cashierHint", needs: ["PAYMENT_ACCEPT"] },

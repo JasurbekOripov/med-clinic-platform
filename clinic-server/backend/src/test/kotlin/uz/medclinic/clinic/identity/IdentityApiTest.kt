@@ -33,7 +33,8 @@ class IdentityApiTest : IntegrationTest() {
 
         mockMvc.get("/api/v1/roles") { with(asStaff(admin)) }.andExpect {
             status { isOk() }
-            jsonPath("$.length()") { value(7) }
+            jsonPath("$.length()") { value(RoleTemplate.entries.size) }
+            jsonPath("$[?(@.template == 'SURGEON')].permissions[*]") { value(org.hamcrest.Matchers.hasItem("OPERATIONS_WORK")) }
             jsonPath("$[?(@.template == 'ADMIN')].system") { value(true) }
             jsonPath("$[?(@.template == 'VENDOR_SUPPORT')].assignable") { value(false) }
             jsonPath("$[?(@.template == 'CASHIER')].permissions[*]") { value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("REFUND"))) }
