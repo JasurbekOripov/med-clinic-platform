@@ -3648,6 +3648,80 @@
         }
       }
     },
+    "/api/v1/backups/key" : {
+      "post" : {
+        "tags" : [ "backup-controller" ],
+        "operationId" : "createKey",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecoveryKeyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backups/key/replace" : {
+      "post" : {
+        "tags" : [ "backup-controller" ],
+        "operationId" : "replaceKey",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecoveryKeyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecoveryKeyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backups/key/check" : {
+      "post" : {
+        "tags" : [ "backup-controller" ],
+        "operationId" : "checkKey",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecoveryKeyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KeyCheckResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/password" : {
       "post" : {
         "tags" : [ "auth-controller" ],
@@ -6552,6 +6626,13 @@
           },
           "error" : {
             "type" : [ "string", "null" ]
+          },
+          "mirrorStatus" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "OK", "FAILED" ]
+          },
+          "mirrorError" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "id", "startedAt", "status", "trigger" ]
@@ -6572,6 +6653,20 @@
           "freeSpaceBytes" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
+          },
+          "mirrorDirectory" : {
+            "type" : [ "string", "null" ]
+          },
+          "mirrorFreeSpaceBytes" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "keyId" : {
+            "type" : [ "string", "null" ]
+          },
+          "keyCreatedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
           },
           "lastSuccess" : {
             "oneOf" : [ {
@@ -7817,6 +7912,34 @@
         },
         "required" : [ "id" ]
       },
+      "RecoveryKeyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "recoveryKey" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "recoveryKey" ]
+      },
+      "RecoveryKeyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "recoveryKey" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }
+      },
+      "KeyCheckResponse" : {
+        "type" : "object",
+        "properties" : {
+          "matches" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "matches" ]
+      },
       "ChangePasswordRequest" : {
         "type" : "object",
         "properties" : {
@@ -8932,10 +9055,10 @@
           "parameterName" : {
             "type" : "string"
           },
-          "token" : {
+          "headerName" : {
             "type" : "string"
           },
-          "headerName" : {
+          "token" : {
             "type" : "string"
           }
         },

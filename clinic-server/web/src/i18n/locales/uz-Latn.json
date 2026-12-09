@@ -550,7 +550,10 @@
       "already_exists": "Bu xizmat uchun qaytarish bor"
     },
     "backup": {
-      "already_running": "Zaxiralash allaqachon ketmoqda"
+      "already_running": "Zaxiralash allaqachon ketmoqda",
+      "no_key": "Tiklash kaliti yaratilmagan — nusxa olinmadi",
+      "key_exists": "Kalit allaqachon yaratilgan",
+      "wrong_key": "Bu joriy tiklash kaliti emas"
     },
     "stay": {
       "already_admitted": "Bemor allaqachon statsionarda",
@@ -1117,7 +1120,7 @@
   },
   "backup": {
     "title": "Zaxira nusxa",
-    "subtitle": "Butun maʼlumotlar bazasi har kecha 02:30 da serverning diskiga saqlanadi.",
+    "subtitle": "Butun maʼlumotlar bazasi har kecha 02:30 da shifrlangan holda serverning diskiga saqlanadi.",
     "runNow": "Hozir zaxiralash",
     "running": "Zaxiralanmoqda…",
     "started": "Zaxiralash boshlandi",
@@ -1141,9 +1144,46 @@
       "SCHEDULED": "Avtomatik",
       "MANUAL": "Qoʻlda"
     },
-    "restoreNote": "Nusxadan tiklash barcha joriy maʼlumotlarni almashtiradi, shuning uchun uni vendor bajaradi. Nusxalarni vaqti-vaqti bilan boshqa diskka yoki USB ga ham koʻchiring.",
+    "restoreNote": "Nusxadan tiklash barcha joriy maʼlumotlarni almashtiradi, shuning uchun uni vendor tiklash kaliti bilan bajaradi. Haftada bir marta nusxani USB ga koʻchirib, USB ni serverdan uzib saqlang.",
     "staleBanner": "Maʼlumotlarning zaxira nusxasi 36 soatdan beri olinmagan.",
-    "open": "Koʻrish"
+    "open": "Koʻrish",
+    "mirror": "Ikkinchi nusxa",
+    "noMirror": "Ikkinchi disk/USB sozlanmagan: disk buzilsa, nusxalar ham yoʻqoladi. Oʻrnatuvchiga murojaat qiling.",
+    "mirrorStatus": {
+      "OK": "Ikkinchi diskka koʻchirildi",
+      "FAILED": "Ikkinchi diskka koʻchirilmadi"
+    },
+    "key": {
+      "protected": "Nusxalar shifrlangan: ularni faqat tiklash kaliti ochadi",
+      "fingerprint": "Kalit belgisi",
+      "check": "Kalitni tekshirish",
+      "checkHint": "Qogʻozdagi kalitni kiriting — u nusxalarni ochishini tekshiramiz. Kalit saqlanmaydi.",
+      "checkNow": "Tekshirish",
+      "replace": "Kalitni almashtirish",
+      "replaceHint": "Joriy kalitni kiriting. Yangi kalit beriladi; eski nusxalar eski kalit bilan ochiladi, shuning uchun eski kalitni ham saqlab qoʻying.",
+      "replaceNow": "Almashtirish",
+      "enter": "Tiklash kaliti",
+      "matches": "Toʻgʻri: bu kalit nusxalarni ochadi",
+      "noMatch": "Mos emas: bu kalit nusxalarni ochmaydi (yoki xato yozilgan)",
+      "missing": "Tiklash kaliti yaratilmagan — zaxira nusxalar olinmayapti!",
+      "missingHint": "Nusxalar faqat egasining kaliti bilan shifrlanadi. Kalitni hozir yarating va chop eting.",
+      "create": "Tiklash kalitini yaratish",
+      "createNow": "Yaratish va koʻrsatish",
+      "rule1": "Kalit faqat bir marta koʻrsatiladi. Uni chop eting va serverdan uzoqda (seyf, egasining uyi) saqlang.",
+      "rule2": "Kalit serverda saqlanmaydi: server buzib kirilsa ham, nusxalarni hech kim oʻqiy olmaydi.",
+      "rule3": "Kalit yoʻqolsa, nusxalardan tiklab boʻlmaydi. Ikki nusxa chop etib, ikki joyda saqlang.",
+      "yourKey": "Sizning tiklash kalitingiz",
+      "onlyOnce": "Bu kalit faqat hozir koʻrsatiladi va boshqa hech qachon koʻrsatilmaydi.",
+      "print": "Chop etish",
+      "savedConfirm": "Men kalitni chop etdim (yoki yozib oldim) va serverdan uzoqda xavfsiz joyga qoʻydim",
+      "sheetTitle": "Zaxira nusxalarni tiklash kaliti",
+      "sheetIntro": "Klinika maʼlumotlarining zaxira nusxalari faqat shu kalit bilan ochiladi.",
+      "sheet1": "Bu qogʻozni seyfda yoki serverdan uzoqda saqlang. Rasmga olmang, telefon yoki kompyuterda saqlamang.",
+      "sheet2": "Kalitni faqat maʼlumotlarni tiklash kerak boʻlganda vendorga bering.",
+      "sheet3": "Kalit yoʻqolsa, nusxalardan tiklab boʻlmaydi — darhol yangi kalit yarating.",
+      "sheet4": "Kalit almashtirilsa, eski nusxalar eski kalit bilan ochiladi: eski qogʻozni ham saqlang.",
+      "sheetDate": "Yaratilgan sana: {{date}}"
+    }
   },
   "inpatient": {
     "title": "Statsionar",

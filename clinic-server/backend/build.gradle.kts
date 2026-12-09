@@ -31,6 +31,8 @@ dependencies {
 springBoot {
     // Exposes the release version to the heartbeat and the UI.
     buildInfo()
+    // The jar also contains the backup restore helper (BackupDecryptKt), so the server's main class is named here.
+    mainClass.set("uz.medclinic.clinic.ClinicServerApplicationKt")
 }
 
 tasks.bootJar {

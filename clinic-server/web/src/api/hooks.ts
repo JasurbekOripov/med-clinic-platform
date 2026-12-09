@@ -720,9 +720,15 @@ export async function fetchShift(id: string): Promise<Shift> {
 // ---------- backups ----------
 
 export function useBackups() {
+  const client = useQueryClient();
   return useQuery({
     queryKey: ["backups"],
-    queryFn: () => http.get<BackupStatus>("/api/v1/backups"),
+    queryFn: async () => {
+      const status = await http.get<BackupStatus>("/api/v1/backups");
+      // Keep the warning banner in step with the page as soon as a backup finishes.
+      client.setQueryData(["backups", "health"], { stale: status.stale });
+      return status;
+    },
     // While a backup runs, follow it closely.
     refetchInterval: (q) => (q.state.data?.running ? 2_000 : 60_000),
   });
@@ -738,6 +744,19 @@ export function useBackupActions() {
   return {
     run: useMutation({ mutationFn: () => http.post<{ id: string }>("/api/v1/backups/run"), onSuccess: () => invalidate(["backups"]) }),
     retention: useMutation({ mutationFn: (retentionDays: number) => http.put<BackupStatus>("/api/v1/backups/settings", { retentionDays }), onSuccess: () => invalidate(["backups"]) }),
+  };
+}
+
+/** The owner's recovery key: created and replaced once, shown once; checking stores nothing. */
+export function useRecoveryKeyActions() {
+  const invalidate = useInvalidate();
+  return {
+    create: useMutation({ mutationFn: () => http.post<{ recoveryKey: string }>("/api/v1/backups/key"), onSuccess: () => invalidate(["backups"]) }),
+    replace: useMutation({
+      mutationFn: (recoveryKey: string) => http.post<{ recoveryKey: string }>("/api/v1/backups/key/replace", { recoveryKey }),
+      onSuccess: () => invalidate(["backups"]),
+    }),
+    check: useMutation({ mutationFn: (recoveryKey: string) => http.post<{ matches: boolean }>("/api/v1/backups/key/check", { recoveryKey }) }),
   };
 }
 

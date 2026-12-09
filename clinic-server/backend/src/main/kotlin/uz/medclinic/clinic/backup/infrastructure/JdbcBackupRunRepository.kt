@@ -2,10 +2,12 @@ package uz.medclinic.clinic.backup.infrastructure
 
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
+import uz.medclinic.clinic.backup.domain.BackupKey
 import uz.medclinic.clinic.backup.domain.BackupRun
 import uz.medclinic.clinic.backup.domain.BackupRunRepository
 import uz.medclinic.clinic.backup.domain.BackupStatus
 import uz.medclinic.clinic.backup.domain.BackupTrigger
+import uz.medclinic.clinic.backup.domain.MirrorStatus
 import uz.medclinic.platform.persistence.instant
 import uz.medclinic.platform.persistence.instantOrNull
 import uz.medclinic.platform.persistence.longOrNull
@@ -29,10 +31,11 @@ class JdbcBackupRunRepository(private val jdbc: JdbcClient) : BackupRunRepositor
     override fun update(run: BackupRun) {
         jdbc.sql(
             """
-            update backup_run set finished_at = :finishedAt, status = :status, file_name = :file, size_bytes = :size, sha256 = :sha, error = :error
+            update backup_run set finished_at = :finishedAt, status = :status, file_name = :file, size_bytes = :size, sha256 = :sha, error = :error,
+                   mirror_status = :mirror, mirror_error = :mirrorError
             where id = :id
             """,
-        ).param("id", run.id).param("finishedAt", run.finishedAt.toDbOrNull()).param("status", run.status.name)
+        ).param("id", run.id).param("mirror", run.mirrorStatus?.name).param("mirrorError", run.mirrorError).param("finishedAt", run.finishedAt.toDbOrNull()).param("status", run.status.name)
             .param("file", run.fileName).param("size", run.sizeBytes).param("sha", run.sha256).param("error", run.error).update()
     }
 
@@ -58,6 +61,20 @@ class JdbcBackupRunRepository(private val jdbc: JdbcClient) : BackupRunRepositor
         ).param("d", days).update()
     }
 
+    override fun key(): BackupKey? =
+        jdbc.sql("select public_key, key_created_at from backup_settings where id = 1 and public_key is not null")
+            .query { rs, _ -> BackupKey(rs.getBytes("public_key"), rs.instant("key_created_at")) }.optional().orElse(null)
+
+    override fun setKey(key: BackupKey) {
+        jdbc.sql(
+            """
+            insert into backup_settings (id, retention_days, public_key, key_created_at) values (1, $DEFAULT_RETENTION_DAYS, :k, :at)
+            on conflict (id) do update set public_key = excluded.public_key, key_created_at = excluded.key_created_at,
+                version = backup_settings.version + 1
+            """,
+        ).param("k", key.publicKey).param("at", key.createdAt.toDb()).update()
+    }
+
     private fun map(rs: ResultSet, @Suppress("UNUSED_PARAMETER") row: Int) = BackupRun(
         id = rs.uuid("id"),
         startedAt = rs.instant("started_at"),
@@ -69,5 +86,7 @@ class JdbcBackupRunRepository(private val jdbc: JdbcClient) : BackupRunRepositor
         sizeBytes = rs.longOrNull("size_bytes"),
         sha256 = rs.getString("sha256"),
         error = rs.getString("error"),
+        mirrorStatus = rs.getString("mirror_status")?.let(MirrorStatus::valueOf),
+        mirrorError = rs.getString("mirror_error"),
     )
 }

@@ -11,6 +11,7 @@ import { errorMessage } from "@medclinic/web-ui/lib/errors";
 import { formatBytes, formatDateTime } from "@medclinic/web-ui/lib/format";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import { useBackupActions, useBackups } from "@/api/hooks";
+import { RecoveryKeyCard } from "./RecoveryKey";
 
 /** Admin: nightly backups of the whole database, their history, "back up now" and how long copies are kept. */
 export function BackupsPage() {
@@ -37,6 +38,7 @@ export function BackupsPage() {
           </Button>
         }
       />
+      <RecoveryKeyCard status={data} />
       <div className="mb-5 grid gap-4 md:grid-cols-3">
         <Card className={cn("p-5", data.stale ? "border-amber-300 bg-amber-50/60" : "border-emerald-200 bg-emerald-50/50")}>
           <div className="flex items-center gap-2 text-sm font-medium">
@@ -51,6 +53,15 @@ export function BackupsPage() {
           <div className="flex items-center gap-2 text-sm font-medium"><HardDrive className="size-4" aria-hidden /> {t("backup.where")}</div>
           <div className="mt-1 break-all font-mono text-sm">{data.directory}</div>
           <div className="text-sm text-muted-foreground">{t("backup.freeSpace", { size: data.freeSpaceBytes == null ? "—" : formatBytes(data.freeSpaceBytes) })}</div>
+          <div className="mt-3 text-sm font-medium">{t("backup.mirror")}</div>
+          {data.mirrorDirectory ? (
+            <>
+              <div className="break-all font-mono text-sm">{data.mirrorDirectory}</div>
+              <div className="text-sm text-muted-foreground">{t("backup.freeSpace", { size: data.mirrorFreeSpaceBytes == null ? "—" : formatBytes(data.mirrorFreeSpaceBytes) })}</div>
+            </>
+          ) : (
+            <p className="text-sm text-amber-900">{t("backup.noMirror")}</p>
+          )}
           {!data.enabled && <Badge tone="amber" className="mt-2">{t("backup.disabled")}</Badge>}
         </Card>
         <Card className="p-5">
@@ -85,7 +96,12 @@ export function BackupsPage() {
                   <td className="px-3 py-2.5 text-muted-foreground">{t(`backup.trigger.${r.trigger}`)}</td>
                   <td className="px-3 py-2.5">
                     {r.fileName && <div className="font-mono text-xs">{r.fileName}</div>}
-                    {r.error && <div className="text-xs text-danger">{r.error}</div>}
+                    {r.error && <div className="text-xs text-danger">{r.error.startsWith("backup.") ? t(`errors.${r.error}`) : r.error}</div>}
+                    {r.mirrorStatus && (
+                      <div className={cn("text-xs", r.mirrorStatus === "OK" ? "text-muted-foreground" : "text-danger")}>
+                        {t(`backup.mirrorStatus.${r.mirrorStatus}`)}{r.mirrorError ? `: ${r.mirrorError}` : ""}
+                      </div>
+                    )}
                   </td>
                   <td className="px-5 py-2.5 text-right tabular-nums">{r.sizeBytes != null ? formatBytes(r.sizeBytes) : ""}</td>
                 </tr>

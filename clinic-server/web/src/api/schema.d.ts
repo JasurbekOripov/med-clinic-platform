@@ -1236,6 +1236,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/backups/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/key/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["replaceKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/key/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/password": {
         parameters: {
             query?: never;
@@ -2544,6 +2592,9 @@ export interface components {
             sizeBytes?: number | null;
             sha256?: string | null;
             error?: string | null;
+            /** @enum {string|null} */
+            mirrorStatus?: "OK" | "FAILED" | null;
+            mirrorError?: string | null;
         };
         BackupStatusResponse: {
             enabled: boolean;
@@ -2552,6 +2603,12 @@ export interface components {
             retentionDays: number;
             /** Format: int64 */
             freeSpaceBytes?: number | null;
+            mirrorDirectory?: string | null;
+            /** Format: int64 */
+            mirrorFreeSpaceBytes?: number | null;
+            keyId?: string | null;
+            /** Format: date-time */
+            keyCreatedAt?: string | null;
             lastSuccess?: components["schemas"]["BackupRunResponse"] | null;
             stale: boolean;
             running: boolean;
@@ -3012,6 +3069,15 @@ export interface components {
         BackupStartedResponse: {
             /** Format: uuid */
             id: string;
+        };
+        RecoveryKeyResponse: {
+            recoveryKey: string;
+        };
+        RecoveryKeyRequest: {
+            recoveryKey?: string | null;
+        };
+        KeyCheckResponse: {
+            matches: boolean;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -6394,6 +6460,74 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BackupStartedResponse"];
+                };
+            };
+        };
+    };
+    createKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryKeyResponse"];
+                };
+            };
+        };
+    };
+    replaceKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryKeyResponse"];
+                };
+            };
+        };
+    };
+    checkKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["KeyCheckResponse"];
                 };
             };
         };

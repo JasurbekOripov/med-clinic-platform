@@ -222,12 +222,39 @@ under the receipt in "Cheklar" and audited. Changing the *amount* of a taken pay
 |---|---|
 | Schedule | every night at 02:30 Asia/Tashkent (`clinic.backup.cron`), plus "Hozir zaxiralash" (Admin, audited) |
 | Tool | PostgreSQL's `pg_dump --format=custom --no-owner --no-privileges`; the password goes through `PGPASSWORD`, never the command line. **The tool must be the same major version as the server or newer** (a v16 `pg_dump` refuses a v17 server), so the installer ships it from the same PostgreSQL build. *ASSUMPTION until M9: path set by the installer (`clinic.backup.command`).* |
-| Where | `clinic.backup.directory` — on clinic servers the second SSD. Files `medclinic-YYYYMMDD-HHmmss.dump`; written as `.part` and renamed only on success; SHA-256 stored. |
+| Where | `clinic.backup.directory` — on clinic servers the second SSD. Files `medclinic-YYYYMMDD-HHmmss.dump.enc` (encrypted, §13a); written as `.part` and renamed only on success; SHA-256 stored. |
+| Second copy | optional `clinic.backup.mirror-directory` (env `CLINIC_BACKUP_MIRROR_DIRECTORY`): a USB disk, second physical disk or network share. Each encrypted file is copied there with the same retention; the outcome is shown per run. |
 | Retention | Admin setting (3–365 days, default 30); the newest 3 files are always kept. |
 | Monitoring | history of runs (status, size, error); the Admin sees a banner when there is no successful backup for 36 hours. |
-| Offsite | encrypted copy to the Vendor Platform comes with M8. Until then: copy the folder to a USB drive regularly. |
+| Offline copy | the Vendor Platform runs on the same server for now, so an "offsite" upload would add nothing. Once a week staff copy the newest file to a USB disk that is then **unplugged** — the only protection against ransomware that deletes everything the server can reach. |
 
-**Restore (vendor only — replaces all current data):** stop the Clinic Server service; then
+### 13a. Backup encryption (2026-12)
+
+Goal: a backup is useless to anyone who steals it **or takes over the clinic server or the platform**.
+
+- Public-key encryption: the server stores only a public key (`backup_settings.public_key`) and can encrypt, never
+  decrypt. The private key is the owner's **recovery key** (`MCRK-` + 55 letters, with a typo checksum), shown once
+  to the Admin on the Backups page, printed on an A4 sheet and kept away from the server. It is never stored, logged
+  or audited (only its fingerprint is).
+- Construction (standard parts only): X25519 with a fresh key per file → HKDF-SHA256 → AES-256-GCM over 1 MiB chunks
+  with a counter nonce and a last-chunk flag (STREAM). A file cannot be read, changed, reordered or cut short without
+  detection. `pg_dump` writes to stdout and is encrypted on the fly: the plain dump never touches a disk.
+- No key, no backup: until the key is created every run fails with `backup.no_key` and the page shows a red card.
+- Replacing the key needs the current recovery key, so someone inside the Admin account cannot switch future backups
+  to a key of their own. A **lost** key is replaced only on the server itself:
+  `update backup_settings set public_key = null, key_created_at = null;` (psql), then create a new key in the UI.
+  Backups made with the lost key stay unreadable.
+- "Kalitni tekshirish" lets the owner confirm the paper key opens the backups (nothing stored; audited as checked).
+- The web app never serves backup files; the backup folder, mirror folder and pg_dump path are server config only.
+- Limits (honest): whoever controls the server already sees the live database; encryption protects the backups
+  themselves (stolen disk/USB, copied folder, leaked mirror). Deleting backups is countered only by the unplugged USB.
+
+**Decrypt (vendor, any PC with Java 21+):**
+`java -cp clinic-server.jar -Dloader.main=uz.medclinic.clinic.backup.application.BackupDecryptKt org.springframework.boot.loader.launch.PropertiesLauncher medclinic-….dump.enc medclinic-….dump`
+— asks for the recovery key on the console, writes the plain dump, refuses a wrong key or a damaged file. Verified with
+a real PostgreSQL 17 `pg_dump` → encrypt → decrypt → `pg_restore --list`.
+
+**Restore (vendor only — replaces all current data):** decrypt as above, stop the Clinic Server service; then
 `createdb -U <user> clinic_restored` and `pg_restore -U <user> --no-owner -d clinic_restored medclinic-….dump`; check it;
 then rename databases (or point `DB_URL` at the restored one) and start the service. Verified with PostgreSQL 17: a dump
 made with the program's arguments restores into an empty database with the data intact.
