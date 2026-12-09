@@ -84,8 +84,8 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
           <div className="flex h-16 items-center gap-3 px-4 md:px-8">
-            <ClinicBrand className="md:hidden" />
-            <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <ClinicBrand className="min-w-0 md:hidden" />
+            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
               <div className="hidden text-right text-sm leading-tight sm:block">
                 <div className="font-medium">{me.fullName}</div>
                 <div className="text-xs text-muted-foreground">
