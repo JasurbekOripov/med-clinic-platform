@@ -340,9 +340,177 @@
     "before": "Oldin",
     "after": "Keyin",
     "empty": "Yozuvlar yoʻq",
-    "filterAction": "Amal (masalan, staff.created)",
+    "filterAction": "Amal kodi (masalan, staff.created)",
     "filterEntity": "Obyekt turi",
-    "ip": "IP"
+    "ip": "IP",
+    "actions": {
+      "auth": {
+        "login_succeeded": "Tizimga kirdi",
+        "login_failed": "Kirish muvaffaqiyatsiz",
+        "logout": "Tizimdan chiqdi"
+      },
+      "installation": {
+        "paired": "Server ulandi"
+      },
+      "license": {
+        "installed": "Litsenziya oʻrnatildi",
+        "revoked_by_vendor": "Litsenziya bekor qilindi"
+      },
+      "settings": {
+        "initialised": "Sozlamalar yaratildi",
+        "updated": "Sozlamalar oʻzgartirildi",
+        "logo_changed": "Logotip oʻzgartirildi",
+        "logo_removed": "Logotip oʻchirildi"
+      },
+      "role": {
+        "created": "Rol yaratildi",
+        "updated": "Rol oʻzgartirildi",
+        "deleted": "Rol oʻchirildi"
+      },
+      "staff": {
+        "created": "Xodim qoʻshildi",
+        "updated": "Xodim oʻzgartirildi",
+        "deactivated": "Xodim faolsizlantirildi",
+        "activated": "Xodim faollashtirildi",
+        "password_reset": "Parol tiklandi",
+        "password_changed": "Parol oʻzgartirildi",
+        "signature_changed": "Imzo oʻzgartirildi",
+        "signature_removed": "Imzo oʻchirildi"
+      },
+      "patient": {
+        "created": "Bemor qoʻshildi",
+        "updated": "Bemor maʼlumoti oʻzgartirildi",
+        "deleted": "Bemor oʻchirildi",
+        "viewed": "Bemor kartasi koʻrildi"
+      },
+      "service_group": {
+        "created": "Xizmat guruhi yaratildi",
+        "updated": "Xizmat guruhi oʻzgartirildi",
+        "deleted": "Xizmat guruhi oʻchirildi"
+      },
+      "service": {
+        "created": "Xizmat qoʻshildi",
+        "updated": "Xizmat oʻzgartirildi",
+        "deleted": "Xizmat oʻchirildi"
+      },
+      "discount_type": {
+        "created": "Chegirma turi yaratildi",
+        "updated": "Chegirma turi oʻzgartirildi",
+        "deleted": "Chegirma turi oʻchirildi"
+      },
+      "agent": {
+        "created": "Agent qoʻshildi",
+        "updated": "Agent oʻzgartirildi",
+        "deleted": "Agent oʻchirildi"
+      },
+      "queue": {
+        "created": "Navbat yaratildi",
+        "updated": "Navbat oʻzgartirildi",
+        "deleted": "Navbat oʻchirildi"
+      },
+      "ticket": {
+        "done": "Bemor qabul qilindi",
+        "reopened": "Navbat qayta ochildi"
+      },
+      "visit": {
+        "created": "Tashrif ochildi",
+        "updated": "Tashrif oʻzgartirildi",
+        "service_added": "Tashrifga xizmat qoʻshildi",
+        "service_cancelled": "Xizmat bekor qilindi",
+        "service_refunded": "Xizmat uchun pul qaytarildi",
+        "services_paid": "Xizmatlar toʻlandi",
+        "services_allowed_unpaid": "Toʻlovsiz ruxsat berildi"
+      },
+      "payment": {
+        "received": "Toʻlov qabul qilindi",
+        "reprinted": "Chek qayta chop etildi",
+        "method_changed": "Toʻlov usuli oʻzgartirildi"
+      },
+      "shift": {
+        "opened": "Smena ochildi",
+        "closed": "Smena yopildi",
+        "expense": "Kassadan xarajat"
+      },
+      "refund": {
+        "approved": "Qaytarish tasdiqlandi",
+        "paid_out": "Qaytarish puli berildi"
+      },
+      "conclusion": {
+        "written": "Xulosa yozildi",
+        "edited": "Xulosa tahrirlandi",
+        "note_added": "Xulosaga izoh qoʻshildi"
+      },
+      "lab_template": {
+        "created": "Tahlil shabloni yaratildi",
+        "updated": "Tahlil shabloni oʻzgartirildi",
+        "deleted": "Tahlil shabloni oʻchirildi"
+      },
+      "lab_section": {
+        "created": "Laboratoriya boʻlimi yaratildi",
+        "updated": "Laboratoriya boʻlimi oʻzgartirildi",
+        "deleted": "Laboratoriya boʻlimi oʻchirildi"
+      },
+      "lab_result": {
+        "ready": "Tahlil natijasi tayyor",
+        "corrected": "Tahlil natijasi tuzatildi"
+      },
+      "ward": {
+        "created": "Palata yaratildi",
+        "updated": "Palata oʻzgartirildi"
+      },
+      "stay": {
+        "admitted": "Statsionarga yotqizildi",
+        "days_added": "Yotoq kunlari qoʻshildi",
+        "discharged": "Statsionardan chiqarildi",
+        "note_added": "Statsionar yozuvi qoʻshildi"
+      },
+      "operation": {
+        "planned": "Operatsiya rejalashtirildi",
+        "replanned": "Operatsiya vaqti oʻzgartirildi",
+        "done": "Operatsiya oʻtkazildi",
+        "protocol_edited": "Operatsiya bayonnomasi tahrirlandi",
+        "cancelled": "Operatsiya bekor qilindi"
+      },
+      "operating_room": {
+        "created": "Operatsiya xonasi yaratildi",
+        "updated": "Operatsiya xonasi oʻzgartirildi",
+        "deleted": "Operatsiya xonasi oʻchirildi"
+      },
+      "backup": {
+        "requested": "Zaxira nusxa soʻraldi",
+        "settings_updated": "Zaxira sozlamalari oʻzgartirildi",
+        "key_created": "Tiklash kaliti yaratildi",
+        "key_replaced": "Tiklash kaliti almashtirildi",
+        "key_checked": "Tiklash kaliti tekshirildi"
+      },
+      "telegram": {
+        "token_set": "Telegram bot ulandi",
+        "token_removed": "Telegram bot uzildi",
+        "schedule": "Telegram hisobot vaqti oʻzgartirildi",
+        "linked": "Telegram akkaunt bogʻlandi",
+        "unlinked": "Telegram akkaunt uzildi"
+      },
+      "import": {
+        "committed": "Excel import bajarildi"
+      },
+      "salary": {
+        "updated": "Ish haqi oʻzgartirildi",
+        "adjustment_added": "Bonus/avans/jarima qoʻshildi",
+        "adjustment_removed": "Bonus/avans/jarima oʻchirildi"
+      },
+      "doctor_pay_rule": {
+        "saved": "Xizmatlardan ulush belgilandi",
+        "removed": "Xizmatlardan ulush olib tashlandi"
+      },
+      "stock": {
+        "item_created": "Omborga mahsulot qoʻshildi",
+        "item_updated": "Ombordagi mahsulot oʻzgartirildi",
+        "item_deleted": "Ombordagi mahsulot oʻchirildi",
+        "in": "Omborga kirim",
+        "out": "Ombordan chiqim",
+        "count": "Ombor sanogʻi"
+      }
+    }
   },
   "time": {
     "seconds": "{{count}} soniya",

@@ -340,9 +340,177 @@
     "before": "До",
     "after": "После",
     "empty": "Записей нет",
-    "filterAction": "Действие (например, staff.created)",
+    "filterAction": "Код действия (например, staff.created)",
     "filterEntity": "Тип объекта",
-    "ip": "IP"
+    "ip": "IP",
+    "actions": {
+      "auth": {
+        "login_succeeded": "Вход в систему",
+        "login_failed": "Неудачный вход",
+        "logout": "Выход из системы"
+      },
+      "installation": {
+        "paired": "Сервер подключён"
+      },
+      "license": {
+        "installed": "Лицензия установлена",
+        "revoked_by_vendor": "Лицензия отозвана"
+      },
+      "settings": {
+        "initialised": "Настройки созданы",
+        "updated": "Настройки изменены",
+        "logo_changed": "Логотип изменён",
+        "logo_removed": "Логотип удалён"
+      },
+      "role": {
+        "created": "Роль создана",
+        "updated": "Роль изменена",
+        "deleted": "Роль удалена"
+      },
+      "staff": {
+        "created": "Сотрудник добавлен",
+        "updated": "Сотрудник изменён",
+        "deactivated": "Сотрудник деактивирован",
+        "activated": "Сотрудник активирован",
+        "password_reset": "Пароль сброшен",
+        "password_changed": "Пароль изменён",
+        "signature_changed": "Подпись изменена",
+        "signature_removed": "Подпись удалена"
+      },
+      "patient": {
+        "created": "Пациент добавлен",
+        "updated": "Данные пациента изменены",
+        "deleted": "Пациент удалён",
+        "viewed": "Просмотр карты пациента"
+      },
+      "service_group": {
+        "created": "Группа услуг создана",
+        "updated": "Группа услуг изменена",
+        "deleted": "Группа услуг удалена"
+      },
+      "service": {
+        "created": "Услуга добавлена",
+        "updated": "Услуга изменена",
+        "deleted": "Услуга удалена"
+      },
+      "discount_type": {
+        "created": "Тип скидки создан",
+        "updated": "Тип скидки изменён",
+        "deleted": "Тип скидки удалён"
+      },
+      "agent": {
+        "created": "Агент добавлен",
+        "updated": "Агент изменён",
+        "deleted": "Агент удалён"
+      },
+      "queue": {
+        "created": "Очередь создана",
+        "updated": "Очередь изменена",
+        "deleted": "Очередь удалена"
+      },
+      "ticket": {
+        "done": "Пациент принят",
+        "reopened": "Талон снова открыт"
+      },
+      "visit": {
+        "created": "Визит создан",
+        "updated": "Визит изменён",
+        "service_added": "Услуга добавлена в визит",
+        "service_cancelled": "Услуга отменена",
+        "service_refunded": "Возврат за услугу",
+        "services_paid": "Услуги оплачены",
+        "services_allowed_unpaid": "Разрешено без оплаты"
+      },
+      "payment": {
+        "received": "Оплата принята",
+        "reprinted": "Чек перепечатан",
+        "method_changed": "Способ оплаты изменён"
+      },
+      "shift": {
+        "opened": "Смена открыта",
+        "closed": "Смена закрыта",
+        "expense": "Расход из кассы"
+      },
+      "refund": {
+        "approved": "Возврат одобрен",
+        "paid_out": "Возврат выплачен"
+      },
+      "conclusion": {
+        "written": "Заключение написано",
+        "edited": "Заключение изменено",
+        "note_added": "Добавлено примечание к заключению"
+      },
+      "lab_template": {
+        "created": "Шаблон анализа создан",
+        "updated": "Шаблон анализа изменён",
+        "deleted": "Шаблон анализа удалён"
+      },
+      "lab_section": {
+        "created": "Раздел лаборатории создан",
+        "updated": "Раздел лаборатории изменён",
+        "deleted": "Раздел лаборатории удалён"
+      },
+      "lab_result": {
+        "ready": "Результат анализа готов",
+        "corrected": "Результат анализа исправлен"
+      },
+      "ward": {
+        "created": "Палата создана",
+        "updated": "Палата изменена"
+      },
+      "stay": {
+        "admitted": "Госпитализирован",
+        "days_added": "Добавлены койко-дни",
+        "discharged": "Выписан",
+        "note_added": "Добавлена запись в стационаре"
+      },
+      "operation": {
+        "planned": "Операция запланирована",
+        "replanned": "Операция перенесена",
+        "done": "Операция проведена",
+        "protocol_edited": "Протокол операции изменён",
+        "cancelled": "Операция отменена"
+      },
+      "operating_room": {
+        "created": "Операционная создана",
+        "updated": "Операционная изменена",
+        "deleted": "Операционная удалена"
+      },
+      "backup": {
+        "requested": "Запрошена резервная копия",
+        "settings_updated": "Настройки резервирования изменены",
+        "key_created": "Ключ восстановления создан",
+        "key_replaced": "Ключ восстановления заменён",
+        "key_checked": "Ключ восстановления проверен"
+      },
+      "telegram": {
+        "token_set": "Telegram-бот подключён",
+        "token_removed": "Telegram-бот отключён",
+        "schedule": "Время отчёта в Telegram изменено",
+        "linked": "Аккаунт Telegram привязан",
+        "unlinked": "Аккаунт Telegram отвязан"
+      },
+      "import": {
+        "committed": "Импорт из Excel выполнен"
+      },
+      "salary": {
+        "updated": "Зарплата изменена",
+        "adjustment_added": "Добавлен бонус/аванс/штраф",
+        "adjustment_removed": "Удалён бонус/аванс/штраф"
+      },
+      "doctor_pay_rule": {
+        "saved": "Доля от услуг задана",
+        "removed": "Доля от услуг убрана"
+      },
+      "stock": {
+        "item_created": "Товар добавлен на склад",
+        "item_updated": "Товар изменён",
+        "item_deleted": "Товар удалён",
+        "in": "Приход на склад",
+        "out": "Расход со склада",
+        "count": "Инвентаризация"
+      }
+    }
   },
   "time": {
     "seconds": "{{count}} сек",
