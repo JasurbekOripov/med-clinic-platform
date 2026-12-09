@@ -1,6 +1,7 @@
 package uz.medclinic.clinic.identity
 
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
@@ -201,4 +202,20 @@ class IdentityApiTest : IntegrationTest() {
         mockMvc.get("/api/v1/staff?q=112 23") { with(asStaff(admin)) }.andExpect { jsonPath("$.totalItems") { value(1) } }
         mockMvc.get("/api/v1/staff?q=50%25") { with(asStaff(admin)) }.andExpect { jsonPath("$.totalItems") { value(0) } }
     }
+
+    @Test
+    fun `resigned staff are kept - the database refuses to delete staff or their work history`() {
+        val member = createStaff("leaver", RoleTemplate.NURSE)
+        val admin = createStaff()
+        mockMvc.post("/api/v1/staff/${member.id}/deactivate") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = """{"version":0}"""
+        }.andExpect { jsonPath("$.active") { value(false) } }
+
+        assertThatThrownBy { jdbc.sql("delete from staff where id = :id").param("id", member.id).update() }
+            .hasMessageContaining("never deleted")
+        assertThatThrownBy { jdbc.sql("delete from staff_employment where staff_id = :id").param("id", member.id).update() }
+            .hasMessageContaining("never deleted")
+        assertThat(jdbc.sql("select active from staff where id = :id").param("id", member.id).query(Boolean::class.java).single()).isFalse()
+    }
+
 }

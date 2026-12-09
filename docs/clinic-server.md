@@ -366,6 +366,8 @@ Kept deliberately simple: one list of items (name, unit, minimum), each with a b
   from the registration date and stopping on deactivation; re-activation starts a new period. Employment periods are
   kept in `staff_employment` by a trigger on `staff`, so they cannot drift from the staff record. The sheet shows
   "days/days in month" under the amount when it is not a full month.
+- **Resigned staff are deactivated, never deleted**: a database trigger refuses `DELETE` on `staff` and
+  `staff_employment`, so their name stays on visits, payments, audit and salary history.
 - **Optional share of services**, ticked per person: a percentage of what patients paid for their services, or a sum per
   paid service. It is the same pay rule the doctors' report uses (`doctor_pay_rule`), so both always agree; refunded
   services do not count.
