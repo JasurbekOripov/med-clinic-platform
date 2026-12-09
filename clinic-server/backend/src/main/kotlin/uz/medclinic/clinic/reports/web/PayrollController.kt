@@ -34,6 +34,11 @@ import java.util.UUID
 data class PayslipResponse(
     val staffId: UUID,
     val fullName: String,
+    /** The agreed monthly amount. */
+    val agreed: Long,
+    val daysWorked: Int,
+    val daysInMonth: Int,
+    /** Agreed amount for the days worked. */
     val monthly: Long,
     val services: Int,
     val servicesNet: Long,
@@ -46,7 +51,7 @@ data class PayslipResponse(
     val total: Long,
 ) {
     constructor(l: PayslipLine) : this(
-        l.staffId, l.fullName, l.monthly, l.services, l.servicesNet, l.rule?.kind, l.rule?.value, l.share, l.bonus, l.advance, l.fine, l.total,
+        l.staffId, l.fullName, l.agreed, l.daysWorked, l.daysInMonth, l.monthly, l.services, l.servicesNet, l.rule?.kind, l.rule?.value, l.share, l.bonus, l.advance, l.fine, l.total,
     )
 }
 

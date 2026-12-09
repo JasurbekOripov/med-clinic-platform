@@ -10,6 +10,7 @@ import uz.medclinic.clinic.identity.api.CreatedStaff
 import uz.medclinic.clinic.identity.api.IdentitySetup
 import uz.medclinic.clinic.identity.api.NewStaff
 import uz.medclinic.clinic.identity.api.StaffDirectory
+import uz.medclinic.clinic.identity.api.EmploymentPeriod
 import uz.medclinic.clinic.identity.api.StaffRef
 import uz.medclinic.clinic.identity.domain.PasswordPolicy
 import uz.medclinic.clinic.identity.domain.Role
@@ -52,6 +53,9 @@ class IdentitySetupService(
 
     @Transactional(readOnly = true)
     override fun active(): List<StaffRef> = staff.activeAll().map { (id, name) -> StaffRef(id, name) }
+
+    @Transactional(readOnly = true)
+    override fun employment(from: java.time.Instant, to: java.time.Instant): List<EmploymentPeriod> = staff.employment(from, to)
 
     @Transactional(readOnly = true)
     override fun signature(id: UUID): Pair<ByteArray, String>? = staff.signature(id)

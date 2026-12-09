@@ -3487,6 +3487,12 @@ export interface components {
             staffId: string;
             fullName: string;
             /** Format: int64 */
+            agreed: number;
+            /** Format: int32 */
+            daysWorked: number;
+            /** Format: int32 */
+            daysInMonth: number;
+            /** Format: int64 */
             monthly: number;
             /** Format: int32 */
             services: number;

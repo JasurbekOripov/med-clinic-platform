@@ -360,17 +360,23 @@ Kept deliberately simple: one list of items (name, unit, minimum), each with a b
 
 ## 21. Salary (2026-12)
 
-- **Fixed monthly pay is the default**: each person has one monthly amount ("Oylik"), 0 until the Admin sets it.
+- **Fixed monthly pay is the default**: each person has one agreed monthly amount ("Kelishilgan oylik"), 0 until the
+  Admin sets it.
+- **Paid for the days worked**: the month's fixed pay = agreed × days worked ÷ days in the month (half up), counted
+  from the registration date and stopping on deactivation; re-activation starts a new period. Employment periods are
+  kept in `staff_employment` by a trigger on `staff`, so they cannot drift from the staff record. The sheet shows
+  "days/days in month" under the amount when it is not a full month.
 - **Optional share of services**, ticked per person: a percentage of what patients paid for their services, or a sum per
   paid service. It is the same pay rule the doctors' report uses (`doctor_pay_rule`), so both always agree; refunded
   services do not count.
 - **Per month**: bonuses (+), advances (−, already paid out) and fines (−). Advances and fines need a note. Entries
   are soft-deleted and audited with who/when.
-- **Sheet**: Pay = fixed + share + bonuses − advances − fines; a negative total is shown as it is. Rows: all active
-  staff (the vendor's account never), plus anyone who left but still has money in that month. Excel export in the
+- **Sheet**: Pay = fixed (for the days worked) + share + bonuses − advances − fines; a negative total is shown as it is. Rows: all active
+  staff (the vendor's account never), plus anyone who worked part of that month or still has money in it. Excel export in the
   Admin's language with a total row.
 - **Months**: only the current and the previous month can be changed; older months are history; future months do not
   exist. The month comes from the server's clock, not the PC's.
 - **Permission** `SALARY_MANAGE` (Admin by default) for reading and changing: pay is private.
-- ASSUMPTION (ask the clinic): no pro-rating for people hired or leaving mid-month, no tax/INPS withholding, and
-  advances are not taken from the cash drawer automatically (the cashier records the cash expense as today).
+- Shows only the agreed amounts: no tax/INPS withholding. Advances are not taken from the cash drawer automatically
+  (the cashier records the cash expense as today).
+- ASSUMPTION (ask the clinic): days are calendar days, so days off (e.g. Sundays) are paid.

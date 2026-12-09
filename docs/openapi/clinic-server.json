@@ -8916,6 +8916,18 @@
           "fullName" : {
             "type" : "string"
           },
+          "agreed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "daysWorked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "daysInMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "monthly" : {
             "type" : "integer",
             "format" : "int64"
@@ -8957,7 +8969,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "advance", "bonus", "fine", "fullName", "monthly", "services", "servicesNet", "share", "staffId", "total" ]
+        "required" : [ "advance", "agreed", "bonus", "daysInMonth", "daysWorked", "fine", "fullName", "monthly", "services", "servicesNet", "share", "staffId", "total" ]
       },
       "PageResponsePatientResponse" : {
         "type" : "object",

@@ -59,6 +59,11 @@ data class SalaryAdjustment(
 data class PayslipLine(
     val staffId: UUID,
     val fullName: String,
+    /** The agreed monthly amount. */
+    val agreed: Long,
+    val daysWorked: Int,
+    val daysInMonth: Int,
+    /** The agreed amount for the days worked: agreed × daysWorked ÷ daysInMonth, rounded to whole sum. */
     val monthly: Long,
     val services: Int,
     val servicesNet: Long,
@@ -72,11 +77,14 @@ data class PayslipLine(
 
     companion object {
         fun of(
-            staffId: UUID, fullName: String, monthly: Long, services: Int, servicesNet: Long, rule: DoctorPayRule?, adjustments: List<SalaryAdjustment>,
+            staffId: UUID, fullName: String, agreed: Long, daysWorked: Int, daysInMonth: Int, services: Int, servicesNet: Long, rule: DoctorPayRule?,
+            adjustments: List<SalaryAdjustment>,
         ): PayslipLine {
+            require(daysWorked in 0..daysInMonth) { "days worked out of range" }
             fun sum(kind: AdjustmentKind) = adjustments.filter { it.kind == kind }.sumOf { it.amount }
+            val prorated = if (daysWorked == daysInMonth) agreed else (Math.multiplyExact(agreed, daysWorked.toLong()) * 2 + daysInMonth) / (2L * daysInMonth)
             return PayslipLine(
-                staffId, fullName, monthly, services, servicesNet, rule, rule?.earnings(services, servicesNet) ?: 0,
+                staffId, fullName, agreed, daysWorked, daysInMonth, prorated, services, servicesNet, rule, rule?.earnings(services, servicesNet) ?: 0,
                 sum(AdjustmentKind.BONUS), sum(AdjustmentKind.ADVANCE), sum(AdjustmentKind.FINE),
             )
         }
@@ -84,6 +92,23 @@ data class PayslipLine(
 }
 
 fun YearMonth.firstDay(): LocalDate = atDay(1)
+
+/**
+ * Calendar days of [month] inside the work periods (Tashkent dates, both ends included: the registration day and the
+ * deactivation day count). An open period runs to the end of the month. Overlaps are counted once.
+ */
+fun daysWorked(month: YearMonth, periods: List<Pair<LocalDate, LocalDate?>>): Int {
+    val days = sortedSetOf<LocalDate>()
+    for ((from, to) in periods) {
+        var d = maxOf(from, month.atDay(1))
+        val last = minOf(to ?: month.atEndOfMonth(), month.atEndOfMonth())
+        while (!d.isAfter(last)) {
+            days += d
+            d = d.plusDays(1)
+        }
+    }
+    return days.size
+}
 
 interface PayrollRepository {
     fun salaries(): List<StaffSalary>

@@ -775,8 +775,8 @@
     "showAll": "Ish haqi belgilanmagan xodimlarni ham koʻrsatish ({{count}})",
     "servicesCount": "{{count}} ta xizmat",
     "perServiceShort": "har biri {{amount}}",
-    "monthlyLabel": "Oylik (qatʼiy)",
-    "monthlyHint": "Har oy toʻlanadigan qatʼiy summa.",
+    "monthlyLabel": "Kelishilgan oylik",
+    "monthlyHint": "Oy uchun kelishilgan summa. Ishlagan kunlar uchun toʻlanadi: roʻyxatdan oʻtgan kundan, faolsizlantirilgan kungacha.",
     "addShare": "Xizmatlardan ulush qoʻshish (foiz yoki har xizmat uchun)",
     "shareKind": "Ulush turi",
     "percentOption": "Foiz (%)",
@@ -789,7 +789,8 @@
     "adjustmentKind": "Turi",
     "amount": "Summa",
     "note": "Izoh",
-    "add": "Qoʻshish"
+    "add": "Qoʻshish",
+    "daysWorked": "{{days}}/{{of}} kun · {{amount}} dan"
   },
   "paymentMethod": {
     "CASH": "Naqd",

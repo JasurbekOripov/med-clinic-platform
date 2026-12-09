@@ -16,6 +16,7 @@ import uz.medclinic.common.UzPhone
 import uz.medclinic.platform.domain.DomainException
 import uz.medclinic.platform.domain.Page
 import uz.medclinic.platform.domain.PageQuery
+import uz.medclinic.clinic.identity.api.EmploymentPeriod
 import uz.medclinic.platform.persistence.instant
 import uz.medclinic.platform.persistence.instantOrNull
 import uz.medclinic.platform.persistence.likePattern
@@ -202,6 +203,17 @@ class JdbcStaffRepository(private val jdbc: JdbcClient, private val clinic: Clin
         jdbc.sql(
             "select s.id, s.full_name from staff s join role r on r.id = s.role_id where s.active and r.template is distinct from 'VENDOR_SUPPORT' order by s.full_name, s.id",
         ).query { rs, _ -> rs.uuid("id") to rs.getString("full_name") }.list()
+
+    override fun employment(from: Instant, to: Instant): List<EmploymentPeriod> =
+        jdbc.sql(
+            """
+            select e.staff_id, e.from_at, e.to_at from staff_employment e
+            join staff s on s.id = e.staff_id join role r on r.id = s.role_id
+            where r.template is distinct from 'VENDOR_SUPPORT' and e.from_at < :to and (e.to_at is null or e.to_at >= :from)
+            order by e.staff_id, e.from_at
+            """,
+        ).param("from", from.toDb()).param("to", to.toDb())
+            .query { rs, _ -> EmploymentPeriod(rs.uuid("staff_id"), rs.instant("from_at"), rs.instantOrNull("to_at")) }.list()
 
     override fun lockAdmins() {
         jdbc.sql(

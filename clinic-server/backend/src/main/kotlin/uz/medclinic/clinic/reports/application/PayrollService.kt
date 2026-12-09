@@ -14,6 +14,7 @@ import uz.medclinic.clinic.reports.domain.PayrollRepository
 import uz.medclinic.clinic.reports.domain.PayslipLine
 import uz.medclinic.clinic.reports.domain.SalaryAdjustment
 import uz.medclinic.clinic.reports.domain.StaffSalary
+import uz.medclinic.clinic.reports.domain.daysWorked
 import uz.medclinic.common.Ids
 import uz.medclinic.common.TashkentTime
 import uz.medclinic.platform.domain.DomainException
@@ -27,7 +28,7 @@ import java.util.UUID
 data class PayrollSheet(val month: YearMonth, val lines: List<PayslipLine>, val adjustments: List<SalaryAdjustment>, val editable: Boolean)
 
 /**
- * Monthly salary: everyone has a fixed monthly amount (the default way of paying); a share of their services can be
+ * Monthly salary: everyone has an agreed monthly amount (the default way of paying), paid for the days worked; a share of their services can be
  * added on top, as a percentage or a sum per service (the same pay rule the doctors' report uses). Bonuses, advances and
  * fines are entered per month. Only the current and the previous month can be changed; older months are history.
  */
@@ -50,12 +51,18 @@ class PayrollService(
         val ruleBy = rules.findAll().associateBy { it.staffId }
         val adjustments = payroll.adjustments(month)
         val byStaff = adjustments.groupBy { it.staffId }
-        // Everyone working now, plus anyone who left but still has money in this month.
-        val names = staff.active().associate { it.id to it.fullName }.toMutableMap()
-        (income.keys + byStaff.keys).filter { it !in names }.forEach { id -> names[id] = staff.find(id)?.fullName ?: income[id]?.doctorName ?: "—" }
+        // Pay runs from the registration day; deactivation stops it, re-activation starts a new period.
+        val periods = staff.employment(from, to).groupBy({ it.staffId }) { TashkentTime.dateOf(it.from) to it.to?.let(TashkentTime::dateOf) }
+        // Everyone who worked in this month, plus anyone else who still has money in it.
+        val names = staff.active().associate { it.id to it.fullName }.filterKeys { it in periods }.toMutableMap()
+        (periods.keys + income.keys + byStaff.keys).filter { it !in names }.forEach { id -> names[id] = staff.find(id)?.fullName ?: income[id]?.doctorName ?: "—" }
+        val daysInMonth = month.lengthOfMonth()
         val lines = names.map { (id, name) ->
             val i = income[id]
-            PayslipLine.of(id, name, salaries[id]?.monthly ?: 0, i?.count ?: 0, i?.net ?: 0, ruleBy[id], byStaff[id].orEmpty())
+            PayslipLine.of(
+                id, name, salaries[id]?.monthly ?: 0, daysWorked(month, periods[id].orEmpty()), daysInMonth, i?.count ?: 0, i?.net ?: 0, ruleBy[id],
+                byStaff[id].orEmpty(),
+            )
         }.sortedWith(compareBy({ it.fullName.lowercase() }, { it.staffId }))
         return PayrollSheet(month, lines, adjustments, isEditable(month))
     }

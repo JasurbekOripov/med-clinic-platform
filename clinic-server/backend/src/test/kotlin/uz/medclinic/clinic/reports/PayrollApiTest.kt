@@ -14,8 +14,11 @@ import tools.jackson.databind.JsonNode
 import uz.medclinic.clinic.identity.domain.RoleTemplate
 import uz.medclinic.clinic.identity.domain.StaffMember
 import uz.medclinic.clinic.support.IntegrationTest
+import java.time.Instant
 
 class PayrollApiTest : IntegrationTest() {
+    private val NOW = Instant.parse("2026-11-25T06:00:00Z")
+
     private lateinit var admin: StaffMember
     private lateinit var reception: StaffMember
     private lateinit var cashier: StaffMember
@@ -24,10 +27,13 @@ class PayrollApiTest : IntegrationTest() {
     @BeforeEach
     fun setUp() {
         pairClinic()
+        // Everyone registered on 1 November (08:00 Tashkent), so November is a full month for them.
+        clock.set(Instant.parse("2026-11-01T03:00:00Z"))
         admin = createStaff()
         reception = createStaff("reception", RoleTemplate.RECEPTION)
         cashier = createStaff("cashier", RoleTemplate.CASHIER)
         cardio = createStaff("cardio", RoleTemplate.DOCTOR)
+        clock.set(NOW)
         post("/api/v1/cashier/shifts", "{}", cashier)
     }
 
@@ -78,6 +84,7 @@ class PayrollApiTest : IntegrationTest() {
         assertThat(s.path("editable").asBoolean()).isTrue()
         val c = line(s, cardio)
         assertThat(c.path("monthly").asLong()).isEqualTo(5_000_000)
+        assertThat(c.path("daysWorked").asInt()).isEqualTo(30)
         assertThat(c.path("services").asInt()).isEqualTo(1)
         assertThat(c.path("share").asLong()).isEqualTo(45_000)
         assertThat(c.path("total").asLong()).isEqualTo(5_000_000 + 45_000 + 500_000 - 1_000_000 - 100_000)
@@ -95,12 +102,50 @@ class PayrollApiTest : IntegrationTest() {
         val xlsx = mockMvc.get("/api/v1/payroll/export?month=2026-11&lang=ru") { with(asStaff(admin)) }.andExpect { status { isOk() } }.andReturn().response.contentAsByteArray
         XSSFWorkbook(xlsx.inputStream()).use { wb ->
             val sh = wb.getSheetAt(0)
-            assertThat(sh.getRow(0).getCell(8).stringCellValue).isEqualTo("К выплате")
+            assertThat(sh.getRow(0).getCell(10).stringCellValue).isEqualTo("К выплате")
             // Only people with money this month: the cashier and the cardiologist, then the total row.
             assertThat(sh.lastRowNum).isEqualTo(3)
-            assertThat(sh.getRow(3).getCell(8).numericCellValue).isEqualTo((3_000_000 + 5_000_000 + 500_000 - 1_000_000).toDouble())
+            assertThat(sh.getRow(3).getCell(10).numericCellValue).isEqualTo((3_000_000 + 5_000_000 + 500_000 - 1_000_000).toDouble())
         }
         assertThat(jdbc.sql("select count(*) from audit_log where action like 'salary.%'").query(Long::class.java).single()).isEqualTo(7)
+    }
+
+    private fun staffPost(path: String, version: Int) = post(path, """{"version":$version}""").andExpect { status { isOk() } }
+
+    @Test
+    fun `pay is for the days worked from registration, stops at deactivation and restarts on re-activation`() {
+        // Registered on 21 November: 10 of 30 days.
+        clock.set(Instant.parse("2026-11-21T05:00:00Z"))
+        val newcomer = createStaff("newcomer", RoleTemplate.NURSE)
+        clock.set(NOW)
+        setPay(newcomer, """{"monthly":3000000}""")
+        // Worked 1–10 November, left, came back on 20 November: 10 + 11 = 21 days.
+        clock.set(Instant.parse("2026-11-01T03:00:00Z"))
+        val returning = createStaff("returning", RoleTemplate.NURSE)
+        clock.set(Instant.parse("2026-11-10T12:00:00Z"))
+        staffPost("/api/v1/staff/${returning.id}/deactivate", 0)
+        clock.set(Instant.parse("2026-11-20T04:00:00Z"))
+        staffPost("/api/v1/staff/${returning.id}/activate", 1)
+        clock.set(NOW)
+        setPay(returning, """{"monthly":3000000}""")
+        // The cashier left on 25 November: 1–25 = 25 days.
+        staffPost("/api/v1/staff/${cashier.id}/deactivate", 0)
+        setPay(cashier, """{"monthly":3000000}""")
+
+        val s = sheet()
+        line(s, newcomer).let {
+            assertThat(it.path("daysWorked").asInt()).isEqualTo(10)
+            assertThat(it.path("daysInMonth").asInt()).isEqualTo(30)
+            assertThat(it.path("agreed").asLong()).isEqualTo(3_000_000)
+            assertThat(it.path("monthly").asLong()).isEqualTo(1_000_000)
+        }
+        assertThat(line(s, returning).path("daysWorked").asInt()).isEqualTo(21)
+        assertThat(line(s, returning).path("monthly").asLong()).isEqualTo(2_100_000)
+        // Gone, but still on November's sheet for the days worked.
+        assertThat(line(s, cashier).path("daysWorked").asInt()).isEqualTo(25)
+        assertThat(line(s, cashier).path("monthly").asLong()).isEqualTo(2_500_000)
+        // Before registration there is nothing to pay.
+        assertThat(sheet("2026-10").path("lines").none { it.path("staffId").asString() == newcomer.id.toString() }).isTrue()
     }
 
     @Test

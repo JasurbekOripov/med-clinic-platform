@@ -34,7 +34,7 @@ export function SalaryPage() {
   const [showAll, setShowAll] = React.useState(false);
 
   const lines = data?.lines ?? [];
-  const paid = lines.filter((l) => l.monthly || l.share || l.bonus || l.advance || l.fine);
+  const paid = lines.filter((l) => l.agreed || l.monthly || l.share || l.bonus || l.advance || l.fine);
   const shown = showAll ? lines : paid;
   const sum = (f: (l: Payslip) => number) => paid.reduce((a, l) => a + f(l), 0);
   const selected = lines.find((l) => l.staffId === open);
@@ -84,7 +84,14 @@ export function SalaryPage() {
                 {shown.map((l) => (
                   <tr key={l.staffId} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpen(l.staffId)}>
                     <td className="px-5 py-2.5 font-medium">{l.fullName}</td>
-                    <Money value={l.monthly} />
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      {l.monthly ? formatAmount(l.monthly) : <span className="text-muted-foreground">—</span>}
+                      {l.agreed > 0 && l.daysWorked < l.daysInMonth && (
+                        <div className="text-xs text-muted-foreground">
+                          {t("salary.daysWorked", { days: l.daysWorked, of: l.daysInMonth, amount: formatAmount(l.agreed) })}
+                        </div>
+                      )}
+                    </td>
                     <td className="px-3 py-2.5 text-right tabular-nums">
                       {l.shareKind ? (
                         <>
@@ -137,7 +144,7 @@ function shareRule(t: TFunction, kind: PayKind, value: number | null | undefined
 function StaffPayDialog({ line, sheet, onClose }: { line: Payslip; sheet: Payroll; onClose: () => void }) {
   const { t } = useTranslation();
   const { setPay, add, remove } = usePayrollActions();
-  const [monthly, setMonthly] = React.useState<number | null>(line.monthly || null);
+  const [monthly, setMonthly] = React.useState<number | null>(line.agreed || null);
   const [withShare, setWithShare] = React.useState(line.shareKind != null);
   const [shareKind, setShareKind] = React.useState<PayKind>(line.shareKind ?? "PERCENT");
   const [shareValue, setShareValue] = React.useState<number | null>(line.shareValue ?? null);
