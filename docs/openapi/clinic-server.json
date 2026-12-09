@@ -598,6 +598,36 @@
         }
       }
     },
+    "/api/v1/payroll/staff/{staffId}" : {
+      "put" : {
+        "tags" : [ "payroll-controller" ],
+        "operationId" : "setPay",
+        "parameters" : [ {
+          "name" : "staffId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PayRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/patients/{id}" : {
       "get" : {
         "tags" : [ "patient-controller" ],
@@ -2226,6 +2256,34 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/payroll/adjustments" : {
+      "post" : {
+        "tags" : [ "payroll-controller" ],
+        "operationId" : "addAdjustment",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdjustmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdjustmentResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -4085,6 +4143,67 @@
         }
       }
     },
+    "/api/v1/payroll" : {
+      "get" : {
+        "tags" : [ "payroll-controller" ],
+        "operationId" : "sheet",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PayrollResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payroll/export" : {
+      "get" : {
+        "tags" : [ "payroll-controller" ],
+        "operationId" : "export_1",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "lang",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "uz-Latn"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operations/{id}/signature" : {
       "get" : {
         "tags" : [ "operation-controller" ],
@@ -4770,6 +4889,26 @@
           }
         }
       }
+    },
+    "/api/v1/payroll/adjustments/{id}" : {
+      "delete" : {
+        "tags" : [ "payroll-controller" ],
+        "operationId" : "removeAdjustment",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -5418,6 +5557,23 @@
           }
         },
         "required" : [ "active", "id", "name", "prefix", "serviceIds", "version" ]
+      },
+      "PayRequest" : {
+        "type" : "object",
+        "properties" : {
+          "monthly" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "shareKind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PERCENT", "FIXED" ]
+          },
+          "shareValue" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        }
       },
       "PatientRequest" : {
         "type" : "object",
@@ -6994,6 +7150,65 @@
           }
         },
         "required" : [ "done" ]
+      },
+      "AdjustmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "staffId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "month" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 7,
+            "minLength" : 0
+          },
+          "kind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "BONUS", "ADVANCE", "FINE" ]
+          },
+          "amount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "note" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          }
+        }
+      },
+      "AdjustmentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "staffId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "BONUS", "ADVANCE", "FINE" ]
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "createdByName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "amount", "createdAt", "createdByName", "id", "kind", "note", "staffId" ]
       },
       "DuplicateResponse" : {
         "type" : "object",
@@ -8664,6 +8879,86 @@
         },
         "required" : [ "group", "permissions" ]
       },
+      "PayrollResponse" : {
+        "type" : "object",
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "currentMonth" : {
+            "type" : "string"
+          },
+          "editable" : {
+            "type" : "boolean"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PayslipResponse"
+            }
+          },
+          "adjustments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AdjustmentResponse"
+            }
+          }
+        },
+        "required" : [ "adjustments", "currentMonth", "editable", "lines", "month" ]
+      },
+      "PayslipResponse" : {
+        "type" : "object",
+        "properties" : {
+          "staffId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "monthly" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "services" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "servicesNet" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "shareKind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PERCENT", "FIXED" ]
+          },
+          "shareValue" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "share" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bonus" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "advance" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fine" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "advance", "bonus", "fine", "fullName", "monthly", "services", "servicesNet", "share", "staffId", "total" ]
+      },
       "PageResponsePatientResponse" : {
         "type" : "object",
         "properties" : {
@@ -9055,10 +9350,10 @@
           "parameterName" : {
             "type" : "string"
           },
-          "headerName" : {
+          "token" : {
             "type" : "string"
           },
-          "token" : {
+          "headerName" : {
             "type" : "string"
           }
         },

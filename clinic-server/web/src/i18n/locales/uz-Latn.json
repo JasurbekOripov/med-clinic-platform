@@ -21,7 +21,8 @@
     "inpatient": "Statsionar",
     "reports": "Hisobotlar",
     "operations": "Operatsiyalar",
-    "stock": "Ombor"
+    "stock": "Ombor",
+    "salary": "Ish haqi"
   },
   "common": {
     "save": "Saqlash",
@@ -86,6 +87,7 @@
     "reportsHint": "Tushum, shifokorlar haqi va agentlar",
     "operationsHint": "Operatsiyalar jadvali va bayonnomalar",
     "stockHint": "Sarf materiallari: kirim, chiqim, qoldiq",
+    "salaryHint": "Oylik, ulush, bonus, avans va jarimalar",
     "dash": {
       "todayIncome": "Bugungi tushum",
       "vsYesterday": "kecha: {{amount}}",
@@ -270,6 +272,7 @@
     "INPATIENT_WORK": "Statsionar",
     "OPERATIONS_WORK": "Operatsiyalar",
     "STOCK_MANAGE": "Ombor (sarf materiallari)",
+    "SALARY_MANAGE": "Ish haqi",
     "PATIENT_DELETE": "Bemorni oʻchirish",
     "AGENT_MANAGE": "Agentlar",
     "PAYMENT_CORRECT": "Toʻlov turini tuzatish"
@@ -596,6 +599,10 @@
       "not_enough": "Omborda yetarli emas: {{balance}} qoldi",
       "not_empty": "Omborda qoldiq bor. Avval sanoq bilan 0 qiling yoki nofaol qiling",
       "item_inactive": "Mahsulot nofaol: avval faollashtiring"
+    },
+    "salary": {
+      "month_closed": "Bu oy yopilgan: faqat joriy va oʻtgan oyni oʻzgartirish mumkin",
+      "unknown_staff": "Xodim topilmadi"
     }
   },
   "gender": {
@@ -748,6 +755,41 @@
     "note": "Izoh",
     "by": "Kim",
     "priceEach": "bittasi {{price}} soʻm"
+  },
+  "salary": {
+    "title": "Ish haqi",
+    "subtitle": "Har bir xodimga qatʼiy oylik; xohlasangiz xizmatlardan ulush ham qoʻshiladi. Bonus qoʻshiladi, avans va jarima ayriladi.",
+    "month": "Oy",
+    "closed": "Bu oy yopilgan: koʻrish mumkin, oʻzgartirib boʻlmaydi.",
+    "staff": "Xodim",
+    "monthly": "Oylik",
+    "share": "Ulush",
+    "total": "Toʻlanadi",
+    "sum": "Jami",
+    "kind": {
+      "BONUS": "Bonus",
+      "ADVANCE": "Avans",
+      "FINE": "Jarima"
+    },
+    "empty": "Hali hech kimga ish haqi belgilanmagan. Xodimni bosing.",
+    "showAll": "Ish haqi belgilanmagan xodimlarni ham koʻrsatish ({{count}})",
+    "servicesCount": "{{count}} ta xizmat",
+    "perServiceShort": "har biri {{amount}}",
+    "monthlyLabel": "Oylik (qatʼiy)",
+    "monthlyHint": "Har oy toʻlanadigan qatʼiy summa.",
+    "addShare": "Xizmatlardan ulush qoʻshish (foiz yoki har xizmat uchun)",
+    "shareKind": "Ulush turi",
+    "percentOption": "Foiz (%)",
+    "perServiceOption": "Har xizmat uchun summa",
+    "percent": "Foiz",
+    "perService": "Har bir xizmat uchun",
+    "savePay": "Oylikni saqlash",
+    "adjustmentsOf": "{{month}} oyi: bonus, avans, jarima",
+    "noAdjustments": "Bu oyda yoʻq",
+    "adjustmentKind": "Turi",
+    "amount": "Summa",
+    "note": "Izoh",
+    "add": "Qoʻshish"
   },
   "paymentMethod": {
     "CASH": "Naqd",

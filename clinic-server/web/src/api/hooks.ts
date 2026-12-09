@@ -4,6 +4,8 @@ import type {
   Agent,
   AgentRequest,
   StockItem,
+  Payroll,
+  AdjustmentKind,
   StockItemRequest,
   StockMove,
   StockMoveRequest,
@@ -806,6 +808,31 @@ export function useInpatientActions() {
 
 export function useReport(from: string, to: string) {
   return useQuery({ queryKey: ["reports", from, to], queryFn: () => http.get<Report>(`/api/v1/reports${query({ from, to })}`), placeholderData: keepPreviousData });
+}
+
+// ---------- salary ----------
+
+/** [month] `YYYY-MM`, or undefined for the server's current month. */
+export function usePayroll(month: string | undefined) {
+  return useQuery({ queryKey: ["payroll", month ?? "current"], queryFn: () => http.get<Payroll>(`/api/v1/payroll${query({ month })}`), placeholderData: keepPreviousData });
+}
+
+export function usePayrollActions() {
+  const invalidate = useInvalidate();
+  // Pay rules are shared with the doctors' report.
+  const done = () => invalidate(["payroll"], ["reports"]);
+  return {
+    setPay: useMutation({
+      mutationFn: ({ staffId, ...body }: { staffId: string; monthly: number; shareKind?: PayKind; shareValue?: number }) =>
+        http.put<void>(`/api/v1/payroll/staff/${staffId}`, body),
+      onSuccess: done,
+    }),
+    add: useMutation({
+      mutationFn: (body: { staffId: string; month: string; kind: AdjustmentKind; amount: number; note?: string }) => http.post("/api/v1/payroll/adjustments", body),
+      onSuccess: done,
+    }),
+    remove: useMutation({ mutationFn: (id: string) => http.delete(`/api/v1/payroll/adjustments/${id}`), onSuccess: done }),
+  };
 }
 
 export function usePayRules() {

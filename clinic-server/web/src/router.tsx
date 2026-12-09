@@ -17,6 +17,7 @@ import { InpatientPage } from "./features/inpatient/InpatientPage";
 import { ReportsPage } from "./features/reports/ReportsPage";
 import { OperationsPage } from "./features/operations/OperationsPage";
 import { StockPage } from "./features/stock/StockPage";
+import { SalaryPage } from "./features/salary/SalaryPage";
 import { LicensePage } from "./features/license/LicensePage";
 import { PatientDetailPage } from "./features/patients/PatientDetailPage";
 import { PatientsPage } from "./features/patients/PatientsPage";
@@ -49,6 +50,7 @@ export const router = createBrowserRouter([
               { path: "reports", element: <RequirePermission all={["REPORTS_VIEW"]}><ReportsPage /></RequirePermission> },
               { path: "cashier", element: <RequirePermission all={["PAYMENT_ACCEPT"]}><CashierPage /></RequirePermission> },
               { path: "prices", element: <RequirePermission all={["PRICE_LIST_MANAGE"]}><PriceListPage /></RequirePermission> },
+              { path: "salary", element: <RequirePermission all={["SALARY_MANAGE"]}><SalaryPage /></RequirePermission> },
               { path: "stock", element: <RequirePermission all={["STOCK_MANAGE"]}><StockPage /></RequirePermission> },
               { path: "agents", element: <RequirePermission all={["AGENT_MANAGE"]}><AgentsPage /></RequirePermission> },
               { path: "staff", element: <RequirePermission all={["STAFF_VIEW"]}><StaffPage /></RequirePermission> },

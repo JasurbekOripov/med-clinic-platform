@@ -180,6 +180,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll/staff/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setPay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients/{id}": {
         parameters: {
             query?: never;
@@ -686,6 +702,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addAdjustment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1508,6 +1540,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/{id}/signature": {
         parameters: {
             query?: never;
@@ -1924,6 +1988,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll/adjustments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeAdjustment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2149,6 +2229,14 @@ export interface components {
             active: boolean;
             /** Format: int32 */
             version: number;
+        };
+        PayRequest: {
+            /** Format: int64 */
+            monthly?: number | null;
+            /** @enum {string|null} */
+            shareKind?: "PERCENT" | "FIXED" | null;
+            /** Format: int64 */
+            shareValue?: number | null;
         };
         PatientRequest: {
             lastName?: string | null;
@@ -2718,6 +2806,30 @@ export interface components {
             done: boolean;
             /** Format: int32 */
             version?: number | null;
+        };
+        AdjustmentRequest: {
+            /** Format: uuid */
+            staffId?: string | null;
+            month?: string | null;
+            /** @enum {string|null} */
+            kind?: "BONUS" | "ADVANCE" | "FINE" | null;
+            /** Format: int64 */
+            amount?: number | null;
+            note?: string | null;
+        };
+        AdjustmentResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            staffId: string;
+            /** @enum {string} */
+            kind: "BONUS" | "ADVANCE" | "FINE";
+            /** Format: int64 */
+            amount: number;
+            note: string;
+            createdByName: string;
+            /** Format: date-time */
+            createdAt: string;
         };
         DuplicateResponse: {
             patient: components["schemas"]["PatientResponse"];
@@ -3362,6 +3474,38 @@ export interface components {
             /** @enum {string} */
             group: "ADMINISTRATION" | "REGISTRATION" | "CASHIER" | "FINANCE" | "MEDICAL";
             permissions: string[];
+        };
+        PayrollResponse: {
+            month: string;
+            currentMonth: string;
+            editable: boolean;
+            lines: components["schemas"]["PayslipResponse"][];
+            adjustments: components["schemas"]["AdjustmentResponse"][];
+        };
+        PayslipResponse: {
+            /** Format: uuid */
+            staffId: string;
+            fullName: string;
+            /** Format: int64 */
+            monthly: number;
+            /** Format: int32 */
+            services: number;
+            /** Format: int64 */
+            servicesNet: number;
+            /** @enum {string|null} */
+            shareKind?: "PERCENT" | "FIXED" | null;
+            /** Format: int64 */
+            shareValue?: number | null;
+            /** Format: int64 */
+            share: number;
+            /** Format: int64 */
+            bonus: number;
+            /** Format: int64 */
+            advance: number;
+            /** Format: int64 */
+            fine: number;
+            /** Format: int64 */
+            total: number;
         };
         PageResponsePatientResponse: {
             items: components["schemas"]["PatientResponse"][];
@@ -4071,6 +4215,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setPay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -5328,6 +5496,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    addAdjustment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdjustmentResponse"];
+                };
             };
         };
     };
@@ -6853,6 +7045,51 @@ export interface operations {
             };
         };
     };
+    sheet: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollResponse"];
+                };
+            };
+        };
+    };
+    export_1: {
+        parameters: {
+            query: {
+                month: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     signature_1: {
         parameters: {
             query?: never;
@@ -7390,6 +7627,26 @@ export interface operations {
         };
     };
     unlink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeAdjustment: {
         parameters: {
             query?: never;
             header?: never;

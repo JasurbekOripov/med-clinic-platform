@@ -357,3 +357,20 @@ Kept deliberately simple: one list of items (name, unit, minimum), each with a b
 - Every change writes an audit row; each item keeps its last 200 movements with who and when.
 - Permission `STOCK_MANAGE` (Admin by default; give it to a nurse or storekeeper role as needed). Patient data is not involved.
 - Not included on purpose: automatic write-off per service, suppliers directory, batches/expiry dates. ASSUMPTION: add them only when the clinic asks.
+
+## 21. Salary (2026-12)
+
+- **Fixed monthly pay is the default**: each person has one monthly amount ("Oylik"), 0 until the Admin sets it.
+- **Optional share of services**, ticked per person: a percentage of what patients paid for their services, or a sum per
+  paid service. It is the same pay rule the doctors' report uses (`doctor_pay_rule`), so both always agree; refunded
+  services do not count.
+- **Per month**: bonuses (+), advances (−, already paid out) and fines (−). Advances and fines need a note. Entries
+  are soft-deleted and audited with who/when.
+- **Sheet**: Pay = fixed + share + bonuses − advances − fines; a negative total is shown as it is. Rows: all active
+  staff (the vendor's account never), plus anyone who left but still has money in that month. Excel export in the
+  Admin's language with a total row.
+- **Months**: only the current and the previous month can be changed; older months are history; future months do not
+  exist. The month comes from the server's clock, not the PC's.
+- **Permission** `SALARY_MANAGE` (Admin by default) for reading and changing: pay is private.
+- ASSUMPTION (ask the clinic): no pro-rating for people hired or leaving mid-month, no tax/INPS withholding, and
+  advances are not taken from the cash drawer automatically (the cashier records the cash expense as today).

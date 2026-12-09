@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { AlertTriangle, BarChart3, BedDouble, Scissors, ClipboardList, Contact, DatabaseBackup, FlaskConical, Handshake, ListOrdered, Package, Tags, Wallet, FileSpreadsheet, Home, KeyRound, LogOut, Settings, ShieldCheck, UserRoundCog, Users } from "lucide-react";
+import { AlertTriangle, Banknote, BarChart3, BedDouble, Scissors, ClipboardList, Contact, DatabaseBackup, FlaskConical, Handshake, ListOrdered, Package, Tags, Wallet, FileSpreadsheet, Home, KeyRound, LogOut, Settings, ShieldCheck, UserRoundCog, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { EmptyState, Spinner } from "@medclinic/web-ui/components/Common";
@@ -28,6 +28,7 @@ export const NAV: NavItem[] = [
   { to: "/lab", label: "nav.lab", icon: FlaskConical, hint: "home.labHint", needs: [], any: ["LAB_WORK", "LAB_TEMPLATES_MANAGE"] },
   { to: "/cashier", label: "nav.cashier", icon: Wallet, hint: "home.cashierHint", needs: ["PAYMENT_ACCEPT"] },
   { to: "/reports", label: "nav.reports", icon: BarChart3, hint: "home.reportsHint", needs: ["REPORTS_VIEW"] },
+  { to: "/salary", label: "nav.salary", icon: Banknote, hint: "home.salaryHint", needs: ["SALARY_MANAGE"] },
   { to: "/prices", label: "nav.priceList", icon: Tags, hint: "home.priceListHint", needs: ["PRICE_LIST_MANAGE"] },
   { to: "/stock", label: "nav.stock", icon: Package, hint: "home.stockHint", needs: ["STOCK_MANAGE"] },
   { to: "/agents", label: "nav.agents", icon: Handshake, hint: "home.agentsHint", needs: ["AGENT_MANAGE"] },

@@ -38,6 +38,7 @@ enum class Permission(val group: PermissionGroup) {
     AGENT_MANAGE(PermissionGroup.FINANCE),
     REPORTS_VIEW(PermissionGroup.FINANCE),
     PAYMENT_CORRECT(PermissionGroup.FINANCE),
+    SALARY_MANAGE(PermissionGroup.FINANCE),
 
     // Medical work
     MEDICAL_HISTORY_VIEW(PermissionGroup.MEDICAL),
@@ -73,6 +74,7 @@ object Permissions {
     const val HAS_PAYMENT_CORRECT = "hasAuthority('PAYMENT_CORRECT')"
     const val HAS_DEBT_VIEW = "hasAuthority('DEBT_VIEW')"
     const val HAS_REPORTS_VIEW = "hasAuthority('REPORTS_VIEW')"
+    const val HAS_SALARY_MANAGE = "hasAuthority('SALARY_MANAGE')"
 
     /** Reprinting receipts and room slips: the cashier, and Reception when the patient lost a slip. */
     const val HAS_RECEIPT_REPRINT = "hasAnyAuthority('PAYMENT_ACCEPT', 'VISIT_CREATE')"
