@@ -34,6 +34,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+          # v5 turns on pnpm caching by itself when package.json names pnpm; pnpm only arrives later (corepack in build.ps1).
+          package-manager-cache: false
 
       - name: Inno Setup 6.3+
         run: choco upgrade innosetup -y --no-progress
