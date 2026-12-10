@@ -71,18 +71,43 @@ function Wait-Database {
     throw 'The database did not start. See the PostgreSQL log in ' + (Join-Path $dirs.PgData 'log')
 }
 
+# Asks the app's health endpoint directly (no system proxy: a proxy set for the internet must not see this request).
+function Get-Health([int] $port) {
+    $request = [System.Net.HttpWebRequest]::Create("http://127.0.0.1:$port/actuator/health")
+    $request.Proxy = $null
+    $request.Timeout = 5000
+    $response = $request.GetResponse()
+    try {
+        $reader = New-Object System.IO.StreamReader($response.GetResponseStream())
+        return @{ Status = [int]$response.StatusCode; Body = $reader.ReadToEnd() }
+    } finally { $response.Close() }
+}
+
 function Wait-Healthy([int] $port, [int] $seconds) {
     $deadline = (Get-Date).AddSeconds($seconds)
+    $lastError = ''
     do {
         Start-Sleep -Seconds 5
         try {
-            $r = Invoke-WebRequest -Uri "http://127.0.0.1:$port/actuator/health" -UseBasicParsing -TimeoutSec 5
-            if ($r.StatusCode -eq 200 -and $r.Content -match '"UP"') { return $true }
-        } catch { }
+            $r = Get-Health $port
+            if ($r.Status -eq 200 -and $r.Body -match '"UP"') { return $true }
+            $lastError = "HTTP $($r.Status): $($r.Body)"
+        } catch {
+            $e = $_.Exception
+            while ($e.InnerException) { $e = $e.InnerException }
+            $lastError = $e.Message
+        }
     } while ((Get-Date) -lt $deadline)
-    $java = Get-Process java -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$serverDir\*" }
-    $ports = if ($java) { (Get-NetTCPConnection -State Listen -OwningProcess $java.Id -ErrorAction SilentlyContinue).LocalPort -join ', ' } else { '-' }
-    Write-Host "    no healthy answer on port $port; the app listens on: $ports"
+    # Enough detail in the log to see why without logging into the server.
+    Write-Host "    no healthy answer on port ${port}: $lastError"
+    Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue | ForEach-Object {
+        $owner = (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Path
+        Write-Host "    listening: $($_.LocalAddress):$($_.LocalPort) by $owner"
+    }
+    $tcp = New-Object System.Net.Sockets.TcpClient
+    try { $tcp.Connect('127.0.0.1', $port); Write-Host '    plain TCP connect to 127.0.0.1 works' }
+    catch { Write-Host "    plain TCP connect to 127.0.0.1 fails: $($_.Exception.InnerException.Message)" }
+    finally { $tcp.Close() }
     return $false
 }
 
@@ -171,6 +196,8 @@ try {
     } elseif (Test-PortFree 80) {
         $httpPort = 80
     } else {
+        $holder = Get-NetTCPConnection -State Listen -LocalPort 80 -ErrorAction SilentlyContinue | Select-Object -First 1
+        Write-Host "    port 80 is used by process $($holder.OwningProcess) ($((Get-Process -Id $holder.OwningProcess -ErrorAction SilentlyContinue).ProcessName)); using 8081"
         $httpPort = 8081
     }
     $appPassword = if ($app.ContainsKey('spring.datasource.password')) { $app['spring.datasource.password'] } else { New-Secret }
