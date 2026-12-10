@@ -1,0 +1,128 @@
+# Builds the Clinic Server setup.exe and tests it on a clean Windows Server: install, update over itself, a failing
+# update that must roll back, uninstall (data kept) and install again over the kept data.
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'deploy/windows/installer/**'
+      - '.github/workflows/windows-installer.yml'
+
+permissions:
+  contents: read
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+
+jobs:
+  build-and-test:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        # Windows PowerShell 5.1: the same PowerShell the scripts meet on a clinic server.
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Inno Setup 6.3+
+        run: choco upgrade innosetup -y --no-progress
+
+      - name: Build setup.exe (test build: no vendor license key)
+        run: deploy\windows\installer\build.ps1 -AllowNoLicenseKeys -AllowUnpinned
+
+      - name: Install
+        run: |
+          $setup = Get-ChildItem deploy\windows\installer\out\MedClinicServer-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=setup-1.log' -Wait -PassThru
+          Get-Content "$env:ProgramData\MedClinic\install-result.txt"
+          if ($p.ExitCode -ne 0 -or (Get-Content "$env:ProgramData\MedClinic\install-result.txt" -First 1) -ne 'OK') { throw 'install failed' }
+
+      - name: Check the installed server
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim()
+          Write-Host "Server: $url"
+          (Invoke-WebRequest "$url/actuator/health" -UseBasicParsing).Content
+          $page = Invoke-WebRequest "$url/" -UseBasicParsing
+          if ($page.Content -notmatch 'id="root"') { throw 'web app not served' }
+          (Invoke-WebRequest "$url/api/v1/license/status" -UseBasicParsing).Content
+          Get-CimInstance Win32_Service -Filter "Name='MedClinicServer' or Name='MedClinicDB'" | Format-Table Name, State, StartMode, StartName -AutoSize
+          $app = Get-CimInstance Win32_Service -Filter "Name='MedClinicServer'"
+          if ($app.StartName -ne 'NT AUTHORITY\LocalService' -or $app.StartMode -ne 'Auto') { throw "unexpected app service: $($app.StartName) $($app.StartMode)" }
+          Get-NetFirewallRule -Name MedClinicServer-HTTP | Get-NetFirewallAddressFilter | Format-List RemoteAddress
+          # The database listens on localhost only and sorts/lowercases Cyrillic correctly (ICU).
+          $admin = Get-Content "$env:ProgramData\MedClinic\config\db-admin.properties"
+          $env:PGPASSWORD = ($admin | Where-Object { $_ -like 'password=*' }).Substring(9)
+          $port = ($admin | Where-Object { $_ -like 'port=*' }).Substring(5)
+          $psql = 'C:\Program Files\MedClinic\pgsql\bin\psql.exe'
+          $lower = & $psql -h localhost -p $port -U postgres -d clinic -Atc "select lower('DILNOZA ' || chr(1044) || chr(1048))"
+          Write-Host "lower: $lower"
+          if ($lower -ne ('dilnoza ' + [char]1076 + [char]1080)) { throw 'ICU lower() does not handle Cyrillic' }
+          & $psql -h localhost -p $port -U postgres -d clinic -Atc "show listen_addresses; select count(*) from flyway_schema_history"
+          & $psql -h localhost -p $port -U postgres -d clinic -c "create table installer_marker(x int); insert into installer_marker values (42)"
+          # The app account cannot read the database superuser password.
+          icacls "$env:ProgramData\MedClinic\config\db-admin.properties"
+
+      - name: Update over the installed version
+        run: |
+          $setup = Get-ChildItem deploy\windows\installer\out\MedClinicServer-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=setup-2.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Get-Content "$env:ProgramData\MedClinic\install-result.txt" -First 1) -ne 'OK') { throw 'update failed' }
+          Get-ChildItem "$env:ProgramData\MedClinic\pre-update" | Format-Table Name, Length
+          if (-not (Get-ChildItem "$env:ProgramData\MedClinic\pre-update\*.dump")) { throw 'no database copy before the update' }
+          if (-not (Test-Path 'C:\Program Files\MedClinic\server.previous')) { throw 'previous version not kept' }
+
+      - name: A broken update rolls back
+        run: |
+          # Fake a new version whose jar cannot start, run the update script directly with a short timeout.
+          $app = 'C:\Program Files\MedClinic'
+          New-Item -ItemType Directory -Force "$app\staging\server\app" | Out-Null
+          Copy-Item "$app\server\*" "$app\staging\server" -Recurse -Exclude app
+          Set-Content "$app\staging\server\app\clinic-server.jar" 'not a jar'
+          Copy-Item "$app\pgsql" "$app\staging\pgsql" -Recurse
+          & powershell -NoProfile -ExecutionPolicy Bypass -File "$app\scripts\install.ps1" -AppDir $app -Version 9.9.9 -HealthTimeoutSeconds 60
+          $result = Get-Content "$env:ProgramData\MedClinic\install-result.txt" -Raw
+          Write-Host $result
+          if ($LASTEXITCODE -eq 0 -or $result -notmatch 'previous version was restored and is running') { throw 'no rollback' }
+          $url = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim()
+          (Invoke-WebRequest "$url/actuator/health" -UseBasicParsing).Content
+
+      - name: Uninstall keeps the data, installing again reuses it
+        run: |
+          $p = Start-Process 'C:\Program Files\MedClinic\unins000.exe' '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'uninstall failed' }
+          if (Get-Service MedClinicServer, MedClinicDB -ErrorAction SilentlyContinue) { throw 'services left behind' }
+          if (-not (Test-Path "$env:ProgramData\MedClinic\pgdata\PG_VERSION")) { throw 'data was deleted' }
+          $setup = Get-ChildItem deploy\windows\installer\out\MedClinicServer-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=setup-3.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Get-Content "$env:ProgramData\MedClinic\install-result.txt" -First 1) -ne 'OK') { throw 'reinstall failed' }
+          $admin = Get-Content "$env:ProgramData\MedClinic\config\db-admin.properties"
+          $env:PGPASSWORD = ($admin | Where-Object { $_ -like 'password=*' }).Substring(9)
+          $port = ($admin | Where-Object { $_ -like 'port=*' }).Substring(5)
+          $marker = & 'C:\Program Files\MedClinic\pgsql\bin\psql.exe' -h localhost -p $port -U postgres -d clinic -Atc 'select x from installer_marker'
+          if ($marker -ne '42') { throw "data not kept: '$marker'" }
+
+      - name: Logs
+        if: always()
+        run: |
+          Get-ChildItem "$env:ProgramData\MedClinic\logs" -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host "===== $($_.Name)"; Get-Content $_.FullName -Tail 80 }
+          Get-Content setup-*.log -Tail 40 -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: MedClinicServer-Setup
+          path: deploy/windows/installer/out/*.exe
+          retention-days: 14

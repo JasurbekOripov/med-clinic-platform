@@ -1,0 +1,8 @@
+MedClinic Server bundles these third-party programs, unchanged:
+
+- Eclipse Temurin JRE 21 (Eclipse Adoptium) - GNU GPL v2 with the Classpath Exception.
+  License texts: server\jre\legal\ ; source: https://github.com/adoptium
+- PostgreSQL 17 Windows binaries (built by EnterpriseDB) - The PostgreSQL License.
+  https://www.postgresql.org/about/licence/
+- WinSW 2.12 (Windows Service Wrapper) - MIT License.
+  https://github.com/winsw/winsw/blob/v2.12.0/LICENSE.txt

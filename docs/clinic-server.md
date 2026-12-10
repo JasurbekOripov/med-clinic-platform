@@ -11,11 +11,11 @@ Status: **M1 implemented** (see §7); **M2 implemented** (see §8); M3 doctor's 
 | Topic | Decision |
 |---|---|
 | Where it runs | One server PC per clinic (per branch later), on-premise. Not cloud. |
-| OS | Windows 10/11 only (Windows 7 is not supported: no current Chrome, no Java 21). |
+| OS | 64-bit Windows Server 2016 or newer, or Windows 10/11 (the installer is tested on Windows Server 2022). Windows 7 is not supported: no current Chrome, no Java 21. |
 | Hardware | 4+ cores, 16 GB RAM, 2 SSDs, UPS. Network and electricity assumed stable. |
 | Staff PCs | Nothing installed except a desktop shortcut; current Chrome/Edge. Print Agent only on PCs with printers. |
 | Address | Fixed IP via DHCP reservation on the router; shortcut `https://<ip>`. |
-| Install | One `setup.exe` (Inno Setup): bundled PostgreSQL + Java runtime + app as Windows services that start on boot; asks for the vendor pairing code and creates the first Admin. *ASSUMPTION to verify at M9: redistribution terms of the PostgreSQL Windows binaries and WinSW.* |
+| Install | One `setup.exe` (Inno Setup) with bundled PostgreSQL 17, Java 21 and the app as Windows services that start with Windows — see §22. The clinic's first Admin and the vendor pairing happen afterwards in the browser (first-run setup). |
 | Internet | Expected to be available; used only for the Vendor Platform (license, heartbeat, updates, later metrics and encrypted backups). The clinic keeps working if it drops. |
 | Updates | Vendor publishes a release → the clinic server downloads it (signed), installs at night with a pre-update backup and automatic rollback on failure → staff refresh Chrome. |
 | Vendor Platform | Runs in the cloud (or on one chosen server). Holds clinics, licenses, server health only — **never patient or clinic business data**. |
@@ -221,7 +221,7 @@ under the receipt in "Cheklar" and audited. Changing the *amount* of a taken pay
 | Topic | As built |
 |---|---|
 | Schedule | every night at 02:30 Asia/Tashkent (`clinic.backup.cron`), plus "Hozir zaxiralash" (Admin, audited) |
-| Tool | PostgreSQL's `pg_dump --format=custom --no-owner --no-privileges`; the password goes through `PGPASSWORD`, never the command line. **The tool must be the same major version as the server or newer** (a v16 `pg_dump` refuses a v17 server), so the installer ships it from the same PostgreSQL build. *ASSUMPTION until M9: path set by the installer (`clinic.backup.command`).* |
+| Tool | PostgreSQL's `pg_dump --format=custom --no-owner --no-privileges`; the password goes through `PGPASSWORD`, never the command line. **The tool must be the same major version as the server or newer** (a v16 `pg_dump` refuses a v17 server), so the installer ships it from the same PostgreSQL build. The installer sets `clinic.backup.command` to its own bundled `pg_dump.exe`. |
 | Where | `clinic.backup.directory` — on clinic servers the second SSD. Files `medclinic-YYYYMMDD-HHmmss.dump.enc` (encrypted, §13a); written as `.part` and renamed only on success; SHA-256 stored. |
 | Second copy | optional `clinic.backup.mirror-directory` (env `CLINIC_BACKUP_MIRROR_DIRECTORY`): a USB disk, second physical disk or network share. Each encrypted file is copied there with the same retention; the outcome is shown per run. |
 | Retention | Admin setting (3–365 days, default 30); the newest 3 files are always kept. |
@@ -382,3 +382,25 @@ Kept deliberately simple: one list of items (name, unit, minimum), each with a b
 - Shows only the agreed amounts: no tax/INPS withholding. Advances are not taken from the cash drawer automatically
   (the cashier records the cash expense as today).
 - ASSUMPTION (ask the clinic): days are calendar days, so days off (e.g. Sundays) are paid.
+
+## 22. Windows installer (2026-12)
+
+Staff computers install nothing: the server serves the web app; staff open its address in Chrome/Edge. The installer is
+only for the one server computer.
+
+| Topic | As built |
+|---|---|
+| Build | `deploy/windows/installer/build.ps1` on Windows (CI: `.github/workflows/windows-installer.yml`) → `MedClinicServer-Setup-<version>.exe`. Third-party parts are pinned with SHA-256 in `components.psd1`: Temurin JRE 21, PostgreSQL 17 binaries (bin/lib/share only), WinSW 2.12. A release build refuses an empty license keyring (`-AllowNoLicenseKeys` only for test builds). |
+| Folders | Programs in `C:\Program Files\MedClinic` (`server\`, `pgsql\`); data in `C:\ProgramData\MedClinic` (`pgdata\`, `config\`, `data\`, `backups\`, `logs\`, `pre-update\`). |
+| Services | `MedClinicDB` (PostgreSQL, NetworkService, `listen_addresses = localhost`, port 5432 or the next free one) and `MedClinicServer` (the app via WinSW, LocalService, restarts on failure, depends on the database). Both start automatically. |
+| Database | Created with `--locale-provider=icu --icu-locale=und` (UTF-8): Cyrillic/Latin lower-casing and sorting work the same on every Windows language. Random passwords; the app's password is in `config\clinic.properties`, the superuser's in `config\db-admin.properties` (Administrators only). |
+| Permissions | Data folder: SYSTEM and Administrators; the app account may read `config` and write `data`, `backups`, `logs`; only the database account may write `pgdata`. Accounts are set by SID, so Russian/Uzbek Windows works. |
+| Network | Port 80 when free (address `http://<server-ip>`), otherwise 8081. Firewall rule allows the local subnet only. A desktop shortcut on the server; the finish page lists the addresses for staff PCs. |
+| Update | Run a newer setup.exe: the app stops, the database is copied to `pre-update\` (two newest kept), program files are swapped (old ones kept as `server.previous`), the app starts and migrates. If it is not healthy within 10 minutes, the copy and the old files are restored and the old version is started again. The PostgreSQL major version is never changed in place (the setup refuses). |
+| Uninstall | Removes services, firewall rule, shortcut and programs; **never the data folder** (installing again reuses it). |
+| Settings | `config\clinic.properties`; the installer rewrites its own keys on each run but keeps the http port, the backup folder and any line added by hand (e.g. `clinic.backup.mirror-directory`). Point `clinic.backup.directory` at the second disk and give LocalService modify rights there. |
+| Tested (CI, Windows Server 2022) | fresh install, web app and health reachable, service accounts, ICU, update over itself, a broken update rolling back, uninstall keeping data, reinstall over kept data. |
+
+Open points: plain **http** on the clinic LAN for now (HTTPS needs the private CA on staff PCs, planned with the Print
+Agent), so the session cookie is not `Secure`; pre-update copies are unencrypted but readable by Administrators only, like
+the database itself; automatic updates from the Vendor Platform are not built yet (updates = run the new setup.exe).

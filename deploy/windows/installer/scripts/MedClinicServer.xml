@@ -1,0 +1,25 @@
+<!--
+  WinSW service definition for the Clinic Server (Java app). Lives next to MedClinicServer.exe (WinSW renamed).
+  @DATA@ is replaced by install.ps1 with the data folder (C:\ProgramData\MedClinic); %BASE% is this folder.
+  Settings and secrets are NOT here: they are in @DATA@\config\clinic.properties (readable by the service account only).
+-->
+<service>
+  <id>MedClinicServer</id>
+  <name>MedClinic Server</name>
+  <description>MedClinic clinic server: web app and API for the clinic's computers.</description>
+  <executable>%BASE%\jre\bin\java.exe</executable>
+  <arguments>-Xms256m -XX:MaxRAMPercentage=25 -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8 -Duser.timezone=UTC "-Djava.io.tmpdir=@DATA@\tmp" -jar "%BASE%\app\clinic-server.jar" "--spring.config.additional-location=file:@DATA_URL@/config/clinic.properties"</arguments>
+  <workingdirectory>@DATA@</workingdirectory>
+  <startmode>Automatic</startmode>
+  <depend>MedClinicDB</depend>
+  <stoptimeout>60 sec</stoptimeout>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <logpath>@DATA@\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>10</keepFiles>
+  </log>
+</service>
