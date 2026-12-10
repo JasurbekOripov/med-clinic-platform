@@ -38,7 +38,7 @@ jobs:
       - name: Inno Setup 6.3+
         run: choco upgrade innosetup -y --no-progress
 
-      - name: Build setup.exe (test build: no vendor license key)
+      - name: Build setup.exe (test build, no vendor license key)
         run: deploy\windows\installer\build.ps1 -AllowNoLicenseKeys -AllowUnpinned
 
       - name: Install
