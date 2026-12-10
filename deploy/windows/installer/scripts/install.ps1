@@ -76,10 +76,13 @@ function Wait-Healthy([int] $port, [int] $seconds) {
     do {
         Start-Sleep -Seconds 5
         try {
-            $r = Invoke-WebRequest -Uri "http://localhost:$port/actuator/health" -UseBasicParsing -TimeoutSec 5
+            $r = Invoke-WebRequest -Uri "http://127.0.0.1:$port/actuator/health" -UseBasicParsing -TimeoutSec 5
             if ($r.StatusCode -eq 200 -and $r.Content -match '"UP"') { return $true }
         } catch { }
     } while ((Get-Date) -lt $deadline)
+    $java = Get-Process java -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$serverDir\*" }
+    $ports = if ($java) { (Get-NetTCPConnection -State Listen -OwningProcess $java.Id -ErrorAction SilentlyContinue).LocalPort -join ', ' } else { '-' }
+    Write-Host "    no healthy answer on port $port; the app listens on: $ports"
     return $false
 }
 
@@ -191,6 +194,7 @@ try {
         'clinic.vendor.secret-key-path', 'clinic.backup.directory', 'clinic.backup.command', 'clinic.security.session-cookie-secure')
     foreach ($key in ($app.Keys | Sort-Object)) { if ($managed -notcontains $key) { $props += "$key=$($app[$key])" } }
     Write-TextFile $appConfig (($props -join "`r`n") + "`r`n")
+    Write-Host "    web port $httpPort, database port $($script:dbPort)"
 
     # 3. The database major version cannot change in place (that needs pg_upgrade): refuse before touching anything.
     $pgVersionFile = Join-Path $dirs.PgData 'PG_VERSION'

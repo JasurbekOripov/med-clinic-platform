@@ -14,7 +14,7 @@
     Postgres = @{
         Version = '17.11'
         Url     = 'https://get.enterprisedb.com/postgresql/postgresql-17.11-1-windows-x64-binaries.zip'
-        Sha256  = ''
+        Sha256  = '6eabdf00d2893713b75db4336a23c3fdf505f056e217ec6e2e95d901750cfea3'
     }
     # WinSW 2.12.0 (MIT): runs the Java application as a Windows service.
     WinSW = @{

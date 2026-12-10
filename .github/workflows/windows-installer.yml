@@ -39,7 +39,7 @@ jobs:
         run: choco upgrade innosetup -y --no-progress
 
       - name: Build setup.exe (test build, no vendor license key)
-        run: deploy\windows\installer\build.ps1 -AllowNoLicenseKeys -AllowUnpinned
+        run: deploy\windows\installer\build.ps1 -AllowNoLicenseKeys
 
       - name: Install
         run: |
@@ -51,7 +51,7 @@ jobs:
       - name: Check the installed server
         run: |
           $ErrorActionPreference = 'Stop'
-          $url = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim()
+          $url = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim().Replace('localhost', '127.0.0.1')
           Write-Host "Server: $url"
           (Invoke-WebRequest "$url/actuator/health" -UseBasicParsing).Content
           $page = Invoke-WebRequest "$url/" -UseBasicParsing
@@ -95,7 +95,7 @@ jobs:
           $result = Get-Content "$env:ProgramData\MedClinic\install-result.txt" -Raw
           Write-Host $result
           if ($LASTEXITCODE -eq 0 -or $result -notmatch 'previous version was restored and is running') { throw 'no rollback' }
-          $url = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim()
+          $url = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim().Replace('localhost', '127.0.0.1')
           (Invoke-WebRequest "$url/actuator/health" -UseBasicParsing).Content
 
       - name: Uninstall keeps the data, installing again reuses it
