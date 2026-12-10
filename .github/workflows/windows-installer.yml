@@ -128,7 +128,7 @@ jobs:
             Write-Host "===== $($_.Name)"; Get-Content $_.FullName -Tail 80 }
           Get-Content setup-*.log -Tail 40 -ErrorAction SilentlyContinue
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: success()
         with:
           name: MedClinicServer-Setup
