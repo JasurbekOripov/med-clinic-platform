@@ -111,6 +111,13 @@ function Wait-Healthy([int] $port, [int] $seconds) {
     return $false
 }
 
+# Starts the app and waits until it is healthy. A version that cannot even start (Windows reports the service start
+# as failed) counts as not healthy, so the caller can roll back instead of stopping with an error.
+function Start-AppHealthy([int] $port, [int] $seconds) {
+    try { Start-Service $AppService } catch { Write-Host "    the service did not start: $($_.Exception.Message)"; return $false }
+    return (Wait-Healthy $port $seconds)
+}
+
 function Save-DatabaseCopy([string] $label) {
     New-Item -ItemType Directory -Force -Path $dirs.PreUpdate | Out-Null
     $file = Join-Path $dirs.PreUpdate ("{0:yyyyMMdd-HHmmss}-{1}.dump" -f (Get-Date), $label)
@@ -330,15 +337,13 @@ try {
 
     # 11. Start and wait until the app answers. Database migrations of an update run now.
     Write-Step 'Starting MedClinic Server'
-    Start-Service $AppService
-    if (-not (Wait-Healthy $httpPort $HealthTimeoutSeconds)) {
+    if (-not (Start-AppHealthy $httpPort $HealthTimeoutSeconds)) {
         if ($dbCopy -and (Test-Path "$serverDir.previous")) {
             Write-Step 'The new version did not start: restoring the previous version'
             Stop-AppForSure
             Restore-DatabaseCopy $dbCopy
             if (Restore-ServerFiles) {
-                Start-Service $AppService
-                $back = Wait-Healthy $httpPort ([math]::Max($HealthTimeoutSeconds, 600))
+                $back = Start-AppHealthy $httpPort ([math]::Max($HealthTimeoutSeconds, 600))
                 throw ("Update to $Version failed; the previous version was restored" + $(if ($back) { ' and is running.' } else { ' but did not start either.' }))
             }
         }
