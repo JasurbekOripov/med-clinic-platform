@@ -53,7 +53,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $url = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim().Replace('localhost', '127.0.0.1')
           Write-Host "Server: $url"
-          (Invoke-WebRequest "$url/actuator/health" -UseBasicParsing).Content
+          [Text.Encoding]::UTF8.GetString((Invoke-WebRequest "$url/actuator/health" -UseBasicParsing).RawContentStream.ToArray())
           $page = Invoke-WebRequest "$url/" -UseBasicParsing
           if ($page.Content -notmatch 'id="root"') { throw 'web app not served' }
           (Invoke-WebRequest "$url/api/v1/license/status" -UseBasicParsing).Content
@@ -92,11 +92,17 @@ jobs:
           Set-Content "$app\staging\server\app\clinic-server.jar" 'not a jar'
           Copy-Item "$app\pgsql" "$app\staging\pgsql" -Recurse
           & powershell -NoProfile -ExecutionPolicy Bypass -File "$app\scripts\install.ps1" -AppDir $app -Version 9.9.9 -HealthTimeoutSeconds 60
+          $code = $LASTEXITCODE
           $result = Get-Content "$env:ProgramData\MedClinic\install-result.txt" -Raw
           Write-Host $result
-          if ($LASTEXITCODE -eq 0 -or $result -notmatch 'previous version was restored and is running') { throw 'no rollback' }
+          if ($code -eq 0 -or $result -notmatch 'previous version was restored and is running') { throw 'no rollback' }
           $url = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim().Replace('localhost', '127.0.0.1')
-          (Invoke-WebRequest "$url/actuator/health" -UseBasicParsing).Content
+          $health = Invoke-WebRequest "$url/actuator/health" -UseBasicParsing
+          if ($health.StatusCode -ne 200) { throw 'old version not healthy after rollback' }
+          $version = Get-Content "$env:ProgramData\MedClinic\config\installed-version.txt"
+          Write-Host "Running again; installed version: $version"
+          # The failed update ended with exit code 1 on purpose; GitHub would read it as this step's result.
+          $global:LASTEXITCODE = 0
 
       - name: Uninstall keeps the data, installing again reuses it
         run: |
