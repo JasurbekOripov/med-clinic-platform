@@ -27,6 +27,7 @@ data class LabTemplateResponse(
     val id: UUID,
     val name: String,
     val sectionId: UUID?,
+    val tubeTypeId: UUID?,
     /** Each linked service with the rows it fills (rowIds null = the whole form). */
     val services: List<ServiceLink>,
     val rows: List<FormRow>,
@@ -35,12 +36,13 @@ data class LabTemplateResponse(
     val updatedAt: Instant,
     val version: Int,
 ) {
-    constructor(t: LabTemplate) : this(t.id, t.name, t.sectionId, t.services, t.rows, t.versionNo, t.active, t.updatedAt, t.version)
+    constructor(t: LabTemplate) : this(t.id, t.name, t.sectionId, t.tubeTypeId, t.services, t.rows, t.versionNo, t.active, t.updatedAt, t.version)
 }
 
 data class LabTemplateRequest(
     @field:Size(max = 200) val name: String?,
     val sectionId: UUID? = null,
+    val tubeTypeId: UUID? = null,
     @field:Size(max = 200) val services: List<ServiceLink> = emptyList(),
     @field:Size(max = 200) val rows: List<FormRow> = emptyList(),
     val active: Boolean = true,
@@ -62,12 +64,12 @@ class LabTemplateController(private val templates: LabTemplateService) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(Permissions.HAS_LAB_TEMPLATES_MANAGE)
-    fun create(@Valid @RequestBody body: LabTemplateRequest) = LabTemplateResponse(templates.create(body.name, body.sectionId, body.services, body.rows, body.active))
+    fun create(@Valid @RequestBody body: LabTemplateRequest) = LabTemplateResponse(templates.create(body.name, body.sectionId, body.tubeTypeId, body.services, body.rows, body.active))
 
     @PutMapping("/{id}")
     @PreAuthorize(Permissions.HAS_LAB_TEMPLATES_MANAGE)
     fun update(@PathVariable id: UUID, @Valid @RequestBody body: LabTemplateRequest) = LabTemplateResponse(
-        templates.update(id, body.version ?: throw ValidationException("version", "validation.not_null"), body.name, body.sectionId, body.services, body.rows, body.active),
+        templates.update(id, body.version ?: throw ValidationException("version", "validation.not_null"), body.name, body.sectionId, body.tubeTypeId, body.services, body.rows, body.active),
     )
 
     @DeleteMapping("/{id}")

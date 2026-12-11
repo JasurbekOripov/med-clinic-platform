@@ -9,6 +9,7 @@ import uz.medclinic.clinic.lab.domain.FormRow
 import uz.medclinic.clinic.lab.domain.LabSectionRepository
 import uz.medclinic.clinic.lab.domain.LabTemplate
 import uz.medclinic.clinic.lab.domain.LabTemplateRepository
+import uz.medclinic.clinic.lab.domain.LabTubeTypeRepository
 import uz.medclinic.clinic.lab.domain.ServiceLink
 import uz.medclinic.common.Ids
 import uz.medclinic.platform.domain.DomainException
@@ -23,6 +24,7 @@ import java.util.UUID
 class LabTemplateService(
     private val templates: LabTemplateRepository,
     private val sections: LabSectionRepository,
+    private val tubes: LabTubeTypeRepository,
     private val catalog: CatalogQueries,
     private val audit: AuditRecorder,
     private val clock: Clock,
@@ -34,12 +36,13 @@ class LabTemplateService(
     fun get(id: UUID): LabTemplate = templates.findById(id) ?: throw NotFoundException(ENTITY, id)
 
     @Transactional
-    fun create(name: String?, sectionId: UUID?, services: List<ServiceLink>, rows: List<FormRow>, active: Boolean): LabTemplate {
+    fun create(name: String?, sectionId: UUID?, tubeTypeId: UUID?, services: List<ServiceLink>, rows: List<FormRow>, active: Boolean): LabTemplate {
         val (cleanName, cleanRows) = LabTemplate.validated(name, rows)
         checkSection(sectionId, null)
+        checkTube(tubeTypeId, null)
         checkServices(services, cleanRows, null)
         val now = clock.instant()
-        val template = LabTemplate(Ids.newId(), cleanName, sectionId, services, cleanRows, 1, Ids.newId(), active, now, now, null, 0)
+        val template = LabTemplate(Ids.newId(), cleanName, sectionId, tubeTypeId, services, cleanRows, 1, Ids.newId(), active, now, now, null, 0)
         templates.insert(template)
         audit.record(AuditEvent("lab_template.created", ENTITY, template.id, after = snapshot(template)))
         return template
@@ -47,14 +50,15 @@ class LabTemplateService(
 
     /** A change of the rows becomes a new version; results already entered keep theirs. */
     @Transactional
-    fun update(id: UUID, version: Int, name: String?, sectionId: UUID?, services: List<ServiceLink>, rows: List<FormRow>, active: Boolean): LabTemplate {
+    fun update(id: UUID, version: Int, name: String?, sectionId: UUID?, tubeTypeId: UUID?, services: List<ServiceLink>, rows: List<FormRow>, active: Boolean): LabTemplate {
         val current = load(id, version)
         val (cleanName, cleanRows) = LabTemplate.validated(name, rows)
         checkSection(sectionId, current)
+        checkTube(tubeTypeId, current)
         checkServices(services, cleanRows, current)
         val changedRows = cleanRows != current.rows
         val updated = templates.update(
-            current.copy(name = cleanName, sectionId = sectionId, services = services, rows = cleanRows, active = active, updatedAt = clock.instant()),
+            current.copy(name = cleanName, sectionId = sectionId, tubeTypeId = tubeTypeId, services = services, rows = cleanRows, active = active, updatedAt = clock.instant()),
             changedRows, CurrentActor.get().actorId,
         )
         audit.record(AuditEvent("lab_template.updated", ENTITY, id, before = snapshot(current), after = snapshot(updated)))
@@ -84,6 +88,13 @@ class LabTemplateService(
         if (section == null || !section.active) throw ValidationException("sectionId", "lab.unknown_section")
     }
 
+    /** Like the section: a new choice must be a live, active tube type. */
+    private fun checkTube(tubeTypeId: UUID?, current: LabTemplate?) {
+        if (tubeTypeId == null || tubeTypeId == current?.tubeTypeId) return
+        val tube = tubes.findById(tubeTypeId)
+        if (tube == null || !tube.active) throw ValidationException("tubeTypeId", "lab.unknown_tube")
+    }
+
     private fun checkServices(services: List<ServiceLink>, rows: List<FormRow>, current: LabTemplate?) {
         if (services.size > MAX_SERVICES) throw ValidationException("services", "validation.size", mapOf("max" to MAX_SERVICES))
         LabTemplate.checkLinks(services, rows)
@@ -101,7 +112,7 @@ class LabTemplateService(
     }
 
     private fun snapshot(t: LabTemplate) = mapOf(
-        "name" to t.name, "sectionId" to t.sectionId, "versionNo" to t.versionNo, "active" to t.active, "services" to t.services.sortedBy { it.serviceId }.map { mapOf("serviceId" to it.serviceId.toString(), "rows" to it.rowIds?.size) }, "rows" to t.rows.size,
+        "name" to t.name, "sectionId" to t.sectionId, "tubeTypeId" to t.tubeTypeId, "versionNo" to t.versionNo, "active" to t.active, "services" to t.services.sortedBy { it.serviceId }.map { mapOf("serviceId" to it.serviceId.toString(), "rows" to it.rowIds?.size) }, "rows" to t.rows.size,
     )
 
     private companion object {

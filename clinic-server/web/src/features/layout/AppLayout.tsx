@@ -25,7 +25,7 @@ export const NAV: NavItem[] = [
   { to: "/queue", label: "nav.queue", icon: ListOrdered, hint: "home.queueHint", needs: [], any: QUEUE_READERS },
   { to: "/operations", label: "nav.operations", icon: Scissors, hint: "home.operationsHint", needs: [], any: ["OPERATIONS_WORK", "VISIT_CREATE", "SETTINGS_MANAGE"] },
   { to: "/inpatient", label: "nav.inpatient", icon: BedDouble, hint: "home.inpatientHint", needs: [], any: ["VISIT_CREATE", "PAYMENT_ACCEPT", "CONSULTATION_WRITE", "INPATIENT_WORK", "SETTINGS_MANAGE"] },
-  { to: "/lab", label: "nav.lab", icon: FlaskConical, hint: "home.labHint", needs: [], any: ["LAB_WORK", "LAB_TEMPLATES_MANAGE"] },
+  { to: "/lab", label: "nav.lab", icon: FlaskConical, hint: "home.labHint", needs: [], any: ["LAB_WORK", "LAB_TEMPLATES_MANAGE", "SAMPLE_COLLECT"] },
   { to: "/cashier", label: "nav.cashier", icon: Wallet, hint: "home.cashierHint", needs: ["PAYMENT_ACCEPT"] },
   { to: "/reports", label: "nav.reports", icon: BarChart3, hint: "home.reportsHint", needs: ["REPORTS_VIEW"] },
   { to: "/salary", label: "nav.salary", icon: Banknote, hint: "home.salaryHint", needs: ["SALARY_MANAGE"] },

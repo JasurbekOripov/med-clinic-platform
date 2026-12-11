@@ -104,7 +104,7 @@ class LabResultService(
                 results.insert(
                     LabResult(
                         Ids.newId(), visitId, patientId, listOf(entry), form.id, null, PhysioState.NONE, null, emptyMap(), null,
-                        ResultStatus.WAITING, null, null, null, null, null, null, at, at, 0,
+                        ResultStatus.WAITING, null, null, null, null, null, null, null, null, null, at, at, 0,
                     ),
                 )
             }
@@ -143,7 +143,8 @@ class LabResultService(
         val current = loadVersion(id, version)
         val (versionId, rows) = formOf(current)
         val entry = ResultEntry.of(RowSelection.visible(rows, current.items), state, customState, values, comment)
-        val updated = results.update(current.saveDraft(entry, versionId, CurrentActor.staffId(), clock.instant()))
+        val me = CurrentActor.staffId()
+        val updated = results.update(current.saveDraft(entry, versionId, me, nameOf(me), clock.instant()))
         return buildView(updated, null, null)
     }
 
@@ -151,7 +152,7 @@ class LabResultService(
     fun ready(id: UUID, version: Int): ResultView {
         val current = loadVersion(id, version)
         val me = CurrentActor.staffId()
-        val updated = results.update(current.ready(me, staff.find(me)?.fullName ?: CurrentActor.get().actorName, clock.instant()))
+        val updated = results.update(current.ready(me, nameOf(me), clock.instant()))
         audit.record(AuditEvent("lab_result.ready", ENTITY, id, after = snapshot(updated)))
         return buildView(updated, null, null)
     }
@@ -172,6 +173,9 @@ class LabResultService(
         val by = result.readyBy?.takeIf { result.status == ResultStatus.READY } ?: throw NotFoundException("signature", id)
         return staff.signature(by) ?: throw NotFoundException("signature", id)
     }
+
+    /** The name printed and shown for the person acting now. */
+    internal fun nameOf(me: UUID): String = staff.find(me)?.fullName ?: CurrentActor.get().actorName
 
     /** The version entered with; for a result not saved yet, the form's current version. */
     private fun formOf(r: LabResult): Pair<UUID, List<FormRow>> =

@@ -114,7 +114,7 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
           <Fact label={t("patients.card")} value={String(r.patient.cardNo)} />
           <Fact label={t("lab.orderedAt")} value={formatDateTime(r.createdAt)} />
           <Fact label={t("lab.readyAt")} value={r.readyAt ? formatDateTime(r.readyAt) : "—"} />
-          <Fact label={t("lab.section")} value={r.sectionName ?? "—"} />
+          <Fact label={t("lab.collectedAt")} value={r.collectedAt ? `${formatDateTime(r.collectedAt)}${r.collectedByName ? ` · ${r.collectedByName}` : ""}` : t("lab.notCollected")} />
           <Fact label={t("lab.performedBy")} value={r.readyByName ?? "—"} />
         </Card>
       )}

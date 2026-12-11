@@ -28,11 +28,11 @@ class JdbcLabTemplateRepository(private val jdbc: JdbcClient, private val clinic
         unique {
             jdbc.sql(
                 """
-                insert into lab_template (id, clinic_id, branch_id, name, section_id, current_version, active, created_at, updated_at, version)
-                values (:id, :clinicId, :branchId, :name, :sectionId, 1, :active, :createdAt, :updatedAt, 0)
+                insert into lab_template (id, clinic_id, branch_id, name, section_id, tube_type_id, current_version, active, created_at, updated_at, version)
+                values (:id, :clinicId, :branchId, :name, :sectionId, :tubeTypeId, 1, :active, :createdAt, :updatedAt, 0)
                 """,
             ).param("id", template.id).param("clinicId", identity.clinicId).param("branchId", identity.branchId)
-                .param("name", template.name).param("sectionId", template.sectionId).param("active", template.active)
+                .param("name", template.name).param("sectionId", template.sectionId).param("tubeTypeId", template.tubeTypeId).param("active", template.active)
                 .param("createdAt", template.createdAt.toDb()).param("updatedAt", template.updatedAt.toDb()).update()
         }
         insertVersion(template.versionId, template.id, 1, template.rows, null, template.createdAt)
@@ -48,11 +48,11 @@ class JdbcLabTemplateRepository(private val jdbc: JdbcClient, private val clinic
         val rows = unique {
             jdbc.sql(
                 """
-                update lab_template set name = :name, section_id = :sectionId, current_version = :versionNo, active = :active, updated_at = :updatedAt,
+                update lab_template set name = :name, section_id = :sectionId, tube_type_id = :tubeTypeId, current_version = :versionNo, active = :active, updated_at = :updatedAt,
                        deleted_at = :deletedAt, version = version + 1
                 where id = :id and version = :version and deleted_at is null
                 """,
-            ).param("id", template.id).param("name", template.name).param("sectionId", template.sectionId).param("versionNo", versionNo).param("active", template.active)
+            ).param("id", template.id).param("name", template.name).param("sectionId", template.sectionId).param("tubeTypeId", template.tubeTypeId).param("versionNo", versionNo).param("active", template.active)
                 .param("updatedAt", template.updatedAt.toDb()).param("deletedAt", template.deletedAt.toDbOrNull())
                 .param("version", template.version).update()
         }
@@ -114,6 +114,7 @@ class JdbcLabTemplateRepository(private val jdbc: JdbcClient, private val clinic
         id = rs.uuid("id"),
         name = rs.getString("name"),
         sectionId = rs.getObject("section_id", UUID::class.java),
+        tubeTypeId = rs.getObject("tube_type_id", UUID::class.java),
         services = emptyList(),
         rows = parse(rs.getString("rows")),
         versionNo = rs.getInt("current_version"),

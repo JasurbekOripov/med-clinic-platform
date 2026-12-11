@@ -13,7 +13,9 @@ import type { LabTemplate } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 import { Segmented } from "@medclinic/web-ui/components/Common";
 import { copyOf, type FormDraft, LabFormEditor } from "./LabFormEditor";
+import { Collection } from "./Collection";
 import { LabSections } from "./LabSections";
+import { LabTubes } from "./LabTubes";
 import { ResultEntry } from "./ResultEntry";
 import { WorkList } from "./WorkList";
 
@@ -26,13 +28,19 @@ export function LabPage() {
   const { t } = useTranslation();
   const { can } = usePermissions();
   const work = can("LAB_WORK");
-  const [tab, setTab] = React.useState<"work" | "forms" | "sections">(work ? "work" : "forms");
+  const collects = can("SAMPLE_COLLECT");
+  const [tab, setTab] = React.useState<"work" | "collect" | "forms" | "sections" | "tubes">(work ? "work" : collects ? "collect" : "forms");
   const [openResult, setOpenResult] = React.useState<string | null>(null);
   if (openResult) return <ResultEntry id={openResult} onClose={() => setOpenResult(null)} />;
   const tabs = [
     ...(work ? [{ value: "work" as const, label: t("lab.work") }] : []),
+    ...(collects ? [{ value: "collect" as const, label: t("lab.collection") }] : []),
     ...(can("LAB_TEMPLATES_MANAGE")
-      ? [{ value: "forms" as const, label: t("lab.forms") }, { value: "sections" as const, label: t("lab.sections") }]
+      ? [
+          { value: "forms" as const, label: t("lab.forms") },
+          { value: "sections" as const, label: t("lab.sections") },
+          { value: "tubes" as const, label: t("lab.tubes") },
+        ]
       : []),
   ];
   return (
@@ -43,8 +51,12 @@ export function LabPage() {
           <PageHeader title={t("lab.work")} subtitle={t("lab.workSubtitle")} />
           <WorkList onOpen={setOpenResult} />
         </>
+      ) : tab === "collect" ? (
+        <Collection />
       ) : tab === "sections" ? (
         <LabSections />
+      ) : tab === "tubes" ? (
+        <LabTubes />
       ) : (
         <LabForms />
       )}

@@ -11,6 +11,8 @@ data class LabTemplate(
     val name: String,
     /** The lab section that runs this test (IXLA, IFA...); null = not assigned. */
     val sectionId: UUID?,
+    /** The tube (or container) the sample goes into; null = not set, collected without a tube group. */
+    val tubeTypeId: UUID?,
     /** Price-list services filled in with this form, each with the rows it fills (null = the whole form). */
     val services: List<ServiceLink>,
     val rows: List<FormRow>,

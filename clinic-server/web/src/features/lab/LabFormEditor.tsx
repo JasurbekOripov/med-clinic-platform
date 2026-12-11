@@ -10,11 +10,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Input, Select, Textarea } from "@medclinic/web-ui/components/ui/input";
 import { fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { cn } from "@medclinic/web-ui/lib/utils";
-import { useLabSections, useLabTemplateMutations, useLabTemplates, useServiceGroups, useServices } from "@/api/hooks";
+import { useLabSections, useLabTemplateMutations, useLabTemplates, useLabTubes, useServiceGroups, useServices } from "@/api/hooks";
 import type { FormRow, LabTemplate, PhysioState, ReferenceRange, RowKind } from "@/api/types";
 import { decimalsOf, formatRangeText, newRange, parseDecimal, parsePastedRows } from "./rangeText";
 import { refLabel } from "./refLabel";
 import { ServicePicker } from "./ServicePicker";
+import { TubeDot } from "./TubeChip";
 import { type Links, pruneLinks } from "./serviceLinks";
 import { uuid } from "./uuid";
 
@@ -35,11 +36,11 @@ function newRow(kind: RowKind): FormRow {
   };
 }
 
-export type FormDraft = Pick<LabTemplate, "name" | "rows" | "services" | "sectionId">;
+export type FormDraft = Pick<LabTemplate, "name" | "rows" | "services" | "sectionId" | "tubeTypeId">;
 
 /** A copy of [source] for "Copy form": new row ids, no services (a service can have only one form). */
 export function copyOf(source: LabTemplate, suffix: string): FormDraft {
-  return { name: `${source.name} ${suffix}`, sectionId: source.sectionId, services: [], rows: source.rows.map((r) => ({ ...r, id: uuid() })) };
+  return { name: `${source.name} ${suffix}`, sectionId: source.sectionId, tubeTypeId: source.tubeTypeId, services: [], rows: source.rows.map((r) => ({ ...r, id: uuid() })) };
 }
 
 type RangeTarget = { row: number; range: number };
@@ -71,7 +72,10 @@ export function LabFormEditor({
   React.useEffect(() => setLinks((l) => pruneLinks(l, rows)), [rows]);
   const [active, setActive] = React.useState(template?.active ?? true);
   const [sectionId, setSectionId] = React.useState<string | null>(template?.sectionId ?? initial?.sectionId ?? null);
+  const [tubeTypeId, setTubeTypeId] = React.useState<string | null>(source?.tubeTypeId ?? null);
   const sections = useLabSections();
+  const tubes = useLabTubes();
+  const tube = (tubes.data ?? []).find((x) => x.id === tubeTypeId);
   const [editingWho, setEditingWho] = React.useState<RangeTarget | null>(null);
   const [pasting, setPasting] = React.useState(false);
   const errors = fieldErrors(t, save.error);
@@ -104,6 +108,7 @@ export function LabFormEditor({
         body: {
           name,
           sectionId,
+          tubeTypeId,
           services: [...links].map(([serviceId, rowIds]) => ({ serviceId, rowIds })),
           // Results keep at least the norm's decimals (0,240 with a 0,108–0,282 norm), never fewer than set before.
           rows: rows.map((r) => {
@@ -144,6 +149,15 @@ export function LabFormEditor({
               <option value="">—</option>
               {(sections.data ?? []).filter((s) => s.active || s.id === sectionId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Select>
+          </Field>
+          <Field label={t("lab.tube")} error={err("tubeTypeId")} hint={(tubes.data ?? []).length === 0 ? t("lab.noTubesHint") : t("lab.tubeHint")}>
+            <div className="flex items-center gap-2">
+              <TubeDot color={tube?.color} className="size-4" />
+              <Select value={tubeTypeId ?? ""} onChange={(e) => setTubeTypeId(e.target.value || null)}>
+                <option value="">—</option>
+                {(tubes.data ?? []).filter((x) => x.active || x.id === tubeTypeId).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </Select>
+            </div>
           </Field>
           <label className="flex cursor-pointer items-center gap-3 text-sm">
             <input type="checkbox" className="size-4 accent-primary" checked={active} onChange={(e) => setActive(e.target.checked)} />

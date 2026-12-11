@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lab/tubes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_7"];
+        post?: never;
+        delete: operations["delete_4"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab/templates/{id}": {
         parameters: {
             query?: never;
@@ -268,9 +284,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_5"];
-        put: operations["update_7"];
+        put: operations["update_8"];
         post?: never;
-        delete: operations["delete_4"];
+        delete: operations["delete_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -284,9 +300,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_8"];
+        put: operations["update_9"];
         post?: never;
-        delete: operations["delete_5"];
+        delete: operations["delete_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -428,9 +444,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_9"];
+        put: operations["update_10"];
         post?: never;
-        delete: operations["delete_6"];
+        delete: operations["delete_7"];
         options?: never;
         head?: never;
         patch?: never;
@@ -852,7 +868,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/lab/templates": {
+    "/api/v1/lab/tubes": {
         parameters: {
             query?: never;
             header?: never;
@@ -868,7 +884,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/lab/sections": {
+    "/api/v1/lab/templates": {
         parameters: {
             query?: never;
             header?: never;
@@ -878,6 +894,22 @@ export interface paths {
         get: operations["list_5"];
         put?: never;
         post: operations["create_7"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_6"];
+        put?: never;
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -910,6 +942,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["correct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_7"];
+        put?: never;
+        post: operations["collect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/collection/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["undo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1131,7 +1195,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        get: operations["list_8"];
         put?: never;
         post: operations["open"];
         delete?: never;
@@ -1371,9 +1435,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_9"];
         put?: never;
-        post: operations["create_8"];
+        post: operations["create_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2362,6 +2426,24 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        LabTubeTypeRequest: {
+            name?: string | null;
+            /** @enum {string|null} */
+            color?: "RED" | "GOLD" | "YELLOW" | "LAVENDER" | "LIGHT_BLUE" | "GREEN" | "GRAY" | "PINK" | "BLACK" | "WHITE" | null;
+            active: boolean;
+            /** Format: int32 */
+            version?: number | null;
+        };
+        LabTubeTypeResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            color: "RED" | "GOLD" | "YELLOW" | "LAVENDER" | "LIGHT_BLUE" | "GREEN" | "GRAY" | "PINK" | "BLACK" | "WHITE";
+            active: boolean;
+            /** Format: int32 */
+            version: number;
+        };
         AgeBound: {
             /** Format: int32 */
             value: number;
@@ -2390,6 +2472,8 @@ export interface components {
             name?: string | null;
             /** Format: uuid */
             sectionId?: string | null;
+            /** Format: uuid */
+            tubeTypeId?: string | null;
             services: components["schemas"]["ServiceLink"][];
             rows: components["schemas"]["FormRow"][];
             active: boolean;
@@ -2421,6 +2505,8 @@ export interface components {
             name: string;
             /** Format: uuid */
             sectionId?: string | null;
+            /** Format: uuid */
+            tubeTypeId?: string | null;
             services: components["schemas"]["ServiceLink"][];
             rows: components["schemas"]["FormRow"][];
             /** Format: int32 */
@@ -2498,6 +2584,9 @@ export interface components {
             /** Format: date-time */
             correctedAt?: string | null;
             correctionReason?: string | null;
+            /** Format: date-time */
+            collectedAt?: string | null;
+            collectedByName?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: int32 */
@@ -2874,6 +2963,31 @@ export interface components {
         VersionRequest: {
             /** Format: int32 */
             version?: number | null;
+        };
+        CollectRequest: {
+            resultIds: string[];
+        };
+        CollectionVisitResponse: {
+            /** Format: uuid */
+            visitId: string;
+            patient?: components["schemas"]["LabPatient"] | null;
+            /** Format: date-time */
+            since: string;
+            tubes: components["schemas"]["TubeResponse"][];
+        };
+        TubeResponse: {
+            /** Format: uuid */
+            tubeTypeId?: string | null;
+            tubeName?: string | null;
+            /** @enum {string|null} */
+            color?: "RED" | "GOLD" | "YELLOW" | "LAVENDER" | "LIGHT_BLUE" | "GREEN" | "GRAY" | "PINK" | "BLACK" | "WHITE" | null;
+            resultIds: string[];
+            services: string[];
+            collected: boolean;
+            /** Format: date-time */
+            collectedAt?: string | null;
+            collectedByName?: string | null;
+            canUndo: boolean;
         };
         AdmitRequest: {
             /** Format: uuid */
@@ -3566,6 +3680,8 @@ export interface components {
             sectionName?: string | null;
             /** @enum {string} */
             status: "WAITING" | "DRAFT" | "READY";
+            /** Format: date-time */
+            collectedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -4454,28 +4570,6 @@ export interface operations {
             };
         };
     };
-    get_5: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["LabTemplateResponse"];
-                };
-            };
-        };
-    };
     update_7: {
         parameters: {
             query?: never;
@@ -4487,7 +4581,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LabTemplateRequest"];
+                "application/json": components["schemas"]["LabTubeTypeRequest"];
             };
         };
         responses: {
@@ -4497,7 +4591,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["LabTemplateResponse"];
+                    "*/*": components["schemas"]["LabTubeTypeResponse"];
                 };
             };
         };
@@ -4524,7 +4618,77 @@ export interface operations {
             };
         };
     };
+    get_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabTemplateResponse"];
+                };
+            };
+        };
+    };
     update_8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabTemplateResponse"];
+                };
+            };
+        };
+    };
+    delete_5: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -4550,7 +4714,7 @@ export interface operations {
             };
         };
     };
-    delete_5: {
+    delete_6: {
         parameters: {
             query: {
                 version: number;
@@ -4913,7 +5077,7 @@ export interface operations {
             };
         };
     };
-    update_9: {
+    update_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -4939,7 +5103,7 @@ export interface operations {
             };
         };
     };
-    delete_6: {
+    delete_7: {
         parameters: {
             query: {
                 version: number;
@@ -5816,12 +5980,56 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["LabTemplateResponse"][];
+                    "*/*": components["schemas"]["LabTubeTypeResponse"][];
                 };
             };
         };
     };
     create_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabTubeTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabTubeTypeResponse"];
+                };
+            };
+        };
+    };
+    list_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabTemplateResponse"][];
+                };
+            };
+        };
+    };
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -5845,7 +6053,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -5865,7 +6073,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -5937,6 +6145,74 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LabResultResponse"];
+                };
+            };
+        };
+    };
+    list_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CollectionVisitResponse"][];
+                };
+            };
+        };
+    };
+    collect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CollectionVisitResponse"][];
+                };
+            };
+        };
+    };
+    undo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CollectionVisitResponse"][];
                 };
             };
         };
@@ -6408,7 +6684,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_8: {
         parameters: {
             query: {
                 from: string;
@@ -6803,7 +7079,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -6823,7 +7099,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;

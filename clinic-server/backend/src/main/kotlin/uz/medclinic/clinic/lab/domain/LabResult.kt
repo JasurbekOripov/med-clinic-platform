@@ -34,6 +34,10 @@ data class LabResult(
     val readyAt: Instant?,
     val correctedAt: Instant?,
     val correctionReason: String?,
+    /** When the sample was taken and by whom (nurse or lab); null = still to collect. */
+    val collectedAt: Instant?,
+    val collectedBy: UUID?,
+    val collectedByName: String?,
     val createdAt: Instant,
     val updatedAt: Instant,
     val version: Int,
@@ -58,9 +62,24 @@ data class LabResult(
         return copy(items = items + item, updatedAt = now)
     }
 
-    fun saveDraft(entry: ResultEntry, versionId: UUID, by: UUID, now: Instant): LabResult {
+    /** Values imply a sample: if nobody marked it collected, whoever enters the values took it. */
+    fun saveDraft(entry: ResultEntry, versionId: UUID, by: UUID, byName: String, now: Instant): LabResult {
         if (status == ResultStatus.READY) throw DomainException("lab.result_ready")
-        return withEntry(entry, versionId).copy(status = ResultStatus.DRAFT, enteredBy = by, updatedAt = now)
+        return withEntry(entry, versionId).collect(by, byName, now).copy(status = ResultStatus.DRAFT, enteredBy = by, updatedAt = now)
+    }
+
+    /** Marking twice keeps the first time and person. */
+    fun collect(by: UUID, byName: String, now: Instant): LabResult {
+        if (status == ResultStatus.READY) throw DomainException("lab.result_ready")
+        if (collectedAt != null) return this
+        return copy(collectedAt = now, collectedBy = by, collectedByName = byName, updatedAt = now)
+    }
+
+    /** A sample marked by mistake can be unmarked only while the lab has not started on it. */
+    fun undoCollect(now: Instant): LabResult {
+        if (status != ResultStatus.WAITING) throw DomainException("lab.sample_in_work", DomainException.Kind.CONFLICT)
+        if (collectedAt == null) return this
+        return copy(collectedAt = null, collectedBy = null, collectedByName = null, updatedAt = now)
     }
 
     fun ready(by: UUID, name: String, now: Instant): LabResult {
@@ -141,5 +160,8 @@ interface LabResultRepository {
 
     /** Not yet ready (any day) plus everything created on [day]. */
     fun workList(dayStart: Instant, dayEnd: Instant): List<LabResult>
+
+    /** Samples still to take (any day, not ready) plus those taken in the given period. */
+    fun collection(dayStart: Instant, dayEnd: Instant): List<LabResult>
     fun findByPatient(patientId: UUID, readyOnly: Boolean): List<LabResult>
 }

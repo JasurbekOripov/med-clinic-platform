@@ -21,6 +21,7 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
     [t("lab.birthAndSex"), p ? `${formatDate(p.birthDate)} (${t("patients.age", { count: ageOn(p.birthDate) })}) / ${t(`gender.${p.gender}`)}` : "—"],
     [t("patients.card"), p ? String(p.cardNo) : "—"],
     [t("lab.orderedAt"), formatDateTime(result.createdAt)],
+    ...(result.collectedAt ? [[t("lab.collectedAt"), formatDateTime(result.collectedAt)] as [string, string]] : []),
     [t("lab.readyAt"), result.readyAt ? formatDateTime(result.readyAt) : "—"],
     ...(result.sectionName ? [[t("lab.section"), result.sectionName] as [string, string]] : []),
     ...(state ? [[t("lab.state"), state] as [string, string]] : []),

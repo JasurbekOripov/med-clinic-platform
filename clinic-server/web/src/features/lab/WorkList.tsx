@@ -72,6 +72,8 @@ function Section({ title, items, onOpen }: { title: string; items: LabWorkItem[]
                   <div className="truncate font-medium">{w.patient?.fullName ?? "—"}</div>
                   <div className="truncate text-sm text-muted-foreground">{w.serviceName} · {t("patients.card")} {w.patient?.cardNo} · {formatDateTime(w.createdAt)}</div>
                 </div>
+                {/* Not blocking: the lab may take the sample itself, entering values marks it taken. */}
+                {!w.collectedAt && w.status === "WAITING" && <Badge tone="amber">{t("lab.notCollected")}</Badge>}
                 <Badge tone={TONE[w.status]}>{t(`lab.status.${w.status}`)}</Badge>
               </button>
             </li>

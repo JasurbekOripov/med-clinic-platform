@@ -46,6 +46,7 @@ enum class Permission(val group: PermissionGroup) {
     SERVICE_ORDER(PermissionGroup.MEDICAL),
     LAB_WORK(PermissionGroup.MEDICAL),
     LAB_TEMPLATES_MANAGE(PermissionGroup.MEDICAL),
+    SAMPLE_COLLECT(PermissionGroup.MEDICAL),
     INPATIENT_WORK(PermissionGroup.MEDICAL),
     OPERATIONS_WORK(PermissionGroup.MEDICAL),
 }
@@ -100,6 +101,7 @@ object Permissions {
     const val HAS_LAB_TEMPLATES_MANAGE = "hasAuthority('LAB_TEMPLATES_MANAGE')"
     const val HAS_LAB_READ = "hasAnyAuthority('LAB_WORK', 'LAB_TEMPLATES_MANAGE')"
     const val HAS_LAB_WORK = "hasAuthority('LAB_WORK')"
+    const val HAS_SAMPLE_COLLECT = "hasAuthority('SAMPLE_COLLECT')"
 
     /** Lab results: the lab, doctors and nurses (history), Reception printing ready results for the patient. */
     const val HAS_LAB_RESULT_READ = "hasAnyAuthority('LAB_WORK', 'CONSULTATION_WRITE', 'MEDICAL_HISTORY_VIEW', 'RESULTS_HANDOVER')"

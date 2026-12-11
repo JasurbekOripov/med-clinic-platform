@@ -188,6 +188,16 @@ reload: version conflict); after "Tayyor", or when the form changed since values
 starts. Rows removed from a form never hide an ordered test: with none of its rows left, the whole form is shown.
 Headings are "Sarlavha" rows; "Boʻlim" is only the lab section (IXLA, IFA...).
 
+Tubes and sample collection (owner's decision, 2026-12: "the patient gives blood once"): the lab names its own tube
+types under Laboratoriya → Probirkalar (name + cap colour; the colour is only a visual aid, no medical defaults) and
+picks one per form. **Namuna olish** (`SAMPLE_COLLECT`, Lab and Nurse role templates; V34 adds it to existing Lab and
+Nurse roles) lists each paid patient with the open tests grouped by tube — ALT, AST and glucose in one serum tube, the
+blood count in another — so one needle fills every tube. "Olindi" marks every test in the tube (time and person,
+audited); "Hammasi olindi" does the whole visit; a mistake can be undone while the lab has not started (`lab.sample_in_work`).
+A test paid after its tube was taken needs a tube of its own and is listed again. The work list marks tests whose
+sample is not taken, without blocking them: when the lab draws the sample itself, entering values marks it taken. The
+entry screen and the printout show when the sample was taken. Not yet: barcode tube labels (label printer unknown).
+
 | Module | Contents |
 |---|---|
 | `lab` | result forms (`LAB_TEMPLATES_MANAGE`, now in the Lab role template): rows of kind header / number / choice / positive-negative / text; number rows carry reference ranges qualified by sex, age (days, months, years; upper bound exclusive) and physiological state (pregnancy trimester, cycle phase, postmenopause, custom label), kind normal or critical (partitioning as in CLSI EP28 / HL7 FHIR `ObservationDefinition.qualifiedInterval`). The most specific matching range is used; critical limits are checked first; with no matching range the value is printed without a norm, never guessed. Changing rows stores a new version (results keep theirs). A price-list service has at most one form, which it fills whole or in chosen rows; one result per form and visit. Audited. |

@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, http, query, readCookie } from "@medclinic/web-ui/api/client";
 import type {
+  CollectionVisit,
   Agent,
   AgentRequest,
   StockItem,
@@ -34,6 +35,8 @@ import type {
   Prescription,
   RecentPrescription,
   LabSectionRequest,
+  LabTubeType,
+  LabTubeTypeRequest,
   LabWorkItem,
   PhysioState,
   RowValue,
@@ -103,6 +106,7 @@ export const keys = {
   conclusionTemplates: ["conclusion-templates"] as const,
   labTemplates: ["lab", "templates"] as const,
   labSections: ["lab", "sections"] as const,
+  labTubes: ["lab", "tubes"] as const,
   tickets: (queueId: string) => ["queues", "tickets", queueId] as const,
 };
 
@@ -626,6 +630,26 @@ export function useLabSections() {
 }
 
 export const useLabSectionMutations = () => useCatalogMutation<LabSectionRequest, LabSection>("/api/v1/lab/sections", "lab");
+
+export function useLabTubes() {
+  return useQuery({ queryKey: keys.labTubes, queryFn: () => http.get<LabTubeType[]>("/api/v1/lab/tubes") });
+}
+
+export const useLabTubeMutations = () => useCatalogMutation<LabTubeTypeRequest, LabTubeType>("/api/v1/lab/tubes", "lab");
+
+/** The collection point: patients still to give samples, by tube. Refreshes by itself like the work list. */
+export function useCollection() {
+  return useQuery({ queryKey: ["lab", "collection"], queryFn: () => http.get<CollectionVisit[]>("/api/v1/lab/collection"), refetchInterval: 15_000 });
+}
+
+export function useCollectionActions() {
+  const invalidate = useInvalidate();
+  const done = () => invalidate(["lab"]);
+  return {
+    collect: useMutation({ mutationFn: (resultIds: string[]) => http.post<CollectionVisit[]>("/api/v1/lab/collection", { resultIds }), onSuccess: done }),
+    undo: useMutation({ mutationFn: (resultIds: string[]) => http.post<CollectionVisit[]>("/api/v1/lab/collection/undo", { resultIds }), onSuccess: done }),
+  };
+}
 
 export function useLabWork() {
   return useQuery({ queryKey: ["lab", "work"], queryFn: () => http.get<LabWorkItem[]>("/api/v1/lab/work"), refetchInterval: 15_000 });

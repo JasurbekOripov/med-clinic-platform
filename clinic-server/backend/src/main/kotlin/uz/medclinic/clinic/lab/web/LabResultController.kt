@@ -46,6 +46,8 @@ data class WorkItemResponse(
     val sectionId: UUID?,
     val sectionName: String?,
     val status: ResultStatus,
+    /** Null: the sample has not been taken yet. */
+    val collectedAt: Instant?,
     val createdAt: Instant,
     val readyAt: Instant?,
     val version: Int,
@@ -82,6 +84,8 @@ data class LabResultResponse(
     val readyAt: Instant?,
     val correctedAt: Instant?,
     val correctionReason: String?,
+    val collectedAt: Instant?,
+    val collectedByName: String?,
     val createdAt: Instant,
     val version: Int,
 ) {
@@ -90,7 +94,7 @@ data class LabResultResponse(
         v.result.customState, v.result.comment,
         v.rows.map { ResultRowResponse(it.row, it.value, it.flag, it.norm, it.normalRange, it.normalLow, it.normalHigh, it.criticalLow, it.criticalHigh) },
         v.usesStates, v.customStates, v.result.readyByName, v.result.readyAt, v.result.correctedAt, v.result.correctionReason,
-        v.result.createdAt, v.result.version,
+        v.result.collectedAt, v.result.collectedByName, v.result.createdAt, v.result.version,
     )
 }
 
@@ -115,7 +119,7 @@ class LabResultController(private val results: LabResultService) {
         results.workList(date).map { w ->
             WorkItemResponse(
                 w.result.id, w.result.serviceName, w.result.items.map { it.serviceName }, w.patient?.let(::LabPatient), w.sectionId, w.sectionName, w.result.status,
-                w.result.createdAt, w.result.readyAt, w.result.version,
+                w.result.collectedAt, w.result.createdAt, w.result.readyAt, w.result.version,
             )
         }
 

@@ -275,7 +275,8 @@
     "SALARY_MANAGE": "Ish haqi",
     "PATIENT_DELETE": "Bemorni oʻchirish",
     "AGENT_MANAGE": "Agentlar",
-    "PAYMENT_CORRECT": "Toʻlov turini tuzatish"
+    "PAYMENT_CORRECT": "Toʻlov turini tuzatish",
+    "SAMPLE_COLLECT": "Namuna olish (qon olish)"
   },
   "settings": {
     "title": "Sozlamalar",
@@ -452,7 +453,9 @@
       },
       "lab_result": {
         "ready": "Tahlil natijasi tayyor",
-        "corrected": "Tahlil natijasi tuzatildi"
+        "corrected": "Tahlil natijasi tuzatildi",
+        "collected": "Namuna olindi",
+        "collection_undone": "Namuna olish bekor qilindi"
       },
       "ward": {
         "created": "Palata yaratildi",
@@ -509,6 +512,11 @@
         "in": "Omborga kirim",
         "out": "Ombordan chiqim",
         "count": "Ombor sanogʻi"
+      },
+      "lab_tube_type": {
+        "created": "Probirka turi yaratildi",
+        "updated": "Probirka turi oʻzgartirildi",
+        "deleted": "Probirka turi oʻchirildi"
       }
     }
   },
@@ -711,7 +719,11 @@
       "section_in_use": "Boʻlimda {{count}} ta shakl bor (masalan, “{{form}}”). Avval shakllarni boshqa boʻlimga oʻtkazing.",
       "unknown_section": "Boʻlim topilmadi yoki faol emas",
       "service_twice": "Xizmat ikki marta tanlangan",
-      "service_row_missing": "Shaklda bunday koʻrsatkich yoʻq"
+      "service_row_missing": "Shaklda bunday koʻrsatkich yoʻq",
+      "tube_exists": "Bunday nomli probirka bor",
+      "tube_in_use": "Probirka {{count}} ta shaklda tanlangan (masalan, “{{form}}”). Avval shakllarni oʻzgartiring.",
+      "unknown_tube": "Probirka topilmadi yoki faol emas",
+      "sample_in_work": "Laboratoriya bu namuna bilan ishlay boshlagan, bekor qilib boʻlmaydi"
     },
     "shift": {
       "not_open": "Smena ochilmagan. Avval smenani oching.",
@@ -1275,7 +1287,41 @@
     "someRows": "Faqat tanlangan koʻrsatkichlar",
     "noRowsChosen": "Koʻrsatkich tanlanmagan",
     "servicesHint": "Alohida narxli tahlil (ALT) oʻz koʻrsatkichini toʻldiradi; bir tashrifda toʻlangan bir shakldagi tahlillar bitta natija va bitta varaq boʻladi.",
-    "moreServices": "yana {{count}} ta"
+    "moreServices": "yana {{count}} ta",
+    "collection": "Namuna olish",
+    "collectionSubtitle": "Toʻlangan tahlillar probirka boʻyicha guruhlangan: bemor qonni bir marta topshiradi. Probirka olingach “Olindi”ni bosing.",
+    "nothingToCollect": "Hozircha namuna olinadigan bemor yoʻq",
+    "toCollect": "Olish kerak: {{count}}",
+    "collectedToday": "Bugun olindi: {{count}}",
+    "collectAll": "Hammasi olindi ({{count}})",
+    "noTube": "Probirka belgilanmagan",
+    "undoCollect": "Bekor qilish (xato bosilgan)",
+    "collected": "Olindi",
+    "tubes": "Probirkalar",
+    "tubesSubtitle": "Laboratoriya ishlatadigan probirka va idishlar. Har bir tahlil shakliga bittasini tanlang — bir xil probirkadagi tahlillar bitta namunadan qilinadi.",
+    "tubeName": "Probirka nomi",
+    "tubePlaceholder": "Masalan: Zardob (sariq qopqoq)",
+    "newTube": "Probirka qoʻshish",
+    "noTubes": "Hali probirkalar yoʻq",
+    "confirmDeleteTube": "“{{name}}” probirkasini oʻchirasizmi?",
+    "tubeColor": "Qopqoq rangi",
+    "tube": "Probirka (idish)",
+    "tubeHint": "Bir tashrifdagi bir xil probirkali tahlillar namuna olishda birga koʻrsatiladi",
+    "noTubesHint": "Probirkalarni “Probirkalar” boʻlimida qoʻshing",
+    "notCollected": "Namuna olinmagan",
+    "collectedAt": "Namuna olingan",
+    "tubeColors": {
+      "RED": "Qizil",
+      "GOLD": "Toʻq sariq",
+      "YELLOW": "Sariq",
+      "LAVENDER": "Binafsha",
+      "LIGHT_BLUE": "Havorang",
+      "GREEN": "Yashil",
+      "GRAY": "Kulrang",
+      "PINK": "Pushti",
+      "BLACK": "Qora",
+      "WHITE": "Oq"
+    }
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",
