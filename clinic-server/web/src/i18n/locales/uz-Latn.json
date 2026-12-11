@@ -709,7 +709,9 @@
       "value_invalid": "Notoʻgʻri qiymat",
       "section_exists": "Bunday nomli boʻlim bor",
       "section_in_use": "Boʻlimda {{count}} ta shakl bor (masalan, “{{form}}”). Avval shakllarni boshqa boʻlimga oʻtkazing.",
-      "unknown_section": "Boʻlim topilmadi yoki faol emas"
+      "unknown_section": "Boʻlim topilmadi yoki faol emas",
+      "service_twice": "Xizmat ikki marta tanlangan",
+      "service_row_missing": "Shaklda bunday koʻrsatkich yoʻq"
     },
     "shift": {
       "not_open": "Smena ochilmagan. Avval smenani oching.",
@@ -1136,7 +1138,7 @@
       "HEADER": "Sarlavha"
     },
     "rowName": "Koʻrsatkich nomi",
-    "headerPlaceholder": "Boʻlim sarlavhasi",
+    "headerPlaceholder": "Sarlavha (masalan: Jigar koʻrsatkichlari)",
     "unit": "Birlik",
     "decimals": "Kasr xonalari",
     "moveUp": "Yuqoriga",
@@ -1260,10 +1262,20 @@
     "presets": "Tayyor roʻyxat",
     "isNormal": "meʼyor",
     "choiceHint": "Laborant natijani shu roʻyxatdan tanlaydi; belgilanmagan javob meʼyordan tashqari deb belgilanadi.",
-    "typesHelp": "Natija turi: Raqam — son va meʼyor (dan–gacha) · Roʻyxatdan tanlash — oldindan yozilgan javoblar · Musbat / manfiy · Matn — erkin yoziladi · Sarlavha — boʻlim nomi.",
+    "typesHelp": "Natija turi: Raqam — son va meʼyor (dan–gacha) · Roʻyxatdan tanlash — oldindan yozilgan javoblar · Musbat / manfiy · Matn — erkin yoziladi · Sarlavha — bir guruh koʻrsatkichlar ustidagi nom.",
     "presetPlus": "manfiy / + / ++ / +++",
     "presetFound": "topilmadi / topildi",
-    "presetClear": "tiniq / loyqa"
+    "presetClear": "tiniq / loyqa",
+    "autoLink": "Nomi boʻyicha bogʻlash",
+    "autoLinkHint": "Har bir koʻrsatkichni xuddi shu nomli xizmatga bogʻlaydi (ALT → “ALT” xizmati)",
+    "autoLinked": "{{count}} ta xizmat bogʻlandi",
+    "autoLinkedNone": "Koʻrsatkichlar bilan bir xil nomli boʻsh xizmat topilmadi",
+    "findService": "Xizmatni qidirish",
+    "wholeForm": "Butun shakl",
+    "someRows": "Faqat tanlangan koʻrsatkichlar",
+    "noRowsChosen": "Koʻrsatkich tanlanmagan",
+    "servicesHint": "Alohida narxli tahlil (ALT) oʻz koʻrsatkichini toʻldiradi; bir tashrifda toʻlangan bir shakldagi tahlillar bitta natija va bitta varaq boʻladi.",
+    "moreServices": "yana {{count}} ta"
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",

@@ -12,12 +12,14 @@ import { useLabSections, useLabTemplateMutations, useLabTemplates, useServices }
 import type { LabTemplate } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 import { Segmented } from "@medclinic/web-ui/components/Common";
-import { copyOf, LabFormEditor } from "./LabFormEditor";
+import { copyOf, type FormDraft, LabFormEditor } from "./LabFormEditor";
 import { LabSections } from "./LabSections";
 import { ResultEntry } from "./ResultEntry";
 import { WorkList } from "./WorkList";
 
-type Editing = { template?: LabTemplate; initial?: Pick<LabTemplate, "name" | "rows" | "serviceIds" | "sectionId"> };
+const MAX_BADGES = 8;
+
+type Editing = { template?: LabTemplate; initial?: FormDraft };
 
 /** Laboratory: the work list of paid tests (lab workers) and the result forms (who manages them). */
 export function LabPage() {
@@ -107,10 +109,14 @@ function LabForms() {
                 )}
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {x.serviceIds.length === 0 ? (
+                {x.services.length === 0 ? (
                   <span className="text-xs text-amber-700">{t("lab.noServicesLinked")}</span>
                 ) : (
-                  x.serviceIds.map((id) => <Badge key={id} tone="gray">{serviceName.get(id) ?? "—"}</Badge>)
+                  <>
+                    {/* A shared form can hold dozens of tests: the first few, then how many more. */}
+                    {x.services.slice(0, MAX_BADGES).map((l) => <Badge key={l.serviceId} tone="gray">{serviceName.get(l.serviceId) ?? "—"}</Badge>)}
+                    {x.services.length > MAX_BADGES && <Badge tone="gray">{t("lab.moreServices", { count: x.services.length - MAX_BADGES })}</Badge>}
+                  </>
                 )}
               </div>
             </Card>

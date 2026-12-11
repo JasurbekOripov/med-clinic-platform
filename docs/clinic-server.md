@@ -178,11 +178,21 @@ Lab sections (2026-12): the lab creates its own sections (IXLA, IFA, Gematologiy
 remembers its choice), the forms list is grouped by section, and the section is printed under the result title. A
 section that still holds forms cannot be deleted (`lab.section_in_use`); switching it off keeps existing forms.
 
+One form, many services (owner's decision, 2026-12, after reviewing the lab's price list where every analyte — ALT, AST,
+glucose — is priced on its own but filled in on one shared form): a linked service fills either the whole form (a
+panel such as a complete blood count) or only chosen rows (ALT → the ALT row of "Biokimyo"). "Link by name" links every
+row to the free service with the same name (Latin/Cyrillic look-alikes match). Paid services of **one visit** that use
+the same form become **one result**: one line on the work list, only the ordered rows (each under its heading), one
+printed page. A service paid later in the same visit joins that result while it is not ready (the entry screen must
+reload: version conflict); after "Tayyor", or when the form changed since values were first saved, a new result
+starts. Rows removed from a form never hide an ordered test: with none of its rows left, the whole form is shown.
+Headings are "Sarlavha" rows; "Boʻlim" is only the lab section (IXLA, IFA...).
+
 | Module | Contents |
 |---|---|
-| `lab` | result forms (`LAB_TEMPLATES_MANAGE`, now in the Lab role template): rows of kind header / number / choice / positive-negative / text; number rows carry reference ranges qualified by sex, age (days, months, years; upper bound exclusive) and physiological state (pregnancy trimester, cycle phase, postmenopause, custom label), kind normal or critical (partitioning as in CLSI EP28 / HL7 FHIR `ObservationDefinition.qualifiedInterval`). The most specific matching range is used; critical limits are checked first; with no matching range the value is printed without a norm, never guessed. Changing rows stores a new version (results keep theirs). A price-list service has at most one form. Audited. |
+| `lab` | result forms (`LAB_TEMPLATES_MANAGE`, now in the Lab role template): rows of kind header / number / choice / positive-negative / text; number rows carry reference ranges qualified by sex, age (days, months, years; upper bound exclusive) and physiological state (pregnancy trimester, cycle phase, postmenopause, custom label), kind normal or critical (partitioning as in CLSI EP28 / HL7 FHIR `ObservationDefinition.qualifiedInterval`). The most specific matching range is used; critical limits are checked first; with no matching range the value is printed without a norm, never guessed. Changing rows stores a new version (results keep theirs). A price-list service has at most one form, which it fills whole or in chosen rows; one result per form and visit. Audited. |
 
-Results: paid (or Admin-allowed, `VisitItemsAllowed`) services with a form appear on the lab work list in the same
+Results: paid (or Admin-allowed, `VisitItemsAllowed`) services with a form appear on the lab work list (merged per form and visit) in the same
 transaction. The lab (`LAB_WORK`) saves values validated against the form version, picks the patient's state when the
 form has state ranges (norms preview for that state), and presses "Tayyor"; afterwards corrections need a reason, are
 audited and printed. Norms and flags are computed on the server; the entry screen marks ↑ ↓ live with the bounds the

@@ -42,7 +42,7 @@ class LabTemplateApiTest : IntegrationTest() {
     @Test
     fun `the lab creates a form with qualified ranges, editing rows makes a new version`() {
         val created = body(
-            post("/api/v1/lab/templates", """{"name":"Umumiy qon tahlili","serviceIds":["$blood"],"rows":$rows}""", lab)
+            post("/api/v1/lab/templates", """{"name":"Umumiy qon tahlili","services":[{"serviceId":"$blood"}],"rows":$rows}""", lab)
                 .andExpect { status { isCreated() } }.andReturn().response.contentAsString,
         )
         assertThat(created.path("versionNo").asInt()).isEqualTo(1)
@@ -53,17 +53,17 @@ class LabTemplateApiTest : IntegrationTest() {
         // Renaming only keeps the version; changing rows creates version 2.
         val renamed = body(mockMvc.put("/api/v1/lab/templates/$id") {
             with(asStaff(lab)); contentType = MediaType.APPLICATION_JSON
-            content = """{"name":"Qon tahlili (UAK)","serviceIds":["$blood"],"rows":$rows,"version":0}"""
+            content = """{"name":"Qon tahlili (UAK)","services":[{"serviceId":"$blood"}],"rows":$rows,"version":0}"""
         }.andReturn().response.contentAsString)
         assertThat(renamed.path("versionNo").asInt()).isEqualTo(1)
         val edited = body(mockMvc.put("/api/v1/lab/templates/$id") {
             with(asStaff(lab)); contentType = MediaType.APPLICATION_JSON
-            content = """{"name":"Qon tahlili (UAK)","serviceIds":["$blood"],"rows":${rows.replace("\"high\":200", "\"high\":210")},"version":1}"""
+            content = """{"name":"Qon tahlili (UAK)","services":[{"serviceId":"$blood"}],"rows":${rows.replace("\"high\":200", "\"high\":210")},"version":1}"""
         }.andReturn().response.contentAsString)
         assertThat(edited.path("versionNo").asInt()).isEqualTo(2)
         assertThat(jdbc.sql("select count(*) from lab_template_version").query(Long::class.java).single()).isEqualTo(2)
 
-        post("/api/v1/lab/templates", """{"name":"Boshqa","serviceIds":["$blood"],"rows":$rows}""", lab).andExpect {
+        post("/api/v1/lab/templates", """{"name":"Boshqa","services":[{"serviceId":"$blood"}],"rows":$rows}""", lab).andExpect {
             status { isConflict() }
             jsonPath("$.code") { value("lab.service_has_form") }
         }

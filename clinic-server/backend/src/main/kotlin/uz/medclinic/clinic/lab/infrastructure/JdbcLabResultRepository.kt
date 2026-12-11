@@ -7,6 +7,7 @@ import tools.jackson.databind.json.JsonMapper
 import uz.medclinic.clinic.lab.domain.LabResult
 import uz.medclinic.clinic.lab.domain.LabResultRepository
 import uz.medclinic.clinic.lab.domain.PhysioState
+import uz.medclinic.clinic.lab.domain.ResultItem
 import uz.medclinic.clinic.lab.domain.ResultStatus
 import uz.medclinic.clinic.lab.domain.RowValue
 import uz.medclinic.clinic.shared.ClinicContext
@@ -23,23 +24,30 @@ import java.util.UUID
 
 @Repository
 class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: ClinicContext, private val json: JsonMapper) : LabResultRepository {
-    override fun insertIfAbsent(result: LabResult): Boolean {
+    override fun insert(result: LabResult) {
         val identity = clinic.current()
-        return jdbc.sql(
+        jdbc.sql(
             """
-            insert into lab_result (id, clinic_id, branch_id, visit_item_id, visit_id, patient_id, service_name, template_id, status,
-                                    created_at, updated_at, version)
-            values (:id, :clinicId, :branchId, :itemId, :visitId, :patientId, :serviceName, :templateId, 'WAITING', :createdAt, :createdAt, 0)
-            on conflict (visit_item_id) do nothing
+            insert into lab_result (id, clinic_id, branch_id, visit_id, patient_id, template_id, status, created_at, updated_at, version)
+            values (:id, :clinicId, :branchId, :visitId, :patientId, :templateId, :status, :createdAt, :updatedAt, 0)
             """,
         ).param("id", result.id).param("clinicId", identity.clinicId).param("branchId", identity.branchId)
-            .param("itemId", result.visitItemId).param("visitId", result.visitId).param("patientId", result.patientId)
-            .param("serviceName", result.serviceName).param("templateId", result.templateId).param("createdAt", result.createdAt.toDb())
-            .update() == 1
+            .param("visitId", result.visitId).param("patientId", result.patientId).param("templateId", result.templateId)
+            .param("status", result.status.name).param("createdAt", result.createdAt.toDb()).param("updatedAt", result.updatedAt.toDb())
+            .update()
+        writeItems(result)
     }
 
+    override fun covers(visitItemId: UUID): Boolean =
+        jdbc.sql("select exists (select 1 from lab_result_item where visit_item_id = :id)").param("id", visitItemId).query(Boolean::class.java).single()
+
+    override fun lockOpen(visitId: UUID, templateId: UUID): List<LabResult> = withItems(
+        jdbc.sql("select * from lab_result where visit_id = :v and template_id = :t and status <> 'READY' order by created_at, id for update")
+            .param("v", visitId).param("t", templateId).query(::map).list(),
+    )
+
     override fun findById(id: UUID): LabResult? =
-        jdbc.sql("select * from lab_result where id = :id").param("id", id).query(::map).optional().orElse(null)
+        withItems(jdbc.sql("select * from lab_result where id = :id").param("id", id).query(::map).list()).firstOrNull()
 
     override fun update(result: LabResult): LabResult {
         val rows = jdbc.sql(
@@ -58,6 +66,7 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
             .param("correctedAt", result.correctedAt.toDbOrNull()).param("correctionReason", result.correctionReason)
             .param("updatedAt", result.updatedAt.toDb()).param("version", result.version).update()
         requireVersionMatched(rows, "lab_result", result.id)
+        writeItems(result)
         return result.copy(version = result.version + 1)
     }
 
@@ -69,37 +78,69 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
             order by case status when 'READY' then 1 else 0 end, created_at, id
             limit 500
             """,
-        ).param("start", dayStart.toDb()).param("end", dayEnd.toDb()).query(::map).list()
+        ).param("start", dayStart.toDb()).param("end", dayEnd.toDb()).query(::map).list().let(::withItems)
 
     override fun findByPatient(patientId: UUID, readyOnly: Boolean): List<LabResult> =
         jdbc.sql(
             "select * from lab_result where patient_id = :p ${if (readyOnly) "and status = 'READY'" else ""} order by created_at desc, id desc",
-        ).param("p", patientId).query(::map).list()
+        ).param("p", patientId).query(::map).list().let(::withItems)
 
-    private fun map(rs: ResultSet, @Suppress("UNUSED_PARAMETER") row: Int): LabResult {
+    /** Items are only ever added (a paid service never leaves its result), so existing ones are left as they are. */
+    private fun writeItems(result: LabResult) {
+        result.items.forEach { item ->
+            jdbc.sql(
+                """
+                insert into lab_result_item (visit_item_id, result_id, service_name, row_ids, added_at)
+                values (:item, :result, :name, :rows, :at)
+                on conflict (visit_item_id) do nothing
+                """,
+            ).param("item", item.visitItemId).param("result", result.id).param("name", item.serviceName)
+                .param("rows", item.rowIds?.toTypedArray()).param("at", result.updatedAt.toDb()).update()
+        }
+    }
+
+    /** Rows are read first, then the items of all of them in one query. */
+    private fun withItems(list: List<Pending>): List<LabResult> {
+        if (list.isEmpty()) return emptyList()
+        val byResult = jdbc.sql("select * from lab_result_item where result_id = any(:ids) order by added_at, visit_item_id")
+            .param("ids", list.map { it.id }.toTypedArray())
+            .query { rs, _ -> rs.uuid("result_id") to ResultItem(rs.uuid("visit_item_id"), rs.getString("service_name"), rs.uuidSetOrNull("row_ids")) }
+            .list().groupBy({ it.first }, { it.second })
+        // A result row is written together with its first item, so every result has items.
+        return list.map { it.build(byResult[it.id].orEmpty()) }
+    }
+
+    private class Pending(val id: UUID, val build: (List<ResultItem>) -> LabResult)
+
+    private fun map(rs: ResultSet, @Suppress("UNUSED_PARAMETER") row: Int): Pending {
         val raw: Map<String, RowValue> = json.readValue(rs.getString("values"), object : TypeReference<Map<String, RowValue>>() {})
-        return LabResult(
-            id = rs.uuid("id"),
-            visitItemId = rs.uuid("visit_item_id"),
-            visitId = rs.uuid("visit_id"),
-            patientId = rs.uuid("patient_id"),
-            serviceName = rs.getString("service_name"),
-            templateId = rs.uuid("template_id"),
-            templateVersionId = rs.uuidOrNull("template_version_id"),
-            state = PhysioState.valueOf(rs.getString("state")),
-            customState = rs.getString("custom_state"),
-            values = raw.mapKeys { UUID.fromString(it.key) },
-            comment = rs.getString("comment"),
-            status = ResultStatus.valueOf(rs.getString("status")),
-            enteredBy = rs.uuidOrNull("entered_by"),
-            readyBy = rs.uuidOrNull("ready_by"),
-            readyByName = rs.getString("ready_by_name"),
-            readyAt = rs.instantOrNull("ready_at"),
-            correctedAt = rs.instantOrNull("corrected_at"),
-            correctionReason = rs.getString("correction_reason"),
-            createdAt = rs.instant("created_at"),
-            updatedAt = rs.instant("updated_at"),
-            version = rs.getInt("version"),
-        )
+        val id = rs.uuid("id")
+        val visitId = rs.uuid("visit_id")
+        val patientId = rs.uuid("patient_id")
+        val templateId = rs.uuid("template_id")
+        val templateVersionId = rs.uuidOrNull("template_version_id")
+        val state = PhysioState.valueOf(rs.getString("state"))
+        val customState = rs.getString("custom_state")
+        val comment = rs.getString("comment")
+        val status = ResultStatus.valueOf(rs.getString("status"))
+        val enteredBy = rs.uuidOrNull("entered_by")
+        val readyBy = rs.uuidOrNull("ready_by")
+        val readyByName = rs.getString("ready_by_name")
+        val readyAt = rs.instantOrNull("ready_at")
+        val correctedAt = rs.instantOrNull("corrected_at")
+        val correctionReason = rs.getString("correction_reason")
+        val createdAt = rs.instant("created_at")
+        val updatedAt = rs.instant("updated_at")
+        val version = rs.getInt("version")
+        return Pending(id) { items ->
+            LabResult(
+                id, visitId, patientId, items, templateId, templateVersionId, state, customState, raw.mapKeys { UUID.fromString(it.key) }, comment,
+                status, enteredBy, readyBy, readyByName, readyAt, correctedAt, correctionReason, createdAt, updatedAt, version,
+            )
+        }
     }
 }
+
+/** A nullable `uuid[]` column as a set. */
+internal fun ResultSet.uuidSetOrNull(column: String): Set<UUID>? =
+    getArray(column)?.let { (it.array as Array<*>).mapTo(linkedSetOf()) { v -> v as UUID } }

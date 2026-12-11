@@ -11,7 +11,8 @@ data class LabTemplate(
     val name: String,
     /** The lab section that runs this test (IXLA, IFA...); null = not assigned. */
     val sectionId: UUID?,
-    val serviceIds: Set<UUID>,
+    /** Price-list services filled in with this form, each with the rows it fills (null = the whole form). */
+    val services: List<ServiceLink>,
     val rows: List<FormRow>,
     /** Number of the current rows version (1, 2, ...); results reference a specific version. */
     val versionNo: Int,
@@ -23,7 +24,27 @@ data class LabTemplate(
     val deletedAt: Instant?,
     val version: Int,
 ) {
+    val serviceIds: Set<UUID> get() = services.mapTo(mutableSetOf()) { it.serviceId }
+
+    fun linkOf(serviceId: UUID): ServiceLink? = services.firstOrNull { it.serviceId == serviceId }
+
     companion object {
+        /**
+         * A service may fill only some rows (ALT → the ALT row of "Biokimyo"); those rows must exist and hold values.
+         * Errors point at `services[i].rowIds` so the editor can show them next to the service.
+         */
+        fun checkLinks(links: List<ServiceLink>, rows: List<FormRow>) {
+            val valueRows = rows.filter { it.kind != RowKind.HEADER }.mapTo(mutableSetOf()) { it.id }
+            val errors = mutableListOf<FieldViolation>()
+            if (links.map { it.serviceId }.toSet().size != links.size) errors += FieldViolation("services", "lab.service_twice")
+            links.forEachIndexed { i, link ->
+                val chosen = link.rowIds ?: return@forEachIndexed
+                if (chosen.isEmpty()) errors += FieldViolation("services[$i].rowIds", "validation.not_empty")
+                else if (!valueRows.containsAll(chosen)) errors += FieldViolation("services[$i].rowIds", "lab.service_row_missing")
+            }
+            if (errors.isNotEmpty()) throw ValidationException(errors)
+        }
+
         /** Cleans names and validates the whole form; throws with every problem at once. */
         fun validated(name: String?, rows: List<FormRow>): Pair<String, List<FormRow>> {
             val errors = mutableListOf<FieldViolation>()

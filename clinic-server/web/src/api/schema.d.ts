@@ -2390,7 +2390,7 @@ export interface components {
             name?: string | null;
             /** Format: uuid */
             sectionId?: string | null;
-            serviceIds: string[];
+            services: components["schemas"]["ServiceLink"][];
             rows: components["schemas"]["FormRow"][];
             active: boolean;
             /** Format: int32 */
@@ -2410,13 +2410,18 @@ export interface components {
             high?: number | null;
             text?: string | null;
         };
+        ServiceLink: {
+            /** Format: uuid */
+            serviceId: string;
+            rowIds?: string[] | null;
+        };
         LabTemplateResponse: {
             /** Format: uuid */
             id: string;
             name: string;
             /** Format: uuid */
             sectionId?: string | null;
-            serviceIds: string[];
+            services: components["schemas"]["ServiceLink"][];
             rows: components["schemas"]["FormRow"][];
             /** Format: int32 */
             versionNo: number;
@@ -2474,6 +2479,7 @@ export interface components {
             /** Format: uuid */
             visitId: string;
             serviceName: string;
+            services: string[];
             templateName?: string | null;
             sectionName?: string | null;
             patient?: components["schemas"]["LabPatient"] | null;
@@ -3553,6 +3559,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             serviceName: string;
+            services: string[];
             patient?: components["schemas"]["LabPatient"] | null;
             /** Format: uuid */
             sectionId?: string | null;

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController
 import uz.medclinic.clinic.lab.application.LabTemplateService
 import uz.medclinic.clinic.lab.domain.FormRow
 import uz.medclinic.clinic.lab.domain.LabTemplate
+import uz.medclinic.clinic.lab.domain.ServiceLink
 import uz.medclinic.clinic.shared.Permissions
 import uz.medclinic.platform.domain.ValidationException
 import java.time.Instant
@@ -26,20 +27,21 @@ data class LabTemplateResponse(
     val id: UUID,
     val name: String,
     val sectionId: UUID?,
-    val serviceIds: List<UUID>,
+    /** Each linked service with the rows it fills (rowIds null = the whole form). */
+    val services: List<ServiceLink>,
     val rows: List<FormRow>,
     val versionNo: Int,
     val active: Boolean,
     val updatedAt: Instant,
     val version: Int,
 ) {
-    constructor(t: LabTemplate) : this(t.id, t.name, t.sectionId, t.serviceIds.sorted(), t.rows, t.versionNo, t.active, t.updatedAt, t.version)
+    constructor(t: LabTemplate) : this(t.id, t.name, t.sectionId, t.services, t.rows, t.versionNo, t.active, t.updatedAt, t.version)
 }
 
 data class LabTemplateRequest(
     @field:Size(max = 200) val name: String?,
     val sectionId: UUID? = null,
-    @field:Size(max = 50) val serviceIds: Set<UUID> = emptySet(),
+    @field:Size(max = 200) val services: List<ServiceLink> = emptyList(),
     @field:Size(max = 200) val rows: List<FormRow> = emptyList(),
     val active: Boolean = true,
     val version: Int? = null,
@@ -60,12 +62,12 @@ class LabTemplateController(private val templates: LabTemplateService) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(Permissions.HAS_LAB_TEMPLATES_MANAGE)
-    fun create(@Valid @RequestBody body: LabTemplateRequest) = LabTemplateResponse(templates.create(body.name, body.sectionId, body.serviceIds, body.rows, body.active))
+    fun create(@Valid @RequestBody body: LabTemplateRequest) = LabTemplateResponse(templates.create(body.name, body.sectionId, body.services, body.rows, body.active))
 
     @PutMapping("/{id}")
     @PreAuthorize(Permissions.HAS_LAB_TEMPLATES_MANAGE)
     fun update(@PathVariable id: UUID, @Valid @RequestBody body: LabTemplateRequest) = LabTemplateResponse(
-        templates.update(id, body.version ?: throw ValidationException("version", "validation.not_null"), body.name, body.sectionId, body.serviceIds, body.rows, body.active),
+        templates.update(id, body.version ?: throw ValidationException("version", "validation.not_null"), body.name, body.sectionId, body.services, body.rows, body.active),
     )
 
     @DeleteMapping("/{id}")

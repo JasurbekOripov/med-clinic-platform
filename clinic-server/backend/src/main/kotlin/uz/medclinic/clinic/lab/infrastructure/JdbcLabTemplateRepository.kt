@@ -8,6 +8,7 @@ import tools.jackson.databind.json.JsonMapper
 import uz.medclinic.clinic.lab.domain.FormRow
 import uz.medclinic.clinic.lab.domain.LabTemplate
 import uz.medclinic.clinic.lab.domain.LabTemplateRepository
+import uz.medclinic.clinic.lab.domain.ServiceLink
 import uz.medclinic.clinic.shared.ClinicContext
 import uz.medclinic.common.Ids
 import uz.medclinic.platform.domain.DomainException
@@ -77,8 +78,9 @@ class JdbcLabTemplateRepository(private val jdbc: JdbcClient, private val clinic
         jdbc.sql("delete from lab_template_service where template_id = :id").param("id", t.id).update()
         if (t.deletedAt != null) return
         unique {
-            t.serviceIds.forEach {
-                jdbc.sql("insert into lab_template_service (template_id, service_id) values (:t, :s)").param("t", t.id).param("s", it).update()
+            t.services.forEach {
+                jdbc.sql("insert into lab_template_service (template_id, service_id, row_ids) values (:t, :s, :rows)")
+                    .param("t", t.id).param("s", it.serviceId).param("rows", it.rowIds?.toTypedArray()).update()
             }
         }
     }
@@ -92,9 +94,11 @@ class JdbcLabTemplateRepository(private val jdbc: JdbcClient, private val clinic
             """,
         ).params(params).query(::map).list()
         if (list.isEmpty()) return list
-        val services = jdbc.sql("select * from lab_template_service where template_id = any(:ids)").param("ids", list.map { it.id }.toTypedArray())
-            .query { rs, _ -> rs.uuid("template_id") to rs.uuid("service_id") }.list().groupBy({ it.first }, { it.second })
-        return list.map { it.copy(serviceIds = services[it.id].orEmpty().toSet()) }
+        val services = jdbc.sql("select * from lab_template_service where template_id = any(:ids) order by service_id")
+            .param("ids", list.map { it.id }.toTypedArray())
+            .query { rs, _ -> rs.uuid("template_id") to ServiceLink(rs.uuid("service_id"), rs.uuidSetOrNull("row_ids")) }
+            .list().groupBy({ it.first }, { it.second })
+        return list.map { it.copy(services = services[it.id].orEmpty()) }
     }
 
     private fun parse(rows: String): List<FormRow> = json.readValue(rows, object : TypeReference<List<FormRow>>() {})
@@ -110,7 +114,7 @@ class JdbcLabTemplateRepository(private val jdbc: JdbcClient, private val clinic
         id = rs.uuid("id"),
         name = rs.getString("name"),
         sectionId = rs.getObject("section_id", UUID::class.java),
-        serviceIds = emptySet(),
+        services = emptyList(),
         rows = parse(rs.getString("rows")),
         versionNo = rs.getInt("current_version"),
         versionId = rs.uuid("version_id"),

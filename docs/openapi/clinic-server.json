@@ -5978,15 +5978,13 @@
             "type" : [ "string", "null" ],
             "format" : "uuid"
           },
-          "serviceIds" : {
+          "services" : {
             "type" : "array",
             "items" : {
-              "type" : "string",
-              "format" : "uuid"
+              "$ref" : "#/components/schemas/ServiceLink"
             },
-            "maxItems" : 50,
-            "minItems" : 0,
-            "uniqueItems" : true
+            "maxItems" : 200,
+            "minItems" : 0
           },
           "rows" : {
             "type" : "array",
@@ -6004,7 +6002,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "active", "rows", "serviceIds" ]
+        "required" : [ "active", "rows", "services" ]
       },
       "ReferenceRange" : {
         "type" : "object",
@@ -6050,6 +6048,24 @@
         },
         "required" : [ "kind", "sex", "state" ]
       },
+      "ServiceLink" : {
+        "type" : "object",
+        "properties" : {
+          "serviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "rowIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "serviceId" ]
+      },
       "LabTemplateResponse" : {
         "type" : "object",
         "properties" : {
@@ -6064,11 +6080,10 @@
             "type" : [ "string", "null" ],
             "format" : "uuid"
           },
-          "serviceIds" : {
+          "services" : {
             "type" : "array",
             "items" : {
-              "type" : "string",
-              "format" : "uuid"
+              "$ref" : "#/components/schemas/ServiceLink"
             }
           },
           "rows" : {
@@ -6093,7 +6108,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "active", "id", "name", "rows", "serviceIds", "updatedAt", "version", "versionNo" ]
+        "required" : [ "active", "id", "name", "rows", "services", "updatedAt", "version", "versionNo" ]
       },
       "LabSectionRequest" : {
         "type" : "object",
@@ -6223,6 +6238,12 @@
           "serviceName" : {
             "type" : "string"
           },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "templateName" : {
             "type" : [ "string", "null" ]
           },
@@ -6288,7 +6309,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "createdAt", "customStates", "id", "rows", "serviceName", "state", "status", "usesStates", "version", "visitId" ]
+        "required" : [ "createdAt", "customStates", "id", "rows", "serviceName", "services", "state", "status", "usesStates", "version", "visitId" ]
       },
       "ResultRowResponse" : {
         "type" : "object",
@@ -9067,6 +9088,12 @@
           "serviceName" : {
             "type" : "string"
           },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "patient" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/LabPatient"
@@ -9098,7 +9125,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "createdAt", "id", "serviceName", "status", "version" ]
+        "required" : [ "createdAt", "id", "serviceName", "services", "status", "version" ]
       },
       "BedResponse" : {
         "type" : "object",

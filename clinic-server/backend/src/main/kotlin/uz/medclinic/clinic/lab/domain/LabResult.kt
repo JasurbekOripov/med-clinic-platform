@@ -13,12 +13,13 @@ enum class ResultStatus { WAITING, DRAFT, READY }
 /** One entered value; which field is used depends on the row kind. */
 data class RowValue(val number: BigDecimal? = null, val choice: String? = null, val positive: Boolean? = null, val text: String? = null)
 
+/** One job for the lab and one page for the patient: the services of a visit that use the same form. */
 data class LabResult(
     val id: UUID,
-    val visitItemId: UUID,
     val visitId: UUID,
     val patientId: UUID,
-    val serviceName: String,
+    /** The paid services this result covers, in the order they were paid; never empty. */
+    val items: List<ResultItem>,
     val templateId: UUID,
     /** Fixed when values are first saved; until then the form's current version is shown. */
     val templateVersionId: UUID?,
@@ -37,6 +38,26 @@ data class LabResult(
     val updatedAt: Instant,
     val version: Int,
 ) {
+    init {
+        require(items.isNotEmpty()) { "a result covers at least one service" }
+    }
+
+    /** "ALT, AST, Glyukoza": the services as the work list and the printout name them. */
+    val serviceName: String get() = items.joinToString(", ") { it.serviceName }
+
+    /**
+     * Another paid service of the same visit and form joins this result while the lab is still on it. Once the form
+     * version is fixed by a first save, only the same version can take it: rows of a newer one might not be there.
+     */
+    fun canTake(currentVersionId: UUID): Boolean =
+        status != ResultStatus.READY && (templateVersionId == null || templateVersionId == currentVersionId)
+
+    fun withItem(item: ResultItem, now: Instant): LabResult {
+        if (status == ResultStatus.READY) throw DomainException("lab.result_ready")
+        if (items.any { it.visitItemId == item.visitItemId }) return this
+        return copy(items = items + item, updatedAt = now)
+    }
+
     fun saveDraft(entry: ResultEntry, versionId: UUID, by: UUID, now: Instant): LabResult {
         if (status == ResultStatus.READY) throw DomainException("lab.result_ready")
         return withEntry(entry, versionId).copy(status = ResultStatus.DRAFT, enteredBy = by, updatedAt = now)
@@ -106,10 +127,17 @@ data class ResultEntry(val state: PhysioState, val customState: String?, val val
 }
 
 interface LabResultRepository {
-    /** False when a result for this service already exists (events may repeat: allowed, then paid). */
-    fun insertIfAbsent(result: LabResult): Boolean
+    fun insert(result: LabResult)
     fun findById(id: UUID): LabResult?
+
+    /** Saves the result and adds items it does not have yet; bumps the version (an open entry screen must reload). */
     fun update(result: LabResult): LabResult
+
+    /** True when this paid service already has a result (events may repeat: allowed, then paid). */
+    fun covers(visitItemId: UUID): Boolean
+
+    /** Results of this visit and form the lab has not finished, locked for adding a service. */
+    fun lockOpen(visitId: UUID, templateId: UUID): List<LabResult>
 
     /** Not yet ready (any day) plus everything created on [day]. */
     fun workList(dayStart: Instant, dayEnd: Instant): List<LabResult>

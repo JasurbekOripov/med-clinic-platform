@@ -70,7 +70,7 @@ function Section({ title, items, onOpen }: { title: string; items: LabWorkItem[]
                 <Icon className={cn("size-5 shrink-0", w.status === "READY" ? "text-emerald-600" : w.status === "DRAFT" ? "text-amber-600" : "text-muted-foreground")} aria-hidden />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{w.patient?.fullName ?? "—"}</div>
-                  <div className="text-sm text-muted-foreground">{w.serviceName} · {t("patients.card")} {w.patient?.cardNo} · {formatDateTime(w.createdAt)}</div>
+                  <div className="truncate text-sm text-muted-foreground">{w.serviceName} · {t("patients.card")} {w.patient?.cardNo} · {formatDateTime(w.createdAt)}</div>
                 </div>
                 <Badge tone={TONE[w.status]}>{t(`lab.status.${w.status}`)}</Badge>
               </button>

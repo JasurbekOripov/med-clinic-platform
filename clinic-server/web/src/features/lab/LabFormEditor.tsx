@@ -14,6 +14,8 @@ import { useLabSections, useLabTemplateMutations, useLabTemplates, useServiceGro
 import type { FormRow, LabTemplate, PhysioState, ReferenceRange, RowKind } from "@/api/types";
 import { decimalsOf, formatRangeText, newRange, parseDecimal, parsePastedRows } from "./rangeText";
 import { refLabel } from "./refLabel";
+import { ServicePicker } from "./ServicePicker";
+import { type Links, pruneLinks } from "./serviceLinks";
 import { uuid } from "./uuid";
 
 const EXTRA_KINDS: RowKind[] = ["HEADER", "CHOICE", "POS_NEG", "TEXT"];
@@ -33,9 +35,11 @@ function newRow(kind: RowKind): FormRow {
   };
 }
 
+export type FormDraft = Pick<LabTemplate, "name" | "rows" | "services" | "sectionId">;
+
 /** A copy of [source] for "Copy form": new row ids, no services (a service can have only one form). */
-export function copyOf(source: LabTemplate, suffix: string): Pick<LabTemplate, "name" | "rows" | "serviceIds" | "sectionId"> {
-  return { name: `${source.name} ${suffix}`, sectionId: source.sectionId, serviceIds: [], rows: source.rows.map((r) => ({ ...r, id: uuid() })) };
+export function copyOf(source: LabTemplate, suffix: string): FormDraft {
+  return { name: `${source.name} ${suffix}`, sectionId: source.sectionId, services: [], rows: source.rows.map((r) => ({ ...r, id: uuid() })) };
 }
 
 type RangeTarget = { row: number; range: number };
@@ -51,7 +55,7 @@ export function LabFormEditor({
   onClose,
 }: {
   template?: LabTemplate;
-  initial?: Pick<LabTemplate, "name" | "rows" | "serviceIds" | "sectionId">;
+  initial?: FormDraft;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -61,8 +65,10 @@ export function LabFormEditor({
   const groups = useServiceGroups();
   const source = template ?? initial;
   const [name, setName] = React.useState(source?.name ?? "");
-  const [serviceIds, setServiceIds] = React.useState<Set<string>>(new Set(source?.serviceIds ?? []));
+  const [links, setLinks] = React.useState<Links>(() => new Map((source?.services ?? []).map((l) => [l.serviceId, l.rowIds ?? null])));
   const [rows, setRows] = React.useState<FormRow[]>(source?.rows ?? [newRow("NUMBER")]);
+  // A deleted row leaves the services that filled it.
+  React.useEffect(() => setLinks((l) => pruneLinks(l, rows)), [rows]);
   const [active, setActive] = React.useState(template?.active ?? true);
   const [sectionId, setSectionId] = React.useState<string | null>(template?.sectionId ?? initial?.sectionId ?? null);
   const sections = useLabSections();
@@ -84,9 +90,11 @@ export function LabFormEditor({
     });
   const addRow = (kind: RowKind) => setRows((rs) => [...rs.filter((r) => !isBlank(r)), newRow(kind)]);
 
-  const takenBy = new Map((all.data ?? []).filter((x) => x.id !== template?.id).flatMap((x) => x.serviceIds.map((s) => [s, x.name] as const)));
-  const labServices = (services.data ?? []).filter((s) => !s.perDoctor && (s.active || serviceIds.has(s.id)));
+  const takenBy = new Map((all.data ?? []).filter((x) => x.id !== template?.id).flatMap((x) => x.services.map((s) => [s.serviceId, x.name] as const)));
   const groupName = new Map((groups.data ?? []).map((g) => [g.id, g.name]));
+  const labServices = (services.data ?? [])
+    .filter((s) => !s.perDoctor && (s.active || links.has(s.id)))
+    .map((s) => ({ id: s.id, name: s.name, groupName: groupName.get(s.groupId) }));
 
   // A norm line left without numbers or text says nothing: drop it instead of storing an empty norm.
   const submit = () =>
@@ -96,7 +104,7 @@ export function LabFormEditor({
         body: {
           name,
           sectionId,
-          serviceIds: [...serviceIds],
+          services: [...links].map(([serviceId, rowIds]) => ({ serviceId, rowIds })),
           // Results keep at least the norm's decimals (0,240 with a 0,108–0,282 norm), never fewer than set before.
           rows: rows.map((r) => {
             const ranges = r.ranges.filter(hasNorm);
@@ -142,32 +150,7 @@ export function LabFormEditor({
             {t("lab.activeLabel")}
           </label>
         </div>
-        <div>
-          <div className="mb-1.5 text-sm font-medium">{t("lab.services")}</div>
-          <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
-            {labServices.length === 0 ? (
-              <p className="px-3 py-2 text-sm text-muted-foreground">{t("queues.noServices")}</p>
-            ) : (
-              labServices.map((s) => {
-                const other = takenBy.get(s.id);
-                return (
-                  <label key={s.id} className={cn("flex items-center gap-3 px-3 py-1.5 text-sm", other ? "opacity-60" : "cursor-pointer")}>
-                    <input
-                      type="checkbox"
-                      className="size-4 accent-primary"
-                      disabled={Boolean(other)}
-                      checked={serviceIds.has(s.id)}
-                      onChange={(e) => setServiceIds((c) => { const n = new Set(c); if (e.target.checked) n.add(s.id); else n.delete(s.id); return n; })}
-                    />
-                    <span className="flex-1">{s.name} <span className="text-xs text-muted-foreground">· {groupName.get(s.groupId)}</span></span>
-                    {other && <span className="text-xs text-muted-foreground">{other}</span>}
-                  </label>
-                );
-              })
-            )}
-          </div>
-          {err("serviceIds") && <p className="mt-1 text-xs font-medium text-danger">{err("serviceIds")}</p>}
-        </div>
+        <ServicePicker services={labServices} rows={rows} links={links} onChange={setLinks} takenBy={takenBy} errorAt={err} />
       </Card>
 
       {err("rows") && <p className="mb-3 text-sm font-medium text-danger">{err("rows")}</p>}

@@ -56,6 +56,7 @@ export type Ticket = S["TicketResponse"];
 export type Conclusion = S["ConclusionResponse"];
 export type ConclusionTemplate = S["TemplateResponse"];
 export type LabTemplate = S["LabTemplateResponse"];
+export type ServiceLink = S["ServiceLink"];
 export type LabSection = S["LabSectionResponse"];
 export type Operation = S["OperationResponse"];
 export type TelegramStatus = S["TelegramStatusResponse"];
