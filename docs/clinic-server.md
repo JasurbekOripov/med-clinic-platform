@@ -160,9 +160,20 @@ Result entry and the printout show the same columns; the chosen norm comes from 
 digits are never rounded away when printed.
 
 Printed result (2026-12, after the owner's sample form): a patient table (name, birth date / sex, card, test and
-result dates, section), the test title, then indicator · result · norm · unit; the norm column lists every group's
+result dates), the test title, then indicator · result · norm · unit; the norm column lists every group's
 norm ("Erkak 130–160; Ayol 120–140"), numbers are printed with a decimal comma, and a row keeps at least as many
-decimals as its norms use. "Tanlov" answers are typed in one line and the normal ones are clicked.
+decimals as its norms use. "Tanlov" answers are typed in one line and the normal ones are clicked. The lab section is
+not printed (owner's decision, 2026-12-12: it is for the lab and doctors only), nor is the sample-taken time (kept on
+record and on the entry screen). The clinic's address and phone come from
+Sozlamalar and print in the letterhead only when filled in.
+
+A4 printouts (all of them) use a zero page margin so Chrome/Edge print no header or footer (page address such as
+"localhost:8081", date, title); the document keeps 15 mm margins itself, repeated on every page (owner's request,
+2026-12-12). Older browsers or Firefox may still print them: untick "Headers and footers" in the print dialog.
+
+Work list stages (owner's request, 2026-12-12): tabs above the list — **Hammasi**, **Yangi** (sample not taken),
+**Namuna olingan** (sample taken or values being entered, not ready) and **Natija tayyor** — with counts, combined with
+the section filter. Derived on the client from `status` and `collectedAt` (`features/lab/workStage.ts`).
 
 Result types in the form editor (2026-12, following common LIS practice: numeric with low/high limits, a value
 list with answers marked normal, free text with a written normal result): **Raqam** — norm as two fields, from and to
@@ -175,7 +186,7 @@ the internet-facing Vendor Platform keeps 8.
 
 Lab sections (2026-12): the lab creates its own sections (IXLA, IFA, Gematologiya, ...) under Laboratoriya → Boʻlimlar
 (`LAB_TEMPLATES_MANAGE`); each form belongs to at most one section. The work list filters by section (each lab PC
-remembers its choice), the forms list is grouped by section, and the section is printed under the result title. A
+remembers its choice), and the forms list is grouped by section; the section is not printed on the result. A
 section that still holds forms cannot be deleted (`lab.section_in_use`); switching it off keeps existing forms.
 
 One form, many services (owner's decision, 2026-12, after reviewing the lab's price list where every analyte — ALT, AST,
@@ -196,7 +207,39 @@ blood count in another — so one needle fills every tube. "Olindi" marks every 
 audited); "Hammasi olindi" does the whole visit; a mistake can be undone while the lab has not started (`lab.sample_in_work`).
 A test paid after its tube was taken needs a tube of its own and is listed again. The work list marks tests whose
 sample is not taken, without blocking them: when the lab draws the sample itself, entering values marks it taken. The
-entry screen and the printout show when the sample was taken. Not yet: barcode tube labels (label printer unknown).
+entry screen shows when the sample was taken and by whom; the printed result does not (owner's request, 2026-12-12). Not yet: barcode tube labels (label printer unknown).
+
+Lab categories and prices (owner's decision, 2026-12-12: "reception sees Bioximiya, clicks it and sees ALT, AST"; the
+lab sets its own prices): every lab section is also a price-list group of the same name (V35 links existing sections,
+reusing a same-name group). The lab prices its forms itself in the form editor with `LAB_PRICES_MANAGE` (new; in the
+Lab role template, V35 adds it to existing Lab roles; the Admin can take it away; `PRICE_LIST_MANAGE` also works), per
+form: **Butun shakl** — one service and price for the whole form (a blood count), or **Har koʻrsatkich** — a price per
+row (ALT, AST...; a price on a heading prices the rows under it). The services are created, renamed and switched off
+by the server in the section's group (`catalog.api.LabPriceList`, audited as by the lab), so nobody makes a separate
+service to link. Forms linked by hand before stay as they were until the lab prices them. Ordering on Reception
+shows the categories as an accordion: a click opens the category's services in place, a second click closes it (owner's
+request, 2026-12-12); typing searches everything.
+
+Forms with columns (2026-12-12, from the lab's blanks): a form may have 2–8 columns (smear from 3 points: Uretra /
+Vagina / Servikal; titres 1:50 … 1:600; Zimnitsky). Such a form has only heading and text rows; each text row has a
+norm per column and is filled cell by cell, and printed as a table.
+
+Default result (owner's request, 2026-12-12: smear results are "abs" unless something is found): a text row may have a
+default (`FormRow.defaultText`, up to 200 characters). A new analysis (status WAITING, also after a retake) opens with
+it in every empty cell; the lab changes only what it found. Once values are saved, the lab's own text is kept.
+
+History (owner's request, 2026-12-12: "a result from 6 months ago"): Laboratoriya → **Tarix** (`LAB_WORK`) finds results
+by the day they arrived (calendar, ◀ ▶) or by patient, any status (`GET /api/v1/lab/history?date=` or `?patientId=`);
+the day or patient stays chosen after opening a result.
+
+Cancel and retake (owner's request, 2026-12-12): the lab (`LAB_WORK`) can **cancel** an open analysis or send it to
+**retake** (new sample), each with a reason (required, up to 500 characters, audited). A cancelled result is closed:
+it shows on the work list for that day with the reason and cannot be edited (`lab.result_cancelled`); the payment is
+not changed (a refund is a cashier action). A retake clears the values and the sample time, so the tube appears
+again under Namuna olish with the reason; the reason stays on the result.
+
+The clinic's own Word blanks were turned into 19 draft forms (outside the program, in a script the clinic runs with
+its own login); the program still ships no medical defaults.
 
 | Module | Contents |
 |---|---|

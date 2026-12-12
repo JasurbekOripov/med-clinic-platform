@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleDashed, PencilLine } from "lucide-react";
+import { Ban, CheckCircle2, CircleDashed, PencilLine } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState, ErrorState, Segmented, Spinner } from "@medclinic/web-ui/components/Common";
@@ -9,13 +9,14 @@ import { safeStorage as storage } from "@medclinic/web-ui/lib/storage";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import { useLabWork } from "@/api/hooks";
 import type { LabWorkItem } from "@/api/types";
+import { matchesStage, STAGE_FILTERS, type StageFilter } from "./workStage";
 
 const LAST_SECTION = "clinic.lab.section";
 const ALL = "all";
 const NONE = "none";
 
-const ICON = { WAITING: CircleDashed, DRAFT: PencilLine, READY: CheckCircle2 } as const;
-const TONE = { WAITING: "gray", DRAFT: "amber", READY: "green" } as const;
+const ICON = { WAITING: CircleDashed, DRAFT: PencilLine, READY: CheckCircle2, CANCELLED: Ban } as const;
+const TONE = { WAITING: "gray", DRAFT: "amber", READY: "green", CANCELLED: "red" } as const;
 
 /** Paid (or Admin-allowed) tests: still to do first (any day), then today's finished ones. Refreshes by itself. */
 export function WorkList({ onOpen }: { onOpen: (id: string) => void }) {
@@ -23,6 +24,8 @@ export function WorkList({ onOpen }: { onOpen: (id: string) => void }) {
   const { data, isPending, error, refetch } = useLabWork();
   // Each lab PC remembers its section (the IFA room keeps seeing IFA work).
   const [section, setSection] = React.useState<string>(() => storage.get(LAST_SECTION) ?? ALL);
+  // Who still has to give a sample, who gave it, whose results are ready.
+  const [stage, setStage] = React.useState<StageFilter>("ALL");
   if (isPending) return <Spinner />;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (data.length === 0) return <Card><EmptyState text={t("lab.noWork")} /></Card>;
@@ -30,9 +33,11 @@ export function WorkList({ onOpen }: { onOpen: (id: string) => void }) {
   const options = new Map<string, string>();
   for (const w of data) options.set(w.sectionId ?? NONE, w.sectionName ?? t("lab.noSection"));
   const chosen = section === ALL || options.has(section) ? section : ALL;
-  const visible = chosen === ALL ? data : data.filter((w) => (w.sectionId ?? NONE) === chosen);
-  const open = visible.filter((w) => w.status !== "READY");
+  const inSection = chosen === ALL ? data : data.filter((w) => (w.sectionId ?? NONE) === chosen);
+  const visible = inSection.filter((w) => matchesStage(w, stage));
+  const open = visible.filter((w) => w.status === "WAITING" || w.status === "DRAFT");
   const done = visible.filter((w) => w.status === "READY");
+  const cancelled = visible.filter((w) => w.status === "CANCELLED");
   const choose = (v: string) => {
     setSection(v);
     storage.set(LAST_SECTION, v);
@@ -49,13 +54,20 @@ export function WorkList({ onOpen }: { onOpen: (id: string) => void }) {
           ]}
         />
       )}
-      <Section title={t("lab.toDo", { count: open.length })} items={open} onOpen={onOpen} />
-      {done.length > 0 && <Section title={t("lab.doneToday", { count: done.length })} items={done} onOpen={onOpen} />}
+      <Segmented
+        value={stage}
+        onChange={setStage}
+        options={STAGE_FILTERS.map((s) => ({ value: s, label: t(`lab.stage.${s}`), count: inSection.filter((w) => matchesStage(w, s)).length }))}
+      />
+      {visible.length === 0 && <Card><EmptyState text={t("lab.stageEmpty")} /></Card>}
+      <WorkSection title={t("lab.toDo", { count: open.length })} items={open} onOpen={onOpen} />
+      {done.length > 0 && <WorkSection title={t("lab.doneToday", { count: done.length })} items={done} onOpen={onOpen} />}
+      {cancelled.length > 0 && <WorkSection title={t("lab.cancelledToday", { count: cancelled.length })} items={cancelled} onOpen={onOpen} />}
     </div>
   );
 }
 
-function Section({ title, items, onOpen }: { title: string; items: LabWorkItem[]; onOpen: (id: string) => void }) {
+export function WorkSection({ title, items, onOpen }: { title: string; items: LabWorkItem[]; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   if (items.length === 0) return null;
   return (
@@ -66,13 +78,15 @@ function Section({ title, items, onOpen }: { title: string; items: LabWorkItem[]
           const Icon = ICON[w.status];
           return (
             <li key={w.id}>
-              <button type="button" onClick={() => onOpen(w.id)} className={cn("flex w-full items-center gap-4 px-5 py-3 text-left hover:bg-muted", w.status === "READY" && "opacity-70")}>
-                <Icon className={cn("size-5 shrink-0", w.status === "READY" ? "text-emerald-600" : w.status === "DRAFT" ? "text-amber-600" : "text-muted-foreground")} aria-hidden />
+              <button type="button" onClick={() => onOpen(w.id)} className={cn("flex w-full items-center gap-4 px-5 py-3 text-left hover:bg-muted", (w.status === "READY" || w.status === "CANCELLED") && "opacity-70")}>
+                <Icon className={cn("size-5 shrink-0", w.status === "READY" ? "text-emerald-600" : w.status === "CANCELLED" ? "text-red-600" : w.status === "DRAFT" ? "text-amber-600" : "text-muted-foreground")} aria-hidden />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{w.patient?.fullName ?? "—"}</div>
                   <div className="truncate text-sm text-muted-foreground">{w.serviceName} · {t("patients.card")} {w.patient?.cardNo} · {formatDateTime(w.createdAt)}</div>
+                  {w.status === "CANCELLED" && w.cancelReason && <div className="truncate text-sm text-red-700">{t("lab.reasonLabel")}: {w.cancelReason}</div>}
                 </div>
                 {/* Not blocking: the lab may take the sample itself, entering values marks it taken. */}
+                {w.retakeReason && w.status === "WAITING" && <Badge tone="red" title={w.retakeReason}>{t("lab.retakeBadge")}</Badge>}
                 {!w.collectedAt && w.status === "WAITING" && <Badge tone="amber">{t("lab.notCollected")}</Badge>}
                 <Badge tone={TONE[w.status]}>{t(`lab.status.${w.status}`)}</Badge>
               </button>

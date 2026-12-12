@@ -91,6 +91,16 @@ data class ReferenceRange(
 
 data class ChoiceOption(val label: String, val normal: Boolean)
 
+/**
+ * A result column of a form that takes several values per row (owner's decision, 2026-12-12): a smear from three
+ * points (Uretra / Vagina / Servikal), titres 1:50 … 1:600, or Zimnitsky's density and volume. Such forms hold
+ * text rows only; each row has a value per column and may have a norm per column.
+ */
+data class FormColumn(val id: UUID, val name: String)
+
+/** The rows and columns of one version of a form. */
+data class FormVersion(val rows: List<FormRow>, val columns: List<FormColumn> = emptyList())
+
 data class FormRow(
     /** Stable within the template across versions, so results and edits line up. */
     val id: UUID,
@@ -105,6 +115,10 @@ data class FormRow(
     val ranges: List<ReferenceRange> = emptyList(),
     /** TEXT: the normal result as the lab writes it ("topilmadi"), printed in the norm column. */
     val normalText: String? = null,
+    /** TEXT row of a form with columns: the normal result per column id; none = the form prints results only. */
+    val columnNorms: Map<UUID, String> = emptyMap(),
+    /** TEXT: the result filled in when the lab opens a new analysis ("abs"), changed only where needed. */
+    val defaultText: String? = null,
 ) {
     /** The most specific matching range of [kind]; on a tie the first in the lab's order. */
     fun rangeFor(p: PatientContext, kind: RangeKind = RangeKind.NORMAL): ReferenceRange? =
@@ -141,8 +155,23 @@ object FormValidator {
     private const val MAX_ROWS = 200
     private const val MAX_RANGES = 30
 
-    fun validate(rows: List<FormRow>): List<FieldViolation> {
+    const val MAX_COLUMNS = 8
+
+    fun validate(rows: List<FormRow>, columns: List<FormColumn> = emptyList()): List<FieldViolation> {
         val errors = mutableListOf<FieldViolation>()
+        if (columns.size == 1 || columns.size > MAX_COLUMNS) errors += FieldViolation("columns", "lab.columns_count", mapOf("min" to 2, "max" to MAX_COLUMNS))
+        if (columns.map { it.id }.toSet().size != columns.size) errors += FieldViolation("columns", "lab.duplicate_row")
+        columns.forEachIndexed { i, c ->
+            if (Text.clean(c.name) == null) errors += FieldViolation("columns[$i].name", "validation.not_blank")
+            if (c.name.length > 40) errors += FieldViolation("columns[$i].name", "validation.size", mapOf("max" to 40))
+        }
+        if (columns.map { it.name.lowercase() }.toSet().size != columns.size) errors += FieldViolation("columns", "lab.column_twice")
+        val columnIds = columns.mapTo(mutableSetOf()) { it.id }
+        rows.forEachIndexed { i, row ->
+            if (columns.isNotEmpty() && row.kind != RowKind.HEADER && row.kind != RowKind.TEXT) errors += FieldViolation("rows[$i].kind", "lab.columns_text_only")
+            if (!columnIds.containsAll(row.columnNorms.keys)) errors += FieldViolation("rows[$i].columnNorms", "lab.unknown_column")
+            if (row.columnNorms.values.any { it.length > 100 }) errors += FieldViolation("rows[$i].columnNorms", "validation.size", mapOf("max" to 100))
+        }
         if (rows.none { it.kind != RowKind.HEADER }) errors += FieldViolation("rows", "lab.form_empty")
         if (rows.size > MAX_ROWS) errors += FieldViolation("rows", "validation.size", mapOf("max" to MAX_ROWS))
         if (rows.map { it.id }.toSet().size != rows.size) errors += FieldViolation("rows", "lab.duplicate_row")
@@ -152,6 +181,7 @@ object FormValidator {
             if (row.name.length > 200) errors += FieldViolation("$at.name", "validation.size", mapOf("max" to 200))
             if ((row.unit?.length ?: 0) > 30) errors += FieldViolation("$at.unit", "validation.size", mapOf("max" to 30))
             if ((row.normalText?.length ?: 0) > 100) errors += FieldViolation("$at.normalText", "validation.size", mapOf("max" to 100))
+            if ((row.defaultText?.length ?: 0) > 200) errors += FieldViolation("$at.defaultText", "validation.size", mapOf("max" to 200))
             if (row.decimals !in 0..4) errors += FieldViolation("$at.decimals", "validation.range", mapOf("min" to 0, "max" to 4))
             if (row.kind == RowKind.CHOICE) {
                 val labels = row.options.map { Text.clean(it.label) }

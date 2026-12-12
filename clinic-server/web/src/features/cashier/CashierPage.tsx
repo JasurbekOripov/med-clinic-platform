@@ -1,6 +1,7 @@
 import { Banknote, CreditCard, Landmark, Split, Search, Wallet } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { EmptyState, ErrorState, FormError, PageHeader, Pagination, Segmented, Spinner } from "@medclinic/web-ui/components/Common";
 import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Card } from "@medclinic/web-ui/components/ui/card";
@@ -96,7 +97,11 @@ function Desk() {
         </Card>
 
         {selected ? (
-          <PaymentPanel key={selected.visitId} visit={selected} onPaid={(p) => { setReceipt(p); setSelectedId(null); }} />
+          <PaymentPanel key={selected.visitId} visit={selected} onPaid={(p) => {
+            // The cashier signs Reception's check by hand; printing a receipt here is optional.
+            toast.success(t("cashier.paidDone", { amount: formatAmount(p.amount) }), { action: { label: t("cashier.printReceipt"), onClick: () => setReceipt(p) }, duration: 8000 });
+            setSelectedId(null);
+          }} />
         ) : (
           <Card className="hidden lg:block">
             <EmptyState text={t("cashier.chooseVisit")} />

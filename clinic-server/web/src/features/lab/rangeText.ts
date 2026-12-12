@@ -78,7 +78,7 @@ export function parsePastedRows(text: string): FormRow[] {
     const name = cells[0]!.slice(0, 200);
     if (!name) continue;
     if (cells.length === 1) {
-      rows.push({ id: uuid(), kind: "HEADER", name, unit: null, decimals: 0, options: [], normalPositive: false, ranges: [] });
+      rows.push({ id: uuid(), kind: "HEADER", name, unit: null, decimals: 0, options: [], normalPositive: false, ranges: [], columnNorms: {} });
       continue;
     }
     const unit = EMPTY.test(cells[1]!) ? null : cells[1]!.slice(0, 30);
@@ -92,7 +92,7 @@ export function parsePastedRows(text: string): FormRow[] {
       last.ranges.push(...range);
       continue;
     }
-    rows.push({ id: uuid(), kind: "NUMBER", name, unit, decimals: 0, options: [], normalPositive: false, ranges: range });
+    rows.push({ id: uuid(), kind: "NUMBER", name, unit, decimals: 0, options: [], normalPositive: false, ranges: range, columnNorms: {} });
   }
   return rows;
 }

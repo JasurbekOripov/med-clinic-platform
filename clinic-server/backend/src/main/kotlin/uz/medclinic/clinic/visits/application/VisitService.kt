@@ -15,6 +15,8 @@ import uz.medclinic.clinic.visits.api.RefundedItem
 import uz.medclinic.clinic.visits.api.VisitBilling
 import uz.medclinic.clinic.visits.api.VisitItemInfo
 import uz.medclinic.clinic.visits.api.VisitItemsAllowed
+import uz.medclinic.clinic.visits.api.VisitItemsCancelled
+import uz.medclinic.clinic.visits.api.VisitItemsOrdered
 import uz.medclinic.clinic.visits.api.VisitItemsPaid
 import uz.medclinic.clinic.visits.api.VisitQueries
 import uz.medclinic.clinic.visits.api.ItemState
@@ -59,6 +61,7 @@ class VisitService(
         val quote = quote(ServiceOrder(serviceId, null))
         val updated = visits.update((1..count).fold(current) { v, _ -> v.add(quote, Ids.newId(), actor, now) })
         audit.record(AuditEvent("visit.service_added", ENTITY, visitId, before = snapshot(current), after = snapshot(updated)))
+        ordered(current, updated)
     }
 
     @Transactional(readOnly = true)
@@ -74,6 +77,7 @@ class VisitService(
         val actor = CurrentActor.get().actorId
         val updated = visits.update(itemIds.fold(current) { v, id -> v.cancel(id, reason, actor, now) })
         audit.record(AuditEvent("visit.service_cancelled", ENTITY, visitId, before = snapshot(current), after = snapshot(updated)))
+        events.publishEvent(VisitItemsCancelled(visitId, itemIds))
     }
 
     @Transactional(readOnly = true)
@@ -94,6 +98,7 @@ class VisitService(
         val visit = orders.fold(empty) { v, order -> v.add(quote(order), Ids.newId(), actor, now) }
         val created = visits.insert(visit)
         audit.record(AuditEvent("visit.created", ENTITY, created.id, after = snapshot(created)))
+        ordered(empty, created)
         return created
     }
 
@@ -102,6 +107,7 @@ class VisitService(
         val current = load(id, version)
         val updated = visits.update(current.add(quote(order), Ids.newId(), CurrentActor.get().actorId, clock.instant()))
         audit.record(AuditEvent("visit.service_added", ENTITY, id, before = snapshot(current), after = snapshot(updated)))
+        ordered(current, updated)
         return updated
     }
 
@@ -110,6 +116,7 @@ class VisitService(
         val current = load(id, version)
         val updated = visits.update(current.cancel(itemId, reason, CurrentActor.get().actorId, clock.instant()))
         audit.record(AuditEvent("visit.service_cancelled", ENTITY, id, before = snapshot(current), after = snapshot(updated)))
+        events.publishEvent(VisitItemsCancelled(id, setOf(itemId)))
         return updated
     }
 
@@ -188,6 +195,14 @@ class VisitService(
         visits.findAllowedUnpaid(500).map { v -> billable(v, v.items.filter { it.status == ItemStatus.UNPAID && it.allowance != null }) }
 
     // ---- helpers
+
+    /** Services new in [after] get their queue numbers (same transaction). */
+    private fun ordered(before: Visit, after: Visit) {
+        val old = before.items.map { it.id }.toSet()
+        val added = after.items.filter { it.id !in old }
+            .map { PaidItem(it.id, it.serviceId, it.serviceName, it.doctorId, it.doctorName, it.amount) }
+        if (added.isNotEmpty()) events.publishEvent(VisitItemsOrdered(after.id, after.patientId, added, clock.instant()))
+    }
 
     private fun billable(v: Visit, items: List<VisitItem>) = BillableVisit(
         v.id, v.visitNo, v.patientId, v.createdAt,

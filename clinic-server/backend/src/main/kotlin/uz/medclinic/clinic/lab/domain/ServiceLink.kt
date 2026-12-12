@@ -3,7 +3,12 @@ package uz.medclinic.clinic.lab.domain
 import java.util.UUID
 
 /** A price-list service filled in with a form: [rowIds] are the rows it fills; null = every row (a panel like "UAK"). */
-data class ServiceLink(val serviceId: UUID, val rowIds: Set<UUID>? = null)
+data class ServiceLink(
+    val serviceId: UUID,
+    val rowIds: Set<UUID>? = null,
+    /** A priced form's test: the row or heading it is priced on (see [PricePlan]); null for hand-made links. */
+    val priceRow: UUID? = null,
+)
 
 /** What one paid service adds to a result: its name for the work list and printout, and the rows it asks for. */
 data class ResultItem(val visitItemId: UUID, val serviceName: String, val rowIds: Set<UUID>?)

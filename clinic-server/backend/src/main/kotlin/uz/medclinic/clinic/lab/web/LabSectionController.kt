@@ -20,8 +20,8 @@ import uz.medclinic.clinic.shared.Permissions
 import uz.medclinic.platform.domain.ValidationException
 import java.util.UUID
 
-data class LabSectionResponse(val id: UUID, val name: String, val active: Boolean, val version: Int) {
-    constructor(s: LabSection) : this(s.id, s.name, s.active, s.version)
+data class LabSectionResponse(val id: UUID, val name: String, val active: Boolean, val serviceGroupId: UUID?, val version: Int) {
+    constructor(s: LabSection) : this(s.id, s.name, s.active, s.serviceGroupId, s.version)
 }
 
 data class LabSectionRequest(@field:Size(max = 200) val name: String?, val active: Boolean = true, val version: Int? = null)

@@ -23,11 +23,11 @@ class JdbcLabSectionRepository(private val jdbc: JdbcClient, private val clinic:
         unique {
             jdbc.sql(
                 """
-                insert into lab_section (id, clinic_id, branch_id, name, active, created_at, updated_at, version)
-                values (:id, :clinicId, :branchId, :name, :active, :createdAt, :updatedAt, 0)
+                insert into lab_section (id, clinic_id, branch_id, name, active, service_group_id, created_at, updated_at, version)
+                values (:id, :clinicId, :branchId, :name, :active, :groupId, :createdAt, :updatedAt, 0)
                 """,
             ).param("id", section.id).param("clinicId", identity.clinicId).param("branchId", identity.branchId)
-                .param("name", section.name).param("active", section.active)
+                .param("name", section.name).param("active", section.active).param("groupId", section.serviceGroupId)
                 .param("createdAt", section.createdAt.toDb()).param("updatedAt", section.updatedAt.toDb()).update()
         }
     }
@@ -36,10 +36,10 @@ class JdbcLabSectionRepository(private val jdbc: JdbcClient, private val clinic:
         val rows = unique {
             jdbc.sql(
                 """
-                update lab_section set name = :name, active = :active, updated_at = :updatedAt, deleted_at = :deletedAt, version = version + 1
+                update lab_section set name = :name, active = :active, service_group_id = :groupId, updated_at = :updatedAt, deleted_at = :deletedAt, version = version + 1
                 where id = :id and version = :version and deleted_at is null
                 """,
-            ).param("id", section.id).param("name", section.name).param("active", section.active)
+            ).param("id", section.id).param("name", section.name).param("active", section.active).param("groupId", section.serviceGroupId)
                 .param("updatedAt", section.updatedAt.toDb()).param("deletedAt", section.deletedAt.toDbOrNull())
                 .param("version", section.version).update()
         }
@@ -64,6 +64,7 @@ class JdbcLabSectionRepository(private val jdbc: JdbcClient, private val clinic:
         id = rs.uuid("id"),
         name = rs.getString("name"),
         active = rs.getBoolean("active"),
+        serviceGroupId = rs.getObject("service_group_id", UUID::class.java),
         createdAt = rs.instant("created_at"),
         updatedAt = rs.instant("updated_at"),
         deletedAt = rs.instantOrNull("deleted_at"),

@@ -14,6 +14,7 @@ import { usePermissions } from "@/features/auth/permissions";
 import { Segmented } from "@medclinic/web-ui/components/Common";
 import { copyOf, type FormDraft, LabFormEditor } from "./LabFormEditor";
 import { Collection } from "./Collection";
+import { History, type HistoryFilter, initialHistory } from "./History";
 import { LabSections } from "./LabSections";
 import { LabTubes } from "./LabTubes";
 import { ResultEntry } from "./ResultEntry";
@@ -29,11 +30,12 @@ export function LabPage() {
   const { can } = usePermissions();
   const work = can("LAB_WORK");
   const collects = can("SAMPLE_COLLECT");
-  const [tab, setTab] = React.useState<"work" | "collect" | "forms" | "sections" | "tubes">(work ? "work" : collects ? "collect" : "forms");
+  const [tab, setTab] = React.useState<"work" | "history" | "collect" | "forms" | "sections" | "tubes">(work ? "work" : collects ? "collect" : "forms");
   const [openResult, setOpenResult] = React.useState<string | null>(null);
+  const [history, setHistory] = React.useState<HistoryFilter>(initialHistory);
   if (openResult) return <ResultEntry id={openResult} onClose={() => setOpenResult(null)} />;
   const tabs = [
-    ...(work ? [{ value: "work" as const, label: t("lab.work") }] : []),
+    ...(work ? [{ value: "work" as const, label: t("lab.work") }, { value: "history" as const, label: t("lab.history") }] : []),
     ...(collects ? [{ value: "collect" as const, label: t("lab.collection") }] : []),
     ...(can("LAB_TEMPLATES_MANAGE")
       ? [
@@ -50,6 +52,11 @@ export function LabPage() {
         <>
           <PageHeader title={t("lab.work")} subtitle={t("lab.workSubtitle")} />
           <WorkList onOpen={setOpenResult} />
+        </>
+      ) : tab === "history" ? (
+        <>
+          <PageHeader title={t("lab.history")} subtitle={t("lab.historySubtitle")} />
+          <History filter={history} onChange={setHistory} onOpen={setOpenResult} />
         </>
       ) : tab === "collect" ? (
         <Collection />

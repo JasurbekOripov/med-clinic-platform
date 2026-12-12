@@ -49,6 +49,9 @@ enum class Permission(val group: PermissionGroup) {
     SAMPLE_COLLECT(PermissionGroup.MEDICAL),
     INPATIENT_WORK(PermissionGroup.MEDICAL),
     OPERATIONS_WORK(PermissionGroup.MEDICAL),
+
+    /** Prices of lab tests only (services made from the lab's forms), not consultations or other services. */
+    LAB_PRICES_MANAGE(PermissionGroup.FINANCE),
 }
 
 enum class PermissionGroup { ADMINISTRATION, REGISTRATION, CASHIER, FINANCE, MEDICAL }
@@ -100,6 +103,9 @@ object Permissions {
 
     const val HAS_LAB_TEMPLATES_MANAGE = "hasAuthority('LAB_TEMPLATES_MANAGE')"
     const val HAS_LAB_READ = "hasAnyAuthority('LAB_WORK', 'LAB_TEMPLATES_MANAGE')"
+
+    /** Lab test prices: the lab (owner's decision, 2026-12-12) and whoever manages the whole price list. */
+    const val HAS_LAB_PRICES = "hasAnyAuthority('LAB_PRICES_MANAGE', 'PRICE_LIST_MANAGE')"
     const val HAS_LAB_WORK = "hasAuthority('LAB_WORK')"
     const val HAS_SAMPLE_COLLECT = "hasAuthority('SAMPLE_COLLECT')"
 

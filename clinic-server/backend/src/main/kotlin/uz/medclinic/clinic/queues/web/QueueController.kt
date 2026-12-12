@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController
 import uz.medclinic.clinic.identity.api.StaffDirectory
 import uz.medclinic.clinic.patients.api.PatientQueries
 import uz.medclinic.clinic.queues.application.QueueService
+import uz.medclinic.clinic.queues.api.TicketSlip
 import uz.medclinic.clinic.queues.application.TicketService
 import uz.medclinic.clinic.queues.domain.Queue
 import uz.medclinic.clinic.queues.domain.QueueDetails
@@ -96,8 +97,9 @@ class QueueController(
     fun delete(@PathVariable id: UUID, @RequestParam version: Int) = queues.delete(id, version)
 
     /**
-     * Tickets of one queue for a day (default: today in Tashkent), in number order. Tickets exist only for paid
-     * services, so this list never shows unpaid patients.
+     * Tickets of one queue for a day (default: today in Tashkent), in number order. A ticket numbered at registration
+     * joins this list only when a service of it is paid or allowed, and lists only those services, so unpaid patients
+     * are never shown here.
      */
     @GetMapping("/{id}/tickets")
     @PreAuthorize(Permissions.HAS_QUEUE_READ)
@@ -110,6 +112,11 @@ class QueueController(
         return list.map { t -> ticket(prefix, t, people[t.patientId]?.let { TicketPatient(it.id, it.cardNo, it.fullName) }) }
     }
 
+    /** Queue numbers of one visit (every room, paid or not), for the check Reception prints after registration. */
+    @GetMapping("/visits/{visitId}/slips")
+    @PreAuthorize(Permissions.HAS_RECEIPT_REPRINT)
+    fun visitSlips(@PathVariable visitId: UUID): List<TicketSlip> = tickets.byVisit(visitId)
+
     /** "Seen" (or back to waiting when pressed by mistake). */
     @PostMapping("/tickets/{id}/done")
     @PreAuthorize(Permissions.HAS_QUEUE_READ)
@@ -118,7 +125,7 @@ class QueueController(
     }
 
     private fun ticket(prefix: String, t: Ticket, patient: TicketPatient?) = TicketResponse(
-        t.id, Ticket.label(prefix, t.number), t.number, t.status, patient, t.items.map { TicketLine(it.serviceName, it.doctorName) }, t.createdAt, t.doneAt, t.version,
+        t.id, Ticket.label(prefix, t.number), t.number, t.status, patient, t.items.filter { it.paid }.map { TicketLine(it.serviceName, it.doctorName) }, t.createdAt, t.doneAt, t.version,
     )
 
     private fun response(q: Queue) = QueueResponse(

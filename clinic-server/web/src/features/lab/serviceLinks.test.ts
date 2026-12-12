@@ -3,7 +3,7 @@ import type { FormRow } from "@/api/types";
 import { matchByName, normName, pruneLinks } from "./serviceLinks";
 
 const row = (id: string, name: string, kind: FormRow["kind"] = "NUMBER"): FormRow => ({
-  id, kind, name, unit: null, decimals: 0, options: [], normalPositive: false, ranges: [],
+  id, kind, name, unit: null, decimals: 0, options: [], normalPositive: false, ranges: [], columnNorms: {},
 });
 
 describe("service links", () => {

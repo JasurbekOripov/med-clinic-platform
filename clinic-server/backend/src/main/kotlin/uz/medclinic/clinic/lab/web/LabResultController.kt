@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import uz.medclinic.clinic.lab.application.LabResultService
 import uz.medclinic.clinic.lab.application.ResultView
+import uz.medclinic.clinic.lab.application.WorkItem
+import uz.medclinic.clinic.lab.domain.FormColumn
 import uz.medclinic.clinic.lab.domain.Flag
 import uz.medclinic.clinic.lab.domain.FormRow
 import uz.medclinic.clinic.lab.domain.LabResult
@@ -50,6 +52,9 @@ data class WorkItemResponse(
     val collectedAt: Instant?,
     val createdAt: Instant,
     val readyAt: Instant?,
+    /** Why the lab cancelled it (status CANCELLED) or asked for a new sample (back to waiting). */
+    val cancelReason: String?,
+    val retakeReason: String?,
     val version: Int,
 )
 
@@ -78,6 +83,8 @@ data class LabResultResponse(
     val customState: String?,
     val comment: String?,
     val rows: List<ResultRowResponse>,
+    /** Result columns of a multi-column form (values are in each row's cells); empty = one value per row. */
+    val columns: List<FormColumn>,
     val usesStates: Boolean,
     val customStates: List<String>,
     val readyByName: String?,
@@ -86,6 +93,11 @@ data class LabResultResponse(
     val correctionReason: String?,
     val collectedAt: Instant?,
     val collectedByName: String?,
+    val cancelledAt: Instant?,
+    val cancelledByName: String?,
+    val cancelReason: String?,
+    val retakeAt: Instant?,
+    val retakeReason: String?,
     val createdAt: Instant,
     val version: Int,
 ) {
@@ -93,8 +105,9 @@ data class LabResultResponse(
         v.result.id, v.result.visitId, v.result.serviceName, v.result.items.map { it.serviceName }, v.templateName, v.sectionName, v.patient?.let(::LabPatient), v.result.status, v.result.state,
         v.result.customState, v.result.comment,
         v.rows.map { ResultRowResponse(it.row, it.value, it.flag, it.norm, it.normalRange, it.normalLow, it.normalHigh, it.criticalLow, it.criticalHigh) },
-        v.usesStates, v.customStates, v.result.readyByName, v.result.readyAt, v.result.correctedAt, v.result.correctionReason,
-        v.result.collectedAt, v.result.collectedByName, v.result.createdAt, v.result.version,
+        v.columns, v.usesStates, v.customStates, v.result.readyByName, v.result.readyAt, v.result.correctedAt, v.result.correctionReason,
+        v.result.collectedAt, v.result.collectedByName, v.result.cancelledAt, v.result.cancelledByName, v.result.cancelReason,
+        v.result.retakeAt, v.result.retakeReason, v.result.createdAt, v.result.version,
     )
 }
 
@@ -109,19 +122,29 @@ data class SaveResultRequest(
 
 data class VersionRequest(val version: Int?)
 
+/** Cancel or retake: why, in the lab's own words (required). */
+data class ReasonRequest(@field:Size(max = 500) val reason: String?, val version: Int?)
+
 @RestController
 @RequestMapping("/api/v1/lab")
 class LabResultController(private val results: LabResultService) {
     /** Today's work: results not ready yet (any day) and everything that arrived on [date] (default today). */
     @GetMapping("/work")
     @PreAuthorize(Permissions.HAS_LAB_WORK)
-    fun work(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate?) =
-        results.workList(date).map { w ->
-            WorkItemResponse(
-                w.result.id, w.result.serviceName, w.result.items.map { it.serviceName }, w.patient?.let(::LabPatient), w.sectionId, w.sectionName, w.result.status,
-                w.result.collectedAt, w.result.createdAt, w.result.readyAt, w.result.version,
-            )
-        }
+    fun work(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate?) = results.workList(date).map(::workItem)
+
+    /** History: everything that arrived on [date], or all results of one patient ([patientId]), any status. */
+    @GetMapping("/history")
+    @PreAuthorize(Permissions.HAS_LAB_WORK)
+    fun history(
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate?,
+        @RequestParam(required = false) patientId: UUID?,
+    ) = results.history(date, patientId).map(::workItem)
+
+    private fun workItem(w: WorkItem) = WorkItemResponse(
+        w.result.id, w.result.serviceName, w.result.items.map { it.serviceName }, w.patient?.let(::LabPatient), w.sectionId, w.sectionName, w.result.status,
+        w.result.collectedAt, w.result.createdAt, w.result.readyAt, w.result.cancelReason, w.result.retakeReason, w.result.version,
+    )
 
     @GetMapping("/results/{id}")
     @PreAuthorize(Permissions.HAS_LAB_RESULT_READ)
@@ -143,6 +166,14 @@ class LabResultController(private val results: LabResultService) {
     @PostMapping("/results/{id}/ready")
     @PreAuthorize(Permissions.HAS_LAB_WORK)
     fun ready(@PathVariable id: UUID, @RequestBody body: VersionRequest) = LabResultResponse(results.ready(id, version(body.version)))
+
+    @PostMapping("/results/{id}/cancel")
+    @PreAuthorize(Permissions.HAS_LAB_WORK)
+    fun cancel(@PathVariable id: UUID, @Valid @RequestBody body: ReasonRequest) = LabResultResponse(results.cancel(id, version(body.version), body.reason))
+
+    @PostMapping("/results/{id}/retake")
+    @PreAuthorize(Permissions.HAS_LAB_WORK)
+    fun retake(@PathVariable id: UUID, @Valid @RequestBody body: ReasonRequest) = LabResultResponse(results.retake(id, version(body.version), body.reason))
 
     @PostMapping("/results/{id}/correct")
     @PreAuthorize(Permissions.HAS_LAB_WORK)

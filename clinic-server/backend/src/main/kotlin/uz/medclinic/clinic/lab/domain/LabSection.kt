@@ -10,6 +10,8 @@ data class LabSection(
     val id: UUID,
     val name: String,
     val active: Boolean,
+    /** The price-list group Reception sees this section as (Bioximiya → its tests); made with the section. */
+    val serviceGroupId: UUID? = null,
     val createdAt: Instant,
     val updatedAt: Instant,
     val deletedAt: Instant?,

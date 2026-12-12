@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { ApiError, http, query, readCookie } from "@medclinic/web-ui/api/client";
 import type {
   CollectionVisit,
+  TicketSlip,
   Agent,
   AgentRequest,
   StockItem,
@@ -41,6 +42,7 @@ import type {
   PhysioState,
   RowValue,
   LabTemplateRequest,
+  LabPricesRequest,
   Conclusion,
   ConclusionTemplate,
   CreateVisitRequest,
@@ -410,15 +412,16 @@ export function useDiscountTypes() {
 }
 
 /** Create/update/delete for one reference list; every change refreshes the queries under [prefix]. */
-function useCatalogMutation<B, R>(path: string, prefix: string = "catalog") {
+function useCatalogMutation<B, R>(path: string, prefix: string = "catalog", alsoPrefix?: string) {
   const invalidate = useInvalidate();
+  const refresh = () => invalidate([prefix], ...(alsoPrefix ? [[alsoPrefix]] : []));
   const save = useMutation({
     mutationFn: ({ id, body }: { id?: string; body: B }) => (id ? http.put<R>(`${path}/${id}`, body) : http.post<R>(path, body)),
-    onSuccess: () => invalidate([prefix]),
+    onSuccess: refresh,
   });
   const remove = useMutation({
     mutationFn: ({ id, version }: { id: string; version: number }) => http.delete(`${path}/${id}${query({ version })}`),
-    onSuccess: () => invalidate([prefix]),
+    onSuccess: refresh,
   });
   return { save, remove };
 }
@@ -602,6 +605,11 @@ export function useConclusionTemplates() {
 export const useConclusionTemplateMutations = () =>
   useCatalogMutation<{ name: string; body: string; version?: number }, ConclusionTemplate>("/api/v1/conclusions/templates", "conclusion-templates");
 
+/** Queue numbers of a visit (every room, paid or not), printed on the registration check. */
+export function useVisitSlips(visitId: string) {
+  return useQuery({ queryKey: ["visits", visitId, "slips"], queryFn: () => http.get<TicketSlip[]>(`/api/v1/queues/visits/${visitId}/slips`) });
+}
+
 /** Records the reprint on the server (audited) and returns the payment to print as a copy. */
 export function useReprint() {
   return useMutation({ mutationFn: (id: string) => http.post<Payment>(`/api/v1/cashier/payments/${id}/reprint`) });
@@ -623,13 +631,24 @@ export function useLabTemplates() {
   return useQuery({ queryKey: keys.labTemplates, queryFn: () => http.get<LabTemplate[]>("/api/v1/lab/templates") });
 }
 
-export const useLabTemplateMutations = () => useCatalogMutation<LabTemplateRequest, LabTemplate>("/api/v1/lab/templates", "lab");
+// A priced form keeps its services in step, so the price list (Reception's categories) changes with it.
+export const useLabTemplateMutations = () => useCatalogMutation<LabTemplateRequest, LabTemplate>("/api/v1/lab/templates", "lab", "catalog");
+
+/** The lab prices a form: one price for the whole form or a price per row or heading. */
+export function useLabPrices() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: LabPricesRequest }) => http.put<LabTemplate>(`/api/v1/lab/templates/${id}/prices`, body),
+    onSuccess: () => invalidate(["lab"], ["catalog"]),
+  });
+}
 
 export function useLabSections() {
   return useQuery({ queryKey: keys.labSections, queryFn: () => http.get<LabSection[]>("/api/v1/lab/sections") });
 }
 
-export const useLabSectionMutations = () => useCatalogMutation<LabSectionRequest, LabSection>("/api/v1/lab/sections", "lab");
+// A section is also a category of the price list.
+export const useLabSectionMutations = () => useCatalogMutation<LabSectionRequest, LabSection>("/api/v1/lab/sections", "lab", "catalog");
 
 export function useLabTubes() {
   return useQuery({ queryKey: keys.labTubes, queryFn: () => http.get<LabTubeType[]>("/api/v1/lab/tubes") });
@@ -653,6 +672,15 @@ export function useCollectionActions() {
 
 export function useLabWork() {
   return useQuery({ queryKey: ["lab", "work"], queryFn: () => http.get<LabWorkItem[]>("/api/v1/lab/work"), refetchInterval: 15_000 });
+}
+
+/** The lab's history: everything that arrived on [date] (yyyy-MM-dd, Tashkent), or every result of one patient. */
+export function useLabHistory(params: { date?: string; patientId?: string }) {
+  return useQuery({
+    queryKey: ["lab", "history", params.date ?? null, params.patientId ?? null],
+    queryFn: () => http.get<LabWorkItem[]>(`/api/v1/lab/history${query(params)}`),
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** One result; [state] previews the norms for another physiological state before it is saved. */
@@ -681,6 +709,16 @@ export function useLabResultActions() {
     save: useMutation({ mutationFn: ({ id, ...b }: ResultBody & { id: string }) => http.put<LabResult>(`/api/v1/lab/results/${id}`, b), onSuccess: done }),
     ready: useMutation({ mutationFn: ({ id, version }: { id: string; version: number }) => http.post<LabResult>(`/api/v1/lab/results/${id}/ready`, { version }), onSuccess: done }),
     correct: useMutation({ mutationFn: ({ id, ...b }: ResultBody & { id: string }) => http.post<LabResult>(`/api/v1/lab/results/${id}/correct`, b), onSuccess: done }),
+    /** The lab will not do this analysis; the reason is required and shown. */
+    cancel: useMutation({
+      mutationFn: ({ id, ...b }: { id: string; reason: string; version: number }) => http.post<LabResult>(`/api/v1/lab/results/${id}/cancel`, b),
+      onSuccess: done,
+    }),
+    /** The sample cannot be used: back to "sample to take", with the reason for whoever takes the new one. */
+    retake: useMutation({
+      mutationFn: ({ id, ...b }: { id: string; reason: string; version: number }) => http.post<LabResult>(`/api/v1/lab/results/${id}/retake`, b),
+      onSuccess: done,
+    }),
   };
 }
 

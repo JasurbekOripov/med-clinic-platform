@@ -7,7 +7,9 @@ export type PaperSize = "receipt80" | "a4";
 
 const PAGE_CSS: Record<PaperSize, string> = {
   receipt80: "@page { size: 80mm auto; margin: 2mm 3mm; }",
-  a4: "@page { size: A4; margin: 15mm; }",
+  // No page margin: Chrome and Edge print their header and footer (page address such as "localhost:8081", date, title)
+  // in the margin, so without one they print none. `A4Page` keeps 15 mm on every side of every page itself.
+  a4: "@page { size: A4; margin: 0; }",
 };
 
 export function printDocument(paper: PaperSize): void {

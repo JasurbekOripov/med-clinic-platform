@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { describe, expect, it } from "vitest";
 import ru from "./locales/ru.json";
 import uzCyrl from "./locales/uz-Cyrl.json";
@@ -42,6 +43,16 @@ describe("clinic locales", () => {
     ];
     expect(permissions.filter((p) => !(`permission.${p}` in reference))).toEqual([]);
     for (const r of ["ADMIN", "RECEPTION", "CASHIER", "DOCTOR", "LAB", "NURSE", "VENDOR_SUPPORT"]) expect(reference[`roleTemplate.${r}`]).toBeTruthy();
+  });
+
+  it("has every key the screens ask for by name", () => {
+    // Literal t("a.b") calls only; computed keys (t(`lab.status.${s}`)) are covered by their own tests.
+    const sources = import.meta.glob("../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    expect(Object.keys(sources).length).toBeGreaterThan(50);
+    const missing = Object.entries(sources).flatMap(([file, text]) =>
+      [...text.matchAll(/\bt\(\s*"([\w.]+)"/g)].map((m) => m[1]!).filter((k) => !(k in reference) && !(`${k}_one` in reference)).map((k) => `${file}: ${k}`),
+    );
+    expect(missing).toEqual([]);
   });
 
   it("writes Uzbek oʻ/gʻ with U+02BB", () => {

@@ -42,7 +42,7 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
         jdbc.sql("select exists (select 1 from lab_result_item where visit_item_id = :id)").param("id", visitItemId).query(Boolean::class.java).single()
 
     override fun lockOpen(visitId: UUID, templateId: UUID): List<LabResult> = withItems(
-        jdbc.sql("select * from lab_result where visit_id = :v and template_id = :t and status <> 'READY' order by created_at, id for update")
+        jdbc.sql("select * from lab_result where visit_id = :v and template_id = :t and status in ('WAITING', 'DRAFT') order by created_at, id for update")
             .param("v", visitId).param("t", templateId).query(::map).list(),
     )
 
@@ -55,7 +55,8 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
             update lab_result set template_version_id = :versionId, state = :state, custom_state = :customState, values = cast(:values as jsonb),
                    comment = :comment, status = :status, entered_by = :enteredBy, ready_by = :readyBy, ready_by_name = :readyByName,
                    ready_at = :readyAt, corrected_at = :correctedAt, correction_reason = :correctionReason, collected_at = :collectedAt,
-                   collected_by = :collectedBy, collected_by_name = :collectedByName, updated_at = :updatedAt,
+                   collected_by = :collectedBy, collected_by_name = :collectedByName, cancelled_at = :cancelledAt, cancelled_by_name = :cancelledByName,
+                   cancel_reason = :cancelReason, retake_at = :retakeAt, retake_reason = :retakeReason, updated_at = :updatedAt,
                    version = version + 1
             where id = :id and version = :version
             """,
@@ -66,6 +67,8 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
             .param("readyBy", result.readyBy).param("readyByName", result.readyByName).param("readyAt", result.readyAt.toDbOrNull())
             .param("correctedAt", result.correctedAt.toDbOrNull()).param("correctionReason", result.correctionReason)
             .param("collectedAt", result.collectedAt.toDbOrNull()).param("collectedBy", result.collectedBy).param("collectedByName", result.collectedByName)
+            .param("cancelledAt", result.cancelledAt.toDbOrNull()).param("cancelledByName", result.cancelledByName).param("cancelReason", result.cancelReason)
+            .param("retakeAt", result.retakeAt.toDbOrNull()).param("retakeReason", result.retakeReason)
             .param("updatedAt", result.updatedAt.toDb()).param("version", result.version).update()
         requireVersionMatched(rows, "lab_result", result.id)
         writeItems(result)
@@ -76,17 +79,21 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
         jdbc.sql(
             """
             select * from lab_result
-            where status <> 'READY' or (created_at >= :start and created_at < :end)
-            order by case status when 'READY' then 1 else 0 end, created_at, id
+            where status in ('WAITING', 'DRAFT') or (created_at >= :start and created_at < :end) or (cancelled_at >= :start and cancelled_at < :end)
+            order by case when status in ('READY', 'CANCELLED') then 1 else 0 end, created_at, id
             limit 500
             """,
         ).param("start", dayStart.toDb()).param("end", dayEnd.toDb()).query(::map).list().let(::withItems)
+
+    override fun arrived(dayStart: Instant, dayEnd: Instant): List<LabResult> =
+        jdbc.sql("select * from lab_result where created_at >= :start and created_at < :end order by created_at desc, id limit 1000")
+            .param("start", dayStart.toDb()).param("end", dayEnd.toDb()).query(::map).list().let(::withItems)
 
     override fun collection(dayStart: Instant, dayEnd: Instant): List<LabResult> =
         jdbc.sql(
             """
             select * from lab_result
-            where (collected_at is null and status <> 'READY') or (collected_at >= :start and collected_at < :end)
+            where (collected_at is null and status in ('WAITING', 'DRAFT')) or (collected_at >= :start and collected_at < :end)
             order by created_at, id
             limit 500
             """,
@@ -144,6 +151,11 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
         val collectedAt = rs.instantOrNull("collected_at")
         val collectedBy = rs.uuidOrNull("collected_by")
         val collectedByName = rs.getString("collected_by_name")
+        val cancelledAt = rs.instantOrNull("cancelled_at")
+        val cancelledByName = rs.getString("cancelled_by_name")
+        val cancelReason = rs.getString("cancel_reason")
+        val retakeAt = rs.instantOrNull("retake_at")
+        val retakeReason = rs.getString("retake_reason")
         val createdAt = rs.instant("created_at")
         val updatedAt = rs.instant("updated_at")
         val version = rs.getInt("version")
@@ -151,7 +163,7 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
             LabResult(
                 id, visitId, patientId, items, templateId, templateVersionId, state, customState, raw.mapKeys { UUID.fromString(it.key) }, comment,
                 status, enteredBy, readyBy, readyByName, readyAt, correctedAt, correctionReason, collectedAt, collectedBy, collectedByName,
-                createdAt, updatedAt, version,
+                createdAt, updatedAt, version, cancelledAt, cancelledByName, cancelReason, retakeAt, retakeReason,
             )
         }
     }

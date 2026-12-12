@@ -7,9 +7,30 @@ import { ageOn } from "@/features/patients/age";
 /** One accent colour for printed documents; it prints as dark grey on black-and-white printers. */
 export const ACCENT = "#0f766e";
 
-/** A4 page frame: header at the top, [children] in the middle, footer pushed to the bottom of the first page. */
+/**
+ * A4 page frame: header at the top, [children] in the middle, footer pushed to the bottom of the first page.
+ * The page itself has no margin (see `printDocument`), so the 15 mm top and bottom margins are an empty table header
+ * and footer, which browsers repeat on every printed page; the side margins come from the centred 180 mm column.
+ */
 export function A4Page({ children }: { children: React.ReactNode }) {
-  return <article className="mx-auto flex min-h-[265mm] max-w-[180mm] flex-col font-serif text-[11.5pt] leading-relaxed text-black">{children}</article>;
+  return (
+    <table className="w-full border-collapse">
+      <thead>
+        <tr><td className="h-[15mm] p-0" /></tr>
+      </thead>
+      <tfoot>
+        <tr><td className="h-[15mm] p-0" /></tr>
+      </tfoot>
+      <tbody>
+        <tr>
+          <td className="p-0">
+            {/* 297 mm page − 2 × 15 mm margins, a little less so rounding never adds a blank page. */}
+            <article className="mx-auto flex min-h-[262mm] max-w-[180mm] flex-col font-serif text-[11.5pt] leading-relaxed text-black">{children}</article>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  );
 }
 
 export function LetterheadHeader({ clinic }: { clinic: PrintSettings | undefined }) {

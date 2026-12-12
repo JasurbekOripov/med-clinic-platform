@@ -68,9 +68,14 @@ object QueueRouter {
     }
 }
 
-enum class TicketStatus { WAITING, DONE }
+/**
+ * PENDING: numbered at registration, services not paid yet (not on the queue screen); WAITING: paid or allowed, in the
+ * queue; DONE: seen; CANCELLED: all its services were cancelled before payment (the number is not reused).
+ */
+enum class TicketStatus { PENDING, WAITING, DONE, CANCELLED }
 
-data class TicketItem(val visitItemId: UUID, val serviceName: String, val doctorName: String?, val amount: Long)
+/** [paid]: paid or allowed; the queue screen lists only these. */
+data class TicketItem(val visitItemId: UUID, val serviceName: String, val doctorName: String?, val amount: Long, val paid: Boolean = true)
 
 data class Ticket(
     val id: UUID,
@@ -79,7 +84,8 @@ data class Ticket(
     val number: Int,
     val visitId: UUID,
     val patientId: UUID,
-    val paymentId: UUID,
+    /** The payment that put the ticket in the queue; null while PENDING or when only allowed by the Admin. */
+    val paymentId: UUID?,
     val items: List<TicketItem>,
     val status: TicketStatus,
     val createdAt: Instant,
@@ -88,13 +94,13 @@ data class Ticket(
     val version: Int,
 ) {
     fun markDone(by: UUID, now: Instant): Ticket {
-        if (status == TicketStatus.DONE) throw DomainException("ticket.already_done")
+        if (status != TicketStatus.WAITING) throw DomainException("ticket.already_done")
         return copy(status = TicketStatus.DONE, doneAt = now, doneBy = by)
     }
 
     /** "Seen" pressed by mistake: put the patient back in the waiting list. */
     fun reopen(): Ticket {
-        if (status == TicketStatus.WAITING) throw DomainException("ticket.not_done")
+        if (status != TicketStatus.DONE) throw DomainException("ticket.not_done")
         return copy(status = TicketStatus.WAITING, doneAt = null, doneBy = null)
     }
 
@@ -118,5 +124,13 @@ interface TicketRepository {
     fun findById(id: UUID): Ticket?
     fun findByQueue(queueId: UUID, day: LocalDate): List<Ticket>
     fun findByPayment(paymentId: UUID): List<Ticket>
+    fun findByVisit(visitId: UUID): List<Ticket>
+    /** The ticket holding each visit item, for those that have one. */
+    fun findByItems(itemIds: Collection<UUID>): List<Ticket>
+    fun addItems(ticketId: UUID, items: List<TicketItem>)
+    fun removeItems(itemIds: Collection<UUID>)
+    fun markItemsPaid(itemIds: Collection<UUID>)
+    /** Release at payment or cancel, done by the system on PENDING tickets only (no user can hold one): no version change. */
+    fun setState(id: UUID, status: TicketStatus, paymentId: UUID?)
     fun update(ticket: Ticket): Ticket
 }
