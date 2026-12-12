@@ -1,8 +1,10 @@
 # Local trial on Windows: checks Docker, builds and starts Vendor Platform + Clinic Server, opens the browser.
 # Run by double-clicking start.bat (it bypasses the PowerShell script policy for this file only).
+# -Demo (demo.bat): also fills the trial with a demo clinic (seed-demo.ps1) and prints the demo logins.
 # Plain ASCII on purpose: Windows PowerShell 5.1 reads scripts without a BOM in the ANSI code page.
 # 'Continue': in Windows PowerShell 5.1, 'Stop' turns any stderr line of docker (progress, warnings) into a fatal error.
 # Failures are checked explicitly through $LASTEXITCODE instead.
+param([switch]$Demo)
 $ErrorActionPreference = 'Continue'
 $repo = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $compose = Join-Path $repo 'deploy\local\docker-compose.yml'
@@ -78,6 +80,25 @@ Write-Host ''
 if (-not ($vendorUp -and $clinicUp)) {
     docker compose -f $compose logs --tail 40
     Fail 'Servers did not start in time. Send the lines above to the developer.'
+}
+
+if ($Demo) {
+    try { & (Join-Path $PSScriptRoot 'seed-demo.ps1') }
+    catch { Fail ("Demo data could not be added: $($_.Exception.Message)`nRun reset.bat, then demo.bat again. If it repeats, send this text to the developer.") }
+    Start-Process 'http://localhost:8081'
+    Write-Host ''
+    Write-Host 'Demo clinic is ready!' -ForegroundColor Green
+    Write-Host '  Clinic Server:   http://localhost:8081   password for every user: Demo-2026'
+    Write-Host '    admin      - owner/administrator: everything, reports, prices, salaries'
+    Write-Host '    reception  - patients, visits, queue'
+    Write-Host '    cashier    - payments, shift, receipts'
+    Write-Host '    kardiolog, nevrolog - doctors: queue, conclusions'
+    Write-Host '    nurse      - sample collection (tubes), inpatients'
+    Write-Host '    lab        - lab results, forms, tubes'
+    Write-Host '  Vendor Platform: http://localhost:8080   login: owner / Demo-2026'
+    Write-Host '  Stop:            double-click stop.bat (data is kept); start again with demo.bat'
+    Read-Host 'Press Enter to close this window (the servers keep running)'
+    exit 0
 }
 
 Start-Process 'http://localhost:8080'

@@ -1,0 +1,147 @@
+{
+  "_comment": "Demo clinic for presentations. All people are fictional. Lab normal ranges are sample values for the demo only: a real lab enters its own.",
+  "password": "Demo-2026",
+  "vendor": {
+    "clinic": { "name": "Shifo Demo Klinikasi", "legalName": "\"Shifo Demo\" MChJ", "ownerName": "Rahimov Botir", "phone": "+998712000000", "address": "Toshkent sh., Yunusobod tumani, Amir Temur koʻchasi 1", "region": "TASHKENT_CITY", "notes": "Demo" },
+    "branch": { "name": "Bosh filial", "address": "Toshkent sh., Yunusobod tumani, Amir Temur koʻchasi 1", "phone": "+998712000000" },
+    "license": { "plan": "Demo", "maxUsers": 50, "maxBranches": 1, "days": 365, "expiryGraceDays": 7 }
+  },
+  "settings": {
+    "name": "Shifo Demo Klinikasi",
+    "legalName": "\"Shifo Demo\" MChJ",
+    "address": "Toshkent sh., Yunusobod tumani, Amir Temur koʻchasi 1",
+    "phone": "+998712000000",
+    "letterhead": "Shifo Demo Klinikasi\nToshkent sh., Amir Temur koʻchasi 1 · +998 71 200-00-00",
+    "receiptHeader": "Shifo Demo Klinikasi",
+    "receiptFooter": "Sogʻligʻingiz uchun rahmat!"
+  },
+  "admin": { "login": "admin", "fullName": "Rahimov Botir" },
+  "staff": [
+    { "login": "reception", "fullName": "Yusupova Malika", "position": "Registrator", "template": "RECEPTION", "phone": "901110001" },
+    { "login": "cashier", "fullName": "Qodirova Nilufar", "position": "Kassir", "template": "CASHIER", "phone": "901110002" },
+    { "login": "kardiolog", "fullName": "Karimov Anvar", "position": "Kardiolog", "template": "DOCTOR", "phone": "901110003" },
+    { "login": "nevrolog", "fullName": "Sobirova Gulnora", "position": "Nevrolog", "template": "DOCTOR", "phone": "901110004" },
+    { "login": "nurse", "fullName": "Ergasheva Dilfuza", "position": "Hamshira", "template": "NURSE", "phone": "901110005" },
+    { "login": "lab", "fullName": "Toshmatov Jasur", "position": "Laborant", "template": "LAB", "phone": "901110006" }
+  ],
+  "groups": [
+    { "name": "Konsultatsiya", "services": [
+      { "code": "K01", "name": "Kardiolog konsultatsiyasi", "price": 150000, "doctors": [ { "login": "kardiolog", "price": 150000 } ] },
+      { "code": "K02", "name": "Nevrolog konsultatsiyasi", "price": 120000, "doctors": [ { "login": "nevrolog", "price": 120000 } ] }
+    ] },
+    { "name": "Diagnostika", "services": [
+      { "code": "D01", "name": "EKG", "price": 60000 },
+      { "code": "D02", "name": "Yurak UZI (ExoKG)", "price": 200000 }
+    ] },
+    { "name": "Laboratoriya", "services": [
+      { "code": "L01", "name": "Umumiy qon tahlili (UQT)", "price": 45000 },
+      { "code": "L02", "name": "ALT", "price": 30000 },
+      { "code": "L03", "name": "AST", "price": 30000 },
+      { "code": "L04", "name": "Glyukoza", "price": 25000 },
+      { "code": "L05", "name": "Kreatinin", "price": 30000 },
+      { "code": "L06", "name": "Mochevina", "price": 30000 },
+      { "code": "L07", "name": "Umumiy bilirubin", "price": 30000 },
+      { "code": "L08", "name": "Umumiy siydik tahlili", "price": 35000 }
+    ] },
+    { "name": "Statsionar", "services": [
+      { "code": "S01", "name": "Palata standart — 1 kun", "price": 250000 },
+      { "code": "S02", "name": "Palata VIP — 1 kun", "price": 500000 }
+    ] }
+  ],
+  "discounts": [
+    { "name": "Nafaqaxoʻr", "percent": 10 },
+    { "name": "Nogironlik", "percent": 20 }
+  ],
+  "agents": [
+    { "name": "Dr. Hasanov (oilaviy poliklinika)", "phone": "901112233", "fee": 20000, "notes": "Demo" }
+  ],
+  "queues": [
+    { "name": "Kardiolog", "prefix": "K", "room": "12-xona", "doctor": "kardiolog", "services": [ "K01", "D01", "D02" ] },
+    { "name": "Nevrolog", "prefix": "N", "room": "14-xona", "doctor": "nevrolog", "services": [ "K02" ] }
+  ],
+  "wards": [
+    { "name": "3-palata (standart)", "beds": 4, "service": "S01" },
+    { "name": "7-palata (VIP)", "beds": 1, "service": "S02" }
+  ],
+  "lab": {
+    "sections": [ "Gematologiya", "Biokimyo", "Klinik tahlillar" ],
+    "tubes": [
+      { "key": "edta", "name": "EDTA (binafsha)", "color": "LAVENDER" },
+      { "key": "serum", "name": "Zardob (sariq qopqoq)", "color": "GOLD" },
+      { "key": "urine", "name": "Siydik idishi", "color": "YELLOW" }
+    ],
+    "forms": [
+      { "name": "Umumiy qon tahlili", "section": "Gematologiya", "tube": "edta",
+        "services": [ { "code": "L01" } ],
+        "rows": [
+          { "id": "0190a000-0000-7000-8000-000000000101", "kind": "NUMBER", "name": "Gemoglobin (HGB)", "unit": "g/L", "decimals": 0, "ranges": [
+            { "kind": "NORMAL", "sex": "MALE", "state": "NONE", "low": 130, "high": 160 },
+            { "kind": "NORMAL", "sex": "FEMALE", "state": "NONE", "low": 120, "high": 140 } ] },
+          { "id": "0190a000-0000-7000-8000-000000000102", "kind": "NUMBER", "name": "Eritrotsitlar (RBC)", "unit": "10¹²/L", "decimals": 2, "ranges": [
+            { "kind": "NORMAL", "sex": "MALE", "state": "NONE", "low": 4.0, "high": 5.0 },
+            { "kind": "NORMAL", "sex": "FEMALE", "state": "NONE", "low": 3.5, "high": 4.7 } ] },
+          { "id": "0190a000-0000-7000-8000-000000000103", "kind": "NUMBER", "name": "Leykotsitlar (WBC)", "unit": "10⁹/L", "decimals": 1, "ranges": [
+            { "kind": "NORMAL", "sex": "ANY", "state": "NONE", "low": 4.0, "high": 9.0 } ] },
+          { "id": "0190a000-0000-7000-8000-000000000104", "kind": "NUMBER", "name": "Trombotsitlar (PLT)", "unit": "10⁹/L", "decimals": 0, "ranges": [
+            { "kind": "NORMAL", "sex": "ANY", "state": "NONE", "low": 180, "high": 320 } ] },
+          { "id": "0190a000-0000-7000-8000-000000000105", "kind": "NUMBER", "name": "ECHT (SOE)", "unit": "mm/soat", "decimals": 0, "ranges": [
+            { "kind": "NORMAL", "sex": "MALE", "state": "NONE", "low": 2, "high": 10 },
+            { "kind": "NORMAL", "sex": "FEMALE", "state": "NONE", "low": 2, "high": 15 } ] }
+        ] },
+      { "name": "Biokimyoviy qon tahlili", "section": "Biokimyo", "tube": "serum",
+        "services": [
+          { "code": "L02", "rowIds": [ "0190a000-0000-7000-8000-000000000202" ] },
+          { "code": "L03", "rowIds": [ "0190a000-0000-7000-8000-000000000203" ] },
+          { "code": "L07", "rowIds": [ "0190a000-0000-7000-8000-000000000204" ] },
+          { "code": "L04", "rowIds": [ "0190a000-0000-7000-8000-000000000206" ] },
+          { "code": "L05", "rowIds": [ "0190a000-0000-7000-8000-000000000207" ] },
+          { "code": "L06", "rowIds": [ "0190a000-0000-7000-8000-000000000208" ] }
+        ],
+        "rows": [
+          { "id": "0190a000-0000-7000-8000-000000000201", "kind": "HEADER", "name": "Jigar sinamalari" },
+          { "id": "0190a000-0000-7000-8000-000000000202", "kind": "NUMBER", "name": "ALT", "unit": "U/L", "decimals": 0, "ranges": [ { "kind": "NORMAL", "sex": "ANY", "state": "NONE", "low": 0, "high": 40 } ] },
+          { "id": "0190a000-0000-7000-8000-000000000203", "kind": "NUMBER", "name": "AST", "unit": "U/L", "decimals": 0, "ranges": [ { "kind": "NORMAL", "sex": "ANY", "state": "NONE", "low": 0, "high": 40 } ] },
+          { "id": "0190a000-0000-7000-8000-000000000204", "kind": "NUMBER", "name": "Umumiy bilirubin", "unit": "mkmol/L", "decimals": 1, "ranges": [ { "kind": "NORMAL", "sex": "ANY", "state": "NONE", "low": 3.4, "high": 20.5 } ] },
+          { "id": "0190a000-0000-7000-8000-000000000205", "kind": "HEADER", "name": "Uglevod va buyrak" },
+          { "id": "0190a000-0000-7000-8000-000000000206", "kind": "NUMBER", "name": "Glyukoza", "unit": "mmol/L", "decimals": 1, "ranges": [
+            { "kind": "NORMAL", "sex": "ANY", "state": "NONE", "low": 3.9, "high": 5.9 },
+            { "kind": "CRITICAL", "sex": "ANY", "state": "NONE", "low": 2.5, "high": 20 } ] },
+          { "id": "0190a000-0000-7000-8000-000000000207", "kind": "NUMBER", "name": "Kreatinin", "unit": "mkmol/L", "decimals": 0, "ranges": [
+            { "kind": "NORMAL", "sex": "MALE", "state": "NONE", "low": 62, "high": 115 },
+            { "kind": "NORMAL", "sex": "FEMALE", "state": "NONE", "low": 53, "high": 97 } ] },
+          { "id": "0190a000-0000-7000-8000-000000000208", "kind": "NUMBER", "name": "Mochevina", "unit": "mmol/L", "decimals": 1, "ranges": [ { "kind": "NORMAL", "sex": "ANY", "state": "NONE", "low": 2.5, "high": 8.3 } ] }
+        ] },
+      { "name": "Umumiy siydik tahlili", "section": "Klinik tahlillar", "tube": "urine",
+        "services": [ { "code": "L08" } ],
+        "rows": [
+          { "id": "0190a000-0000-7000-8000-000000000301", "kind": "CHOICE", "name": "Rangi", "options": [
+            { "label": "Somon sariq", "normal": true }, { "label": "Toʻq sariq", "normal": false }, { "label": "Qizgʻish", "normal": false } ] },
+          { "id": "0190a000-0000-7000-8000-000000000302", "kind": "CHOICE", "name": "Tiniqligi", "options": [
+            { "label": "Tiniq", "normal": true }, { "label": "Loyqa", "normal": false } ] },
+          { "id": "0190a000-0000-7000-8000-000000000303", "kind": "NUMBER", "name": "Solishtirma ogʻirlik", "decimals": 3, "ranges": [ { "kind": "NORMAL", "sex": "ANY", "state": "NONE", "low": 1.010, "high": 1.025 } ] },
+          { "id": "0190a000-0000-7000-8000-000000000304", "kind": "POS_NEG", "name": "Oqsil", "normalPositive": false },
+          { "id": "0190a000-0000-7000-8000-000000000305", "kind": "POS_NEG", "name": "Glyukoza", "normalPositive": false },
+          { "id": "0190a000-0000-7000-8000-000000000306", "kind": "TEXT", "name": "Izoh" }
+        ] }
+    ]
+  },
+  "patients": [
+    { "lastName": "Karimova", "firstName": "Dilnoza", "patronymic": "Aliyevna", "gender": "FEMALE", "birthDate": "1960-04-12", "phone": "901234567", "address": "Toshkent sh., Chilonzor 9-kvartal",
+      "visit": { "services": [ { "code": "K01", "doctor": "kardiolog" }, { "code": "D01" }, { "code": "L01" }, { "code": "L02" }, { "code": "L03" }, { "code": "L04" } ], "discount": "Nafaqaxoʻr", "pay": true,
+        "lab": { "Umumiy qon tahlili": { "status": "READY", "values": {
+            "0190a000-0000-7000-8000-000000000101": { "number": 118 }, "0190a000-0000-7000-8000-000000000102": { "number": 3.9 },
+            "0190a000-0000-7000-8000-000000000103": { "number": 6.2 }, "0190a000-0000-7000-8000-000000000104": { "number": 240 },
+            "0190a000-0000-7000-8000-000000000105": { "number": 18 } } },
+          "Biokimyoviy qon tahlili": { "status": "DRAFT", "values": {
+            "0190a000-0000-7000-8000-000000000202": { "number": 34 }, "0190a000-0000-7000-8000-000000000203": { "number": 29 } } } } } },
+    { "lastName": "Abdullayev", "firstName": "Sardor", "patronymic": "Rustamovich", "gender": "MALE", "birthDate": "1985-09-03", "phone": "935551122", "address": "Toshkent sh., Yunusobod 4-mavze",
+      "visit": { "services": [ { "code": "K02", "doctor": "nevrolog" }, { "code": "L04" }, { "code": "L05" }, { "code": "L06" }, { "code": "L08" } ], "agent": "Dr. Hasanov (oilaviy poliklinika)", "pay": true,
+        "lab": { "Umumiy siydik tahlili": { "status": "COLLECTED" } } } },
+    { "lastName": "Nazarova", "firstName": "Zulfiya", "patronymic": "Bahodirovna", "gender": "FEMALE", "birthDate": "1992-01-21", "phone": "977003344", "address": "Toshkent viloyati, Chirchiq sh.",
+      "visit": { "services": [ { "code": "K01", "doctor": "kardiolog" }, { "code": "D02" }, { "code": "L01" } ], "pay": true } },
+    { "lastName": "Xolmatov", "firstName": "Bekzod", "patronymic": "Erkinovich", "gender": "MALE", "birthDate": "1971-11-30", "phone": "909998877", "address": "Toshkent sh., Mirzo Ulugʻbek tumani",
+      "visit": { "services": [ { "code": "K01", "doctor": "kardiolog" }, { "code": "D01" }, { "code": "L02" }, { "code": "L03" }, { "code": "L07" } ], "pay": false } },
+    { "lastName": "Ismoilova", "firstName": "Madina", "patronymic": "Shavkatovna", "gender": "FEMALE", "birthDate": "2001-06-15", "phone": "998887766", "address": "Toshkent sh., Sergeli tumani" },
+    { "lastName": "Tursunov", "firstName": "Otabek", "patronymic": "Farhodovich", "gender": "MALE", "birthDate": "1958-02-08", "phone": "901472583", "address": "Toshkent sh., Olmazor tumani" }
+  ]
+}
