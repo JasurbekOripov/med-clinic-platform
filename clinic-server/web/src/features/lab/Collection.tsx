@@ -90,6 +90,9 @@ function TubeRow({ tube }: { tube: CollectionTube }) {
       <div className="min-w-40 flex-1">
         <div className="font-medium">{tube.tubeName ?? t("lab.noTube")}</div>
         <div className="text-sm text-muted-foreground">{tube.services.join(", ")}</div>
+        {tube.retakeReason && !tube.collected && (
+          <div className="text-sm font-medium text-red-700">{t("lab.retakeNeeded", { reason: tube.retakeReason })}</div>
+        )}
       </div>
       {tube.collected ? (
         <div className="ml-auto flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">

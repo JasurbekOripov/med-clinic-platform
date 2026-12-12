@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, ClipboardPaste, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ClipboardPaste, Columns3, Plus, Trash2, X } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -7,11 +7,13 @@ import { Field } from "@medclinic/web-ui/components/Field";
 import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Card } from "@medclinic/web-ui/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@medclinic/web-ui/components/ui/dialog";
-import { Input, Select, Textarea } from "@medclinic/web-ui/components/ui/input";
+import { Input, MoneyInput, Select, Textarea } from "@medclinic/web-ui/components/ui/input";
 import { fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { cn } from "@medclinic/web-ui/lib/utils";
-import { useLabSections, useLabTemplateMutations, useLabTemplates, useLabTubes, useServiceGroups, useServices } from "@/api/hooks";
-import type { FormRow, LabTemplate, PhysioState, ReferenceRange, RowKind } from "@/api/types";
+import { useLabPrices, useLabSections, useLabTemplateMutations, useLabTemplates, useLabTubes, useServiceGroups, useServices } from "@/api/hooks";
+import type { FormColumn, FormRow, LabTemplate, PhysioState, ReferenceRange, RowKind } from "@/api/types";
+import { usePermissions } from "@/features/auth/permissions";
+import { type Pricing, pricesRequest, pricingOf, totalOf } from "./pricing";
 import { decimalsOf, formatRangeText, newRange, parseDecimal, parsePastedRows } from "./rangeText";
 import { refLabel } from "./refLabel";
 import { ServicePicker } from "./ServicePicker";
@@ -21,6 +23,8 @@ import { uuid } from "./uuid";
 
 const EXTRA_KINDS: RowKind[] = ["HEADER", "CHOICE", "POS_NEG", "TEXT"];
 const ALL_KINDS: RowKind[] = ["NUMBER", "CHOICE", "POS_NEG", "TEXT", "HEADER"];
+/** A form with result columns holds text rows (one cell per column) and headings. */
+const MULTI_KINDS: RowKind[] = ["TEXT", "HEADER"];
 const STATES: PhysioState[] = ["NONE", "PREGNANCY_T1", "PREGNANCY_T2", "PREGNANCY_T3", "FOLLICULAR", "OVULATION", "LUTEAL", "POSTMENOPAUSE", "CUSTOM"];
 
 function newRow(kind: RowKind): FormRow {
@@ -33,14 +37,22 @@ function newRow(kind: RowKind): FormRow {
     options: [],
     normalPositive: false,
     ranges: kind === "NUMBER" ? [newRange()] : [],
+    columnNorms: {},
   };
 }
 
-export type FormDraft = Pick<LabTemplate, "name" | "rows" | "services" | "sectionId" | "tubeTypeId">;
+export type FormDraft = Pick<LabTemplate, "name" | "rows" | "columns" | "services" | "sectionId" | "tubeTypeId">;
 
 /** A copy of [source] for "Copy form": new row ids, no services (a service can have only one form). */
 export function copyOf(source: LabTemplate, suffix: string): FormDraft {
-  return { name: `${source.name} ${suffix}`, sectionId: source.sectionId, tubeTypeId: source.tubeTypeId, services: [], rows: source.rows.map((r) => ({ ...r, id: uuid() })) };
+  return {
+    name: `${source.name} ${suffix}`,
+    sectionId: source.sectionId,
+    tubeTypeId: source.tubeTypeId,
+    services: [],
+    rows: source.rows.map((r) => ({ ...r, id: uuid() })),
+    columns: source.columns,
+  };
 }
 
 type RangeTarget = { row: number; range: number };
@@ -61,6 +73,9 @@ export function LabFormEditor({
 }) {
   const { t } = useTranslation();
   const { save } = useLabTemplateMutations();
+  const prices = useLabPrices();
+  const { can } = usePermissions();
+  const canPrice = can("LAB_PRICES_MANAGE") || can("PRICE_LIST_MANAGE");
   const all = useLabTemplates();
   const services = useServices();
   const groups = useServiceGroups();
@@ -68,6 +83,10 @@ export function LabFormEditor({
   const [name, setName] = React.useState(source?.name ?? "");
   const [links, setLinks] = React.useState<Links>(() => new Map((source?.services ?? []).map((l) => [l.serviceId, l.rowIds ?? null])));
   const [rows, setRows] = React.useState<FormRow[]>(source?.rows ?? [newRow("NUMBER")]);
+  const [columns, setColumns] = React.useState<FormColumn[]>(source?.columns ?? []);
+  const [pricing, setPricing] = React.useState<Pricing>(() => pricingOf(template));
+  // The form as last saved: if pricing fails after the form was saved, "Save" again updates it instead of adding a copy.
+  const [saved, setSaved] = React.useState<LabTemplate | undefined>(template);
   // A deleted row leaves the services that filled it.
   React.useEffect(() => setLinks((l) => pruneLinks(l, rows)), [rows]);
   const [active, setActive] = React.useState(template?.active ?? true);
@@ -78,7 +97,7 @@ export function LabFormEditor({
   const tube = (tubes.data ?? []).find((x) => x.id === tubeTypeId);
   const [editingWho, setEditingWho] = React.useState<RangeTarget | null>(null);
   const [pasting, setPasting] = React.useState(false);
-  const errors = fieldErrors(t, save.error);
+  const errors = { ...fieldErrors(t, save.error), ...fieldErrors(t, prices.error) };
   const err = (path: string) => errors[path];
 
   const setRow = (i: number, patch: Partial<FormRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -101,10 +120,12 @@ export function LabFormEditor({
     .map((s) => ({ id: s.id, name: s.name, groupName: groupName.get(s.groupId) }));
 
   // A norm line left without numbers or text says nothing: drop it instead of storing an empty norm.
-  const submit = () =>
+  // Saving is two steps: the form (LAB_TEMPLATES_MANAGE), then its prices (LAB_PRICES_MANAGE), which make the services.
+  const submit = () => {
+    prices.reset();
     save.mutate(
       {
-        id: template?.id,
+        id: saved?.id,
         body: {
           name,
           sectionId,
@@ -115,12 +136,45 @@ export function LabFormEditor({
             const ranges = r.ranges.filter(hasNorm);
             return { ...r, ranges, decimals: r.kind === "NUMBER" ? Math.max(r.decimals, decimalsOf(ranges)) : r.decimals };
           }),
+          columns,
           active,
-          version: template?.version,
+          version: saved?.version,
         },
       },
-      { onSuccess: () => { toast.success(t("common.saved")); onClose(); } },
+      {
+        onSuccess: (form) => {
+          setSaved(form);
+          const done = () => { toast.success(t("common.saved")); onClose(); };
+          const request = canPrice ? pricesRequest(pricing, rows, form.priceMode != null, form.version) : null;
+          if (request) prices.mutate({ id: form.id, body: request }, { onSuccess: (priced) => { setSaved(priced); done(); } });
+          else done();
+        },
+      },
     );
+  };
+  const busy = save.isPending || prices.isPending;
+  const sectionName = (sections.data ?? []).find((s) => s.id === sectionId)?.name;
+  const setRowPrice = (rowId: string, price: number | null) => setPricing((p) => ({ ...p, rowPrices: { ...p.rowPrices, [rowId]: price } }));
+  const priceCell = (row: FormRow) =>
+    pricing.mode === "ROWS" ? (
+      <td className="px-2 py-2">
+        <MoneyInput
+          aria-label={`${row.name} — ${t("lab.price")}`}
+          value={pricing.rowPrices[row.id] ?? null}
+          disabled={!canPrice}
+          onValueChange={(v) => setRowPrice(row.id, v)}
+          className="h-9 w-32 text-right"
+        />
+        {err(`rowPrices.${row.id}`) && <p className="mt-1 text-xs font-medium text-danger">{err(`rowPrices.${row.id}`)}</p>}
+      </td>
+    ) : null;
+  // A form with columns holds text rows only: turning columns on makes the other rows text rows.
+  const setColumnsOn = (on: boolean) => {
+    if (!on) return setColumns([]);
+    setColumns([{ id: uuid(), name: "" }, { id: uuid(), name: "" }]);
+    setRows((rs) => rs.map((r) => (r.kind === "HEADER" || r.kind === "TEXT" ? r : { ...r, kind: "TEXT", ranges: [], options: [], normalText: null })));
+  };
+  const multi = columns.length > 0;
 
   const rangeError = (i: number, j: number) => {
     const at = `rows[${i}].ranges[${j}]`;
@@ -135,9 +189,9 @@ export function LabFormEditor({
       <PageHeader
         title={template ? t("lab.editForm") : t("lab.newForm")}
         subtitle={template ? t("lab.versionNote", { version: template.versionNo }) : t("lab.formHint")}
-        actions={<Button size="lg" onClick={submit} disabled={save.isPending}>{t("common.save")}</Button>}
+        actions={<Button size="lg" onClick={submit} disabled={busy}>{t("common.save")}</Button>}
       />
-      <FormError error={save.error} />
+      <FormError error={save.error ?? prices.error} />
 
       <Card className="mb-5 grid gap-5 p-5 md:grid-cols-2">
         <div className="space-y-4">
@@ -164,8 +218,18 @@ export function LabFormEditor({
             {t("lab.activeLabel")}
           </label>
         </div>
-        <ServicePicker services={labServices} rows={rows} links={links} onChange={setLinks} takenBy={takenBy} errorAt={err} />
+        <PricingPanel
+          pricing={pricing}
+          onChange={setPricing}
+          canPrice={canPrice}
+          sectionName={sectionName}
+          total={totalOf(pricing, rows)}
+          error={err("formPrice") ?? err("mode") ?? (pricing.mode !== "LINKS" ? err("sectionId") : undefined)}
+          links={<ServicePicker services={labServices} rows={rows} links={links} onChange={setLinks} takenBy={takenBy} errorAt={err} />}
+        />
       </Card>
+
+      <ColumnsCard columns={columns} onChange={setColumns} onToggle={setColumnsOn} errorAt={err} />
 
       {err("rows") && <p className="mb-3 text-sm font-medium text-danger">{err("rows")}</p>}
       <p className="mb-2 text-xs text-muted-foreground">{t("lab.typesHelp")}</p>
@@ -179,7 +243,8 @@ export function LabFormEditor({
               <th className="w-28 px-2 py-2">{t("lab.unit")}</th>
               <th className="w-48 px-2 py-2">{t("lab.refFor")}</th>
               <th className="w-56 px-2 py-2">{t("lab.norm")}</th>
-              <th className="w-28 px-2 py-2" />
+              {pricing.mode === "ROWS" && <th className="w-36 px-2 py-2">{t("lab.price")}</th>}
+            <th className="w-28 px-2 py-2" />
             </tr>
           </thead>
           {rows.map((row, i) => {
@@ -206,7 +271,7 @@ export function LabFormEditor({
                 }}
                 className="h-9"
               >
-                {ALL_KINDS.map((k) => <option key={k} value={k}>{t(`lab.kind.${k}`)}</option>)}
+                {(multi ? MULTI_KINDS : ALL_KINDS).map((k) => <option key={k} value={k}>{t(`lab.kind.${k}`)}</option>)}
               </Select>
             );
             const nameInput = (
@@ -232,6 +297,7 @@ export function LabFormEditor({
                     <td className="px-2 py-2">{nameInput}</td>
                     <td className="px-2 py-2">{kindSelect}</td>
                     <td colSpan={3} />
+                    {priceCell(row)}
                     <td className="px-2 py-2">{tools}</td>
                   </tr>
                 </tbody>
@@ -257,7 +323,23 @@ export function LabFormEditor({
                           </Select>
                         </label>
                       )}
-                      {row.kind === "TEXT" && (
+                      {row.kind === "TEXT" && multi && (
+                        <div className="flex flex-wrap gap-2">
+                          {columns.map((c, ci) => (
+                            <label key={c.id} className="text-xs">
+                              <span className="mb-0.5 block text-muted-foreground">{t("lab.normIn", { column: c.name || `${t("lab.column")} ${ci + 1}` })}</span>
+                              <Input
+                                aria-label={`${row.name} — ${c.name} — ${t("lab.norm")}`}
+                                value={row.columnNorms?.[c.id] ?? ""}
+                                maxLength={100}
+                                onChange={(e) => setRow(i, { columnNorms: { ...(row.columnNorms ?? {}), [c.id]: e.target.value } })}
+                                className="h-9 w-32"
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                      {row.kind === "TEXT" && !multi && (
                         <div className="space-y-1">
                           <Input
                             aria-label={t("lab.normalTextLabel")}
@@ -271,6 +353,7 @@ export function LabFormEditor({
                         </div>
                       )}
                     </td>
+                    {priceCell(row)}
                     <td className="px-2 py-2">{tools}</td>
                   </tr>
                 </tbody>
@@ -323,6 +406,7 @@ export function LabFormEditor({
                         />
                         {problem && <p className="mt-1 text-xs font-medium text-danger">{problem}</p>}
                       </td>
+                      {j === 0 ? priceCell(row) : pricing.mode === "ROWS" && <td />}
                       <td className="px-2 py-2">
                         {j === 0 ? (
                           tools
@@ -337,7 +421,7 @@ export function LabFormEditor({
                 })}
                 <tr>
                   <td colSpan={4} />
-                  <td colSpan={3} className="px-2 pb-2">
+                  <td colSpan={pricing.mode === "ROWS" ? 4 : 3} className="px-2 pb-2">
                     <button
                       type="button"
                       className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
@@ -357,14 +441,14 @@ export function LabFormEditor({
       </Card>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button onClick={() => addRow("NUMBER")}><Plus /> {t("lab.addIndicator")}</Button>
-        {EXTRA_KINDS.map((k) => (
+        <Button onClick={() => addRow(multi ? "TEXT" : "NUMBER")}><Plus /> {t("lab.addIndicator")}</Button>
+        {(multi ? ["HEADER" as RowKind] : EXTRA_KINDS).map((k) => (
           <Button key={k} variant="secondary" size="sm" onClick={() => addRow(k)}><Plus /> {t(`lab.kind.${k}`)}</Button>
         ))}
         <Button variant="secondary" size="sm" className="ml-auto" onClick={() => setPasting(true)}><ClipboardPaste /> {t("lab.paste")}</Button>
       </div>
       <div className="mt-6 flex justify-end">
-        <Button size="lg" onClick={submit} disabled={save.isPending}>{t("common.save")}</Button>
+        <Button size="lg" onClick={submit} disabled={busy}>{t("common.save")}</Button>
       </div>
 
       {editingWho && rows[editingWho.row]?.ranges[editingWho.range] && (
@@ -377,7 +461,12 @@ export function LabFormEditor({
       {pasting && (
         <PasteDialog
           onClose={() => setPasting(false)}
-          onAdd={(pasted) => { setRows((rs) => [...rs.filter((r) => !isBlank(r)), ...pasted]); setPasting(false); }}
+          onAdd={(pasted) => {
+            // In a form with columns every pasted indicator becomes a text row; its norms are written per column.
+            const added = multi ? pasted.map((r) => (r.kind === "HEADER" ? r : { ...r, kind: "TEXT" as RowKind, ranges: [], options: [] })) : pasted;
+            setRows((rs) => [...rs.filter((r) => !isBlank(r)), ...added]);
+            setPasting(false);
+          }}
         />
       )}
     </>
@@ -603,5 +692,116 @@ function PasteDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (rows: Fo
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * How Reception sees this form: one price for the whole form, or a price per row or heading (each becomes a test
+ * Reception picks in the section's category). Forms made before keep their hand-linked services ("LINKS").
+ */
+function PricingPanel({
+  pricing,
+  onChange,
+  canPrice,
+  sectionName,
+  total,
+  error,
+  links,
+}: {
+  pricing: Pricing;
+  onChange: (p: Pricing) => void;
+  canPrice: boolean;
+  sectionName?: string;
+  total: number;
+  error?: string;
+  links: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  const modes: Pricing["mode"][] = pricing.mode === "LINKS" ? ["FORM", "ROWS", "LINKS"] : ["FORM", "ROWS"];
+  return (
+    <div className="space-y-3">
+      <div className="text-sm font-medium">{t("lab.pricing")}</div>
+      <div className="flex flex-wrap gap-2">
+        {modes.map((m) => (
+          <button
+            key={m}
+            type="button"
+            disabled={!canPrice}
+            onClick={() => onChange({ ...pricing, mode: m })}
+            className={cn(
+              "rounded-full border px-3 py-1 text-sm font-medium disabled:opacity-60",
+              pricing.mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
+            )}
+          >
+            {t(`lab.priceMode.${m}`)}
+          </button>
+        ))}
+      </div>
+      {pricing.mode === "FORM" && (
+        <Field label={t("lab.formPrice")} hint={t("lab.formPriceHint")}>
+          <MoneyInput value={pricing.formPrice} disabled={!canPrice} onValueChange={(formPrice) => onChange({ ...pricing, formPrice })} suffix={t("common.sum")} />
+        </Field>
+      )}
+      {pricing.mode === "ROWS" && (
+        <p className="text-sm text-muted-foreground">{t("lab.rowPricesHint", { total: total.toLocaleString("ru-RU") })}</p>
+      )}
+      {pricing.mode === "LINKS" && links}
+      {pricing.mode !== "LINKS" && (
+        <p className={cn("text-xs", sectionName ? "text-muted-foreground" : "font-medium text-amber-700")}>
+          {sectionName ? t("lab.categoryHint", { section: sectionName }) : t("lab.needSection")}
+        </p>
+      )}
+      {!canPrice && <p className="text-xs text-muted-foreground">{t("lab.noPriceRight")}</p>}
+      {error && <p className="text-xs font-medium text-danger">{error}</p>}
+    </div>
+  );
+}
+
+/** Result columns of a multi-column form: a smear from three points (Uretra / Vagina / Servikal), titres, … */
+function ColumnsCard({
+  columns,
+  onChange,
+  onToggle,
+  errorAt,
+}: {
+  columns: FormColumn[];
+  onChange: (c: FormColumn[]) => void;
+  onToggle: (on: boolean) => void;
+  errorAt: (path: string) => string | undefined;
+}) {
+  const { t } = useTranslation();
+  const on = columns.length > 0;
+  return (
+    <Card className="mb-5 space-y-3 p-5">
+      <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
+        <input type="checkbox" className="size-4 accent-primary" checked={on} onChange={(e) => onToggle(e.target.checked)} />
+        <Columns3 className="size-4 text-muted-foreground" /> {t("lab.columnsToggle")}
+      </label>
+      <p className="text-xs text-muted-foreground">{t("lab.columnsHint")}</p>
+      {on && (
+        <div className="flex flex-wrap items-start gap-2">
+          {columns.map((c, i) => (
+            <div key={c.id} className="flex items-center gap-1">
+              <Input
+                aria-label={`${t("lab.column")} ${i + 1}`}
+                placeholder={`${t("lab.column")} ${i + 1}`}
+                value={c.name}
+                maxLength={40}
+                aria-invalid={errorAt(`columns[${i}].name`) ? true : undefined}
+                onChange={(e) => onChange(columns.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+                className="h-9 w-36"
+              />
+              <Button size="icon" variant="ghost" aria-label={t("common.remove")} disabled={columns.length <= 2} onClick={() => onChange(columns.filter((_, j) => j !== i))}><X /></Button>
+            </div>
+          ))}
+          {columns.length < 8 && (
+            <Button variant="secondary" size="sm" onClick={() => onChange([...columns, { id: uuid(), name: "" }])}><Plus /> {t("lab.addColumn")}</Button>
+          )}
+        </div>
+      )}
+      {(errorAt("columns") ?? columns.map((_, i) => errorAt(`columns[${i}].name`)).find(Boolean)) && (
+        <p className="text-xs font-medium text-danger">{errorAt("columns") ?? columns.map((_, i) => errorAt(`columns[${i}].name`)).find(Boolean)}</p>
+      )}
+    </Card>
   );
 }

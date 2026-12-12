@@ -68,9 +68,10 @@ data class LicenseResponse(
     val revokeReason: String?,
     val version: Int,
 ) {
-    constructor(l: License, now: Instant) : this(
+    /** [inEffectId]: the license the clinic runs on now (a superseded one stays in effect until its renewal starts). */
+    constructor(l: License, now: Instant, inEffectId: UUID?) : this(
         l.id, l.clinicId, l.serial, l.terms.plan, l.terms.modules, l.terms.maxUsers, l.terms.maxBranches, l.terms.startsOn,
-        l.terms.endsOn, l.terms.validFrom, l.terms.validUntil, l.terms.expiryGraceDays, l.graceEndsAt(), l.status(now),
+        l.terms.endsOn, l.terms.validFrom, l.terms.validUntil, l.terms.expiryGraceDays, l.graceEndsAt(), l.status(now, l.id == inEffectId),
         l.issuedAt, l.issuedBy, l.keyId, l.renewedFrom, l.supersededBy, l.revokedAt, l.revokeReason, l.version,
     )
 }
@@ -82,30 +83,33 @@ data class LicenseCatalogResponse(val modules: List<String>, val defaultExpiryGr
 class LicenseController(private val licenses: LicenseService, private val clock: Clock) {
     @GetMapping("/clinics/{clinicId}/licenses")
     @PreAuthorize(Permissions.HAS_LICENSE_VIEW)
-    fun list(@PathVariable clinicId: UUID) = licenses.list(clinicId).map { LicenseResponse(it, clock.instant()) }
+    fun list(@PathVariable clinicId: UUID): List<LicenseResponse> {
+        val inEffect = licenses.inEffectId(clinicId)
+        return licenses.list(clinicId).map { LicenseResponse(it, clock.instant(), inEffect) }
+    }
 
     @PostMapping("/clinics/{clinicId}/licenses")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(Permissions.HAS_LICENSE_MANAGE)
     fun issue(@PathVariable clinicId: UUID, @Valid @RequestBody body: LicenseTermsRequest) =
-        LicenseResponse(licenses.issue(clinicId, body.terms()), clock.instant())
+        response(licenses.issue(clinicId, body.terms()))
 
     @GetMapping("/licenses/{id}")
     @PreAuthorize(Permissions.HAS_LICENSE_VIEW)
-    fun get(@PathVariable id: UUID) = LicenseResponse(licenses.get(id), clock.instant())
+    fun get(@PathVariable id: UUID) = response(licenses.get(id))
 
     @PostMapping("/licenses/{id}/renew")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(Permissions.HAS_LICENSE_MANAGE)
     fun renew(@PathVariable id: UUID, @Valid @RequestBody body: LicenseTermsRequest): LicenseResponse {
         val version = body.version ?: throw uz.medclinic.platform.domain.ValidationException("version", "validation.not_null")
-        return LicenseResponse(licenses.renew(id, version, body.terms()), clock.instant())
+        return response(licenses.renew(id, version, body.terms()))
     }
 
     @PostMapping("/licenses/{id}/revoke")
     @PreAuthorize(Permissions.HAS_LICENSE_MANAGE)
     fun revoke(@PathVariable id: UUID, @Valid @RequestBody body: RevokeRequest) =
-        LicenseResponse(licenses.revoke(id, body.version, body.reason), clock.instant())
+        response(licenses.revoke(id, body.version, body.reason))
 
     @GetMapping("/licenses/{id}/file")
     @PreAuthorize(Permissions.HAS_LICENSE_VIEW)
@@ -124,4 +128,6 @@ class LicenseController(private val licenses: LicenseService, private val clock:
     @GetMapping("/license-catalog")
     @PreAuthorize(Permissions.HAS_LICENSE_VIEW)
     fun catalog() = LicenseCatalogResponse(LicenseModules.ALL, LicenseTerms.DEFAULT_GRACE_DAYS, uz.medclinic.license.LicensePayload.MAX_GRACE_DAYS)
+
+    private fun response(l: License) = LicenseResponse(l, clock.instant(), licenses.inEffectId(l.clinicId))
 }

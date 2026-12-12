@@ -8,10 +8,18 @@ import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 
-enum class ResultStatus { WAITING, DRAFT, READY }
+/** CANCELLED: the lab will not do it (reason recorded); the paid service is refunded, if at all, by the cashier as usual. */
+enum class ResultStatus { WAITING, DRAFT, READY, CANCELLED }
 
 /** One entered value; which field is used depends on the row kind. */
-data class RowValue(val number: BigDecimal? = null, val choice: String? = null, val positive: Boolean? = null, val text: String? = null)
+data class RowValue(
+    val number: BigDecimal? = null,
+    val choice: String? = null,
+    val positive: Boolean? = null,
+    val text: String? = null,
+    /** A form with columns: the value of each column by column id ("5-6", "++", "abs"); blank cells are left out. */
+    val cells: Map<UUID, String>? = null,
+)
 
 /** One job for the lab and one page for the patient: the services of a visit that use the same form. */
 data class LabResult(
@@ -41,6 +49,13 @@ data class LabResult(
     val createdAt: Instant,
     val updatedAt: Instant,
     val version: Int,
+    /** Who cancelled the analysis, when and why (status CANCELLED). */
+    val cancelledAt: Instant? = null,
+    val cancelledByName: String? = null,
+    val cancelReason: String? = null,
+    /** The last time the lab asked for a new sample, and why ("gemoliz"); the result went back to waiting. */
+    val retakeAt: Instant? = null,
+    val retakeReason: String? = null,
 ) {
     init {
         require(items.isNotEmpty()) { "a result covers at least one service" }
@@ -54,23 +69,23 @@ data class LabResult(
      * version is fixed by a first save, only the same version can take it: rows of a newer one might not be there.
      */
     fun canTake(currentVersionId: UUID): Boolean =
-        status != ResultStatus.READY && (templateVersionId == null || templateVersionId == currentVersionId)
+        status != ResultStatus.READY && status != ResultStatus.CANCELLED && (templateVersionId == null || templateVersionId == currentVersionId)
 
     fun withItem(item: ResultItem, now: Instant): LabResult {
-        if (status == ResultStatus.READY) throw DomainException("lab.result_ready")
+        requireOpen()
         if (items.any { it.visitItemId == item.visitItemId }) return this
         return copy(items = items + item, updatedAt = now)
     }
 
     /** Values imply a sample: if nobody marked it collected, whoever enters the values took it. */
     fun saveDraft(entry: ResultEntry, versionId: UUID, by: UUID, byName: String, now: Instant): LabResult {
-        if (status == ResultStatus.READY) throw DomainException("lab.result_ready")
+        requireOpen()
         return withEntry(entry, versionId).collect(by, byName, now).copy(status = ResultStatus.DRAFT, enteredBy = by, updatedAt = now)
     }
 
     /** Marking twice keeps the first time and person. */
     fun collect(by: UUID, byName: String, now: Instant): LabResult {
-        if (status == ResultStatus.READY) throw DomainException("lab.result_ready")
+        requireOpen()
         if (collectedAt != null) return this
         return copy(collectedAt = now, collectedBy = by, collectedByName = byName, updatedAt = now)
     }
@@ -85,6 +100,7 @@ data class LabResult(
     fun ready(by: UUID, name: String, now: Instant): LabResult {
         when (status) {
             ResultStatus.READY -> throw DomainException("lab.result_ready")
+            ResultStatus.CANCELLED -> throw DomainException("lab.result_cancelled")
             ResultStatus.WAITING -> throw DomainException("lab.result_empty")
             ResultStatus.DRAFT -> if (values.isEmpty()) throw DomainException("lab.result_empty")
         }
@@ -100,6 +116,38 @@ data class LabResult(
         return withEntry(entry, templateVersionId!!).copy(correctedAt = now, correctionReason = why, updatedAt = now)
     }
 
+    /**
+     * The lab will not do this analysis (no reagent, the patient left, ordered by mistake): only before it is ready —
+     * a printed result is corrected instead. The reason is required and shown wherever the analysis is listed.
+     */
+    fun cancel(reason: String?, byName: String, now: Instant): LabResult {
+        requireOpen()
+        return copy(status = ResultStatus.CANCELLED, cancelledAt = now, cancelledByName = byName, cancelReason = reasonOf(reason), updatedAt = now)
+    }
+
+    /**
+     * The sample cannot be used (haemolysed, clotted, too little): the values entered from it are dropped and the
+     * analysis goes back to "sample to take", with the reason for the nurse. Only before it is ready.
+     */
+    fun retake(reason: String?, now: Instant): LabResult {
+        requireOpen()
+        return copy(
+            status = ResultStatus.WAITING, values = emptyMap(), comment = null, templateVersionId = null, enteredBy = null,
+            collectedAt = null, collectedBy = null, collectedByName = null, retakeAt = now, retakeReason = reasonOf(reason), updatedAt = now,
+        )
+    }
+
+    private fun requireOpen() {
+        if (status == ResultStatus.READY) throw DomainException("lab.result_ready")
+        if (status == ResultStatus.CANCELLED) throw DomainException("lab.result_cancelled")
+    }
+
+    private fun reasonOf(reason: String?): String {
+        val why = Text.clean(reason) ?: throw ValidationException("reason", "validation.not_blank")
+        if (why.length > 500) throw ValidationException("reason", "validation.size", mapOf("max" to 500))
+        return why
+    }
+
     private fun withEntry(e: ResultEntry, versionId: UUID) =
         copy(templateVersionId = versionId, state = e.state, customState = e.customState, values = e.values, comment = e.comment)
 }
@@ -109,7 +157,17 @@ data class ResultEntry(val state: PhysioState, val customState: String?, val val
     companion object {
         private val MAX_ABS = BigDecimal("1000000000")
 
-        fun of(rows: List<FormRow>, state: PhysioState?, customState: String?, raw: Map<UUID, RowValue>, comment: String?): ResultEntry {
+        private const val MAX_CELL = 200
+
+        fun of(
+            rows: List<FormRow>,
+            state: PhysioState?,
+            customState: String?,
+            raw: Map<UUID, RowValue>,
+            comment: String?,
+            columns: List<FormColumn> = emptyList(),
+        ): ResultEntry {
+            val columnIds = columns.mapTo(mutableSetOf()) { it.id }
             val errors = mutableListOf<FieldViolation>()
             val byId = rows.associateBy { it.id }
             val cleanState = state ?: PhysioState.NONE
@@ -131,7 +189,14 @@ data class ResultEntry(val state: PhysioState, val customState: String?, val val
                         if (row.options.none { it.label == c }) errors += FieldViolation(at, "lab.value_invalid") else values[rowId] = RowValue(choice = c)
                     }
                     RowKind.POS_NEG -> v.positive?.let { values[rowId] = RowValue(positive = it) }
-                    RowKind.TEXT -> Text.cleanMultiline(v.text)?.let { t ->
+                    RowKind.TEXT -> if (columns.isNotEmpty()) {
+                        val cells = v.cells.orEmpty().mapNotNull { (col, text) -> Text.clean(text)?.let { col to it } }.toMap()
+                        when {
+                            !columnIds.containsAll(cells.keys) -> errors += FieldViolation(at, "lab.unknown_column")
+                            cells.values.any { it.length > MAX_CELL } -> errors += FieldViolation(at, "validation.size", mapOf("max" to MAX_CELL))
+                            cells.isNotEmpty() -> values[rowId] = RowValue(cells = cells)
+                        }
+                    } else Text.cleanMultiline(v.text)?.let { t ->
                         if (t.length > 2000) errors += FieldViolation(at, "validation.size", mapOf("max" to 2000)) else values[rowId] = RowValue(text = t)
                     }
                     RowKind.HEADER -> Unit
@@ -160,6 +225,9 @@ interface LabResultRepository {
 
     /** Not yet ready (any day) plus everything created on [day]. */
     fun workList(dayStart: Instant, dayEnd: Instant): List<LabResult>
+
+    /** History: results that arrived on one day (any status), newest first. */
+    fun arrived(dayStart: Instant, dayEnd: Instant): List<LabResult>
 
     /** Samples still to take (any day, not ready) plus those taken in the given period. */
     fun collection(dayStart: Instant, dayEnd: Instant): List<LabResult>

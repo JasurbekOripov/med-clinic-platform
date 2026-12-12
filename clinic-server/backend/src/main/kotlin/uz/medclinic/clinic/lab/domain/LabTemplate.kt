@@ -16,6 +16,13 @@ data class LabTemplate(
     /** Price-list services filled in with this form, each with the rows it fills (null = the whole form). */
     val services: List<ServiceLink>,
     val rows: List<FormRow>,
+    /** Result columns of a multi-column form; empty = one value per row. Part of the version, like the rows. */
+    val columns: List<FormColumn>,
+    /**
+     * How the lab prices this form (null: services are linked by hand from the price list). FORM: one service for the
+     * whole form; ROWS: a service per priced row or heading. The lab's services are made and kept in step here.
+     */
+    val priceMode: PriceMode?,
     /** Number of the current rows version (1, 2, ...); results reference a specific version. */
     val versionNo: Int,
     /** Id of the current version row. */
@@ -48,24 +55,29 @@ data class LabTemplate(
         }
 
         /** Cleans names and validates the whole form; throws with every problem at once. */
-        fun validated(name: String?, rows: List<FormRow>): Pair<String, List<FormRow>> {
+        fun validated(name: String?, rows: List<FormRow>, columns: List<FormColumn> = emptyList()): ValidForm {
             val errors = mutableListOf<FieldViolation>()
             val cleanName = Text.clean(name)
             if (cleanName == null) errors += FieldViolation("name", "validation.not_blank")
             else if (cleanName.length > 200) errors += FieldViolation("name", "validation.size", mapOf("max" to 200))
+            val cleanColumns = columns.map { it.copy(name = Text.clean(it.name) ?: "") }
             val cleanRows = rows.map { r ->
                 r.copy(
+                    // A norm per column only in a form with columns and only for text rows; empty norms are dropped.
+                    columnNorms = if (columns.isEmpty() || r.kind != RowKind.TEXT) emptyMap()
+                    else r.columnNorms.mapNotNull { (k, v) -> Text.clean(v)?.let { k to it } }.toMap(),
                     name = Text.clean(r.name) ?: "",
                     unit = Text.clean(r.unit),
                     // Only a text row has a written normal result; numbers use ranges, lists mark normal answers.
-                    normalText = if (r.kind == RowKind.TEXT) Text.clean(r.normalText) else null,
+                    normalText = if (r.kind == RowKind.TEXT && columns.isEmpty()) Text.clean(r.normalText) else null,
+                    defaultText = if (r.kind == RowKind.TEXT) Text.clean(r.defaultText) else null,
                     options = r.options.map { it.copy(label = Text.clean(it.label) ?: "") },
                     ranges = r.ranges.map { it.copy(customState = Text.clean(it.customState), text = Text.clean(it.text)) },
                 )
             }
-            errors += FormValidator.validate(cleanRows)
+            errors += FormValidator.validate(cleanRows, cleanColumns)
             if (errors.isNotEmpty()) throw ValidationException(errors)
-            return cleanName!! to cleanRows
+            return ValidForm(cleanName!!, cleanRows, cleanColumns)
         }
     }
 }
@@ -78,6 +90,6 @@ interface LabTemplateRepository {
     /** Saves name, services and active flag; when [newRows] is true also stores a new rows version. */
     fun update(template: LabTemplate, newRows: Boolean, by: UUID?): LabTemplate
 
-    /** Rows of a specific (possibly older) version, for results entered with it. */
-    fun rowsOfVersion(versionId: UUID): List<FormRow>?
+    /** Rows and columns of a specific (possibly older) version, for results entered with it. */
+    fun formOfVersion(versionId: UUID): FormVersion?
 }

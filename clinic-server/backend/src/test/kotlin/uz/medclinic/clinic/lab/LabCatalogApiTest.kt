@@ -1,0 +1,158 @@
+package uz.medclinic.clinic.lab
+
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
+import tools.jackson.databind.JsonNode
+import uz.medclinic.clinic.identity.domain.RoleTemplate
+import uz.medclinic.clinic.identity.domain.StaffMember
+import uz.medclinic.clinic.support.IntegrationTest
+
+/**
+ * The lab's own categories and prices (owner's decision, 2026-12-12), and cancelling or retaking an analysis.
+ * Names and prices are arbitrary test values.
+ */
+class LabCatalogApiTest : IntegrationTest() {
+    private lateinit var reception: StaffMember
+    private lateinit var cashier: StaffMember
+    private lateinit var lab: StaffMember
+    private lateinit var nurse: StaffMember
+    private lateinit var patientId: String
+
+    private val torch = "00000000-0000-7000-8000-000000000011"
+    private val toxoG = "00000000-0000-7000-8000-000000000012"
+    private val toxoM = "00000000-0000-7000-8000-000000000013"
+    private val other = "00000000-0000-7000-8000-000000000014"
+    private val alt = "00000000-0000-7000-8000-000000000015"
+
+    private fun rows(altName: String = "ALT") = """[
+        {"id":"$torch","kind":"HEADER","name":"TORCH"},
+        {"id":"$toxoG","kind":"TEXT","name":"TOXO IgG"},
+        {"id":"$toxoM","kind":"TEXT","name":"TOXO IgM"},
+        {"id":"$other","kind":"HEADER","name":"Boshqa"},
+        {"id":"$alt","kind":"NUMBER","name":"$altName","unit":"U/L","decimals":0,"ranges":[{"low":1,"high":40}]}
+    ]"""
+
+    @BeforeEach
+    fun setUp() {
+        pairClinic()
+        createStaff()
+        reception = createStaff("reception", RoleTemplate.RECEPTION)
+        cashier = createStaff("cashier", RoleTemplate.CASHIER)
+        lab = createStaff("lab", RoleTemplate.LAB)
+        nurse = createStaff("nurse", RoleTemplate.NURSE)
+        patientId = json(post("/api/v1/patients", """{"lastName":"Test","firstName":"Bemor","gender":"FEMALE","birthDate":"1990-03-01","phone":"901234567"}""", reception))
+            .path("id").asString()
+        post("/api/v1/cashier/shifts", "{}", cashier).andExpect { status { isCreated() } }
+    }
+
+    private fun post(path: String, json: String, as_: StaffMember): ResultActionsDsl = mockMvc.post(path) {
+        with(asStaff(as_)); contentType = MediaType.APPLICATION_JSON; content = json
+    }
+
+    private fun put(path: String, json: String, as_: StaffMember): ResultActionsDsl = mockMvc.put(path) {
+        with(asStaff(as_)); contentType = MediaType.APPLICATION_JSON; content = json
+    }
+
+    private fun json(r: ResultActionsDsl): JsonNode = body(r.andReturn().response.contentAsString)
+
+    private fun get(path: String, as_: StaffMember): JsonNode = json(mockMvc.get(path) { with(asStaff(as_)) })
+
+    private fun JsonNode.list(): List<JsonNode> = (0 until size()).map { this[it] }
+
+    private fun service(name: String): JsonNode? = get("/api/v1/catalog/services", reception).list().firstOrNull { it.path("name").asString() == name }
+
+    /** A section, and a form in it priced per row: TORCH (heading) and ALT. Returns the form. */
+    private fun pricedForm(): JsonNode {
+        val section = json(post("/api/v1/lab/sections", """{"name":"Bioximiya"}""", lab).andExpect { status { isCreated() } })
+        val form = json(post("/api/v1/lab/templates", """{"name":"Biokimyo","sectionId":"${section.path("id").asString()}","rows":${rows()}}""", lab))
+        return json(
+            put("/api/v1/lab/templates/${form.path("id").asString()}/prices", """{"mode":"ROWS","rowPrices":{"$torch":90000,"$alt":15000},"version":0}""", lab)
+                .andExpect { status { isOk() } },
+        )
+    }
+
+    private fun orderAndPay(serviceId: String): String {
+        val v = json(post("/api/v1/visits", """{"patientId":"$patientId","services":[{"serviceId":"$serviceId"}]}""", reception))
+        val item = v.path("items")[0].path("id").asString()
+        post("/api/v1/cashier/payments", """{"visitId":"${v.path("id").asString()}","itemIds":["$item"],"method":"CASH","amount":${v.path("total").asLong()}}""", cashier)
+            .andExpect { status { isCreated() } }
+        return get("/api/v1/lab/work", lab)[0].path("id").asString()
+    }
+
+    @Test
+    fun `a section is a reception category and the lab's prices make its tests`() {
+        val priced = pricedForm()
+        val group = get("/api/v1/catalog/groups", reception).list().single { it.path("name").asString() == "Bioximiya" }
+        assertThat(priced.path("priceMode").asString()).isEqualTo("ROWS")
+        assertThat(priced.path("prices").list().map { it.path("name").asString() to it.path("price").asLong() })
+            .containsExactlyInAnyOrder("TORCH" to 90000L, "ALT" to 15000L)
+        val altService = service("ALT")!!
+        assertThat(altService.path("groupId").asString()).isEqualTo(group.path("id").asString())
+        assertThat(altService.path("price").asLong()).isEqualTo(15000)
+
+        // Ordering ALT alone gives the lab only the ALT row.
+        val resultId = orderAndPay(altService.path("id").asString())
+        val result = get("/api/v1/lab/results/$resultId", lab)
+        assertThat(result.path("rows").list().map { it.path("row").path("name").asString() }).containsExactly("Boshqa", "ALT")
+
+        // Renaming the row renames its service; a price taken away takes TORCH off sale.
+        val id = priced.path("id").asString()
+        val edited = json(put("/api/v1/lab/templates/$id", """{"name":"Biokimyo","sectionId":"${priced.path("sectionId").asString()}","rows":${rows("ALT (ALAT)")},"version":${priced.path("version").asInt()}}""", lab))
+        assertThat(service("ALT (ALAT)")!!.path("price").asLong()).isEqualTo(15000)
+        put("/api/v1/lab/templates/$id/prices", """{"mode":"ROWS","rowPrices":{"$alt":16000},"version":${edited.path("version").asInt()}}""", lab).andExpect { status { isOk() } }
+        assertThat(service("TORCH")!!.path("active").asBoolean()).isFalse()
+        assertThat(service("ALT (ALAT)")!!.path("price").asLong()).isEqualTo(16000)
+        assertThat(jdbc.sql("select count(*) from audit_log where action = 'service.updated'").query(Long::class.java).single()).isPositive()
+    }
+
+    @Test
+    fun `prices need the lab-price right and a section`() {
+        val form = json(post("/api/v1/lab/templates", """{"name":"Bo'limsiz","rows":${rows()}}""", lab))
+        val path = "/api/v1/lab/templates/${form.path("id").asString()}/prices"
+        put(path, """{"mode":"FORM","formPrice":50000,"version":0}""", lab).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.fieldErrors[0].field") { value("sectionId") }
+        }
+        put(path, """{"mode":"FORM","formPrice":50000,"version":0}""", reception).andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `the lab asks for a new sample or cancels, always with a reason`() {
+        val altService = pricedForm().path("prices").list().single { it.path("name").asString() == "ALT" }.path("serviceId").asString()
+        val id = orderAndPay(altService)
+        put("/api/v1/lab/results/$id", """{"values":{"$alt":{"number":20}},"version":0}""", lab).andExpect { status { isOk() } }
+
+        post("/api/v1/lab/results/$id/retake", """{"reason":" ","version":1}""", lab).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.fieldErrors[0].field") { value("reason") }
+        }
+        val retaken = json(post("/api/v1/lab/results/$id/retake", """{"reason":"Gemoliz","version":1}""", lab).andExpect { status { isOk() } })
+        assertThat(retaken.path("status").asString()).isEqualTo("WAITING")
+        assertThat(retaken.path("collectedAt").isNull).isTrue()
+        assertThat(retaken.path("retakeReason").asString()).isEqualTo("Gemoliz")
+        assertThat(retaken.path("rows").list().all { it.path("value").isNull }).isTrue()
+        val tube = get("/api/v1/lab/collection", nurse)[0].path("tubes")[0]
+        assertThat(tube.path("retakeReason").asString()).isEqualTo("Gemoliz")
+
+        val cancelled = json(post("/api/v1/lab/results/$id/cancel", """{"reason":"Reagent tugadi","version":${retaken.path("version").asInt()}}""", lab))
+        assertThat(cancelled.path("status").asString()).isEqualTo("CANCELLED")
+        assertThat(cancelled.path("cancelReason").asString()).isEqualTo("Reagent tugadi")
+        put("/api/v1/lab/results/$id", """{"values":{"$alt":{"number":20}},"version":${cancelled.path("version").asInt()}}""", lab)
+            .andExpect { jsonPath("$.code") { value("lab.result_cancelled") } }
+        assertThat(get("/api/v1/lab/work", lab)[0].path("cancelReason").asString()).isEqualTo("Reagent tugadi")
+        assertThat(get("/api/v1/lab/collection", nurse).size()).isZero()
+        post("/api/v1/lab/results/$id/cancel", """{"reason":"x","version":${cancelled.path("version").asInt()}}""", nurse).andExpect { status { isForbidden() } }
+
+        // History: by patient (any day, any status) and by the day it arrived; the lab only.
+        assertThat(get("/api/v1/lab/history?patientId=$patientId", lab).list().map { it.path("status").asString() }).containsExactly("CANCELLED")
+        assertThat(get("/api/v1/lab/history?date=${uz.medclinic.common.TashkentTime.dateOf(clock.instant())}", lab).size()).isEqualTo(1)
+        assertThat(get("/api/v1/lab/history?date=2020-01-01", lab).size()).isZero()
+        mockMvc.get("/api/v1/lab/history?patientId=$patientId") { with(asStaff(nurse)) }.andExpect { status { isForbidden() } }
+    }
+}

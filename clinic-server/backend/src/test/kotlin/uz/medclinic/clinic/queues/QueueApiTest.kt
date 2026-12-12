@@ -13,7 +13,7 @@ import uz.medclinic.clinic.identity.domain.StaffMember
 import uz.medclinic.clinic.support.IntegrationTest
 import java.time.Duration
 
-/** Payment → one slip per room with a daily number → the room's list → "seen". */
+/** Registration → one number per room (on the check) → payment puts it in the room's list → "seen". */
 class QueueApiTest : IntegrationTest() {
     private lateinit var admin: StaffMember
     private lateinit var reception: StaffMember
@@ -126,5 +126,41 @@ class QueueApiTest : IntegrationTest() {
         // Registration sends patients everywhere, so it sees every queue.
         mockMvc.get("/api/v1/queues") { with(asStaff(reception)) }.andExpect { jsonPath("$.length()") { value(3) } }
         mockMvc.get("/api/v1/queues/$neuroQueue/tickets") { with(asStaff(reception)) }.andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `numbers are given at registration and join the queue only when paid`() {
+        val patient = id(post("/api/v1/patients", """{"lastName":"Karimov","firstName":"Ali","gender":"MALE","birthDate":"1980-01-01","phone":"901234567"}""", reception))
+        val visit = json(post("/api/v1/visits", """{"patientId":"$patient","services":[{"serviceId":"$consultation","doctorId":"${doctor.id}"},{"serviceId":"$blood"}]}""", reception))
+        val visitId = visit.path("id").asString()
+        val slips = json(mockMvc.get("/api/v1/queues/visits/$visitId/slips") { with(asStaff(reception)) })
+        assertThat((0 until slips.size()).map { slips[it].path("label").asString() }).containsExactly("K-001", "L-001")
+        mockMvc.get("/api/v1/queues/visits/$visitId/slips") { with(asStaff(doctor)) }.andExpect { status { isForbidden() } }
+
+        // Not paid: the doctor does not see the patient yet.
+        mockMvc.get("/api/v1/queues/$cardioQueue/tickets") { with(asStaff(doctor)) }.andExpect { jsonPath("\$.length()") { value(0) } }
+
+        // Sugar added to the same visit joins the lab number; the cancelled consultation gives up K-001.
+        val version = visit.path("version").asInt()
+        val added = json(post("/api/v1/visits/$visitId/services", """{"serviceId":"$sugar","version":$version}""", reception))
+        val consItem = (0 until added.path("items").size()).map { added.path("items")[it] }.first { it.path("serviceName").asString() == "Kardiolog" }.path("id").asString()
+        val afterCancel = json(post("/api/v1/visits/$visitId/services/$consItem/cancel", """{"reason":"Fikridan qaytdi","version":${added.path("version").asInt()}}""", reception).andExpect { status { isOk() } })
+        val again = json(mockMvc.get("/api/v1/queues/visits/$visitId/slips") { with(asStaff(reception)) })
+        assertThat(again.size()).isEqualTo(1)
+        assertThat(again[0].path("label").asString()).isEqualTo("L-001")
+        assertThat(again[0].path("lines").size()).isEqualTo(2)
+
+        // Paid: the lab sees the patient with the paid services; the payment shows the same number.
+        val items = (0 until afterCancel.path("items").size()).map { afterCancel.path("items")[it] }.filter { it.path("status").asString() == "UNPAID" }
+        val payment = json(
+            post("/api/v1/cashier/payments", """{"visitId":"$visitId","itemIds":[${items.joinToString { "\"${it.path("id").asString()}\"" }}],"method":"CASH","amount":75000}""", cashier)
+                .andExpect { status { isCreated() } },
+        )
+        assertThat(payment.path("slips")[0].path("label").asString()).isEqualTo("L-001")
+        val lab = json(mockMvc.get("/api/v1/queues/$labQueue/tickets") { with(asStaff(reception)) })
+        assertThat(lab.size()).isEqualTo(1)
+        assertThat(lab[0].path("lines").size()).isEqualTo(2)
+        // The next patient gets the next numbers; K-001 is not reused.
+        assertThat(visitPaid("Aliyev", """{"serviceId":"$consultation","doctorId":"${doctor.id}"}""").path("slips")[0].path("label").asString()).isEqualTo("K-002")
     }
 }

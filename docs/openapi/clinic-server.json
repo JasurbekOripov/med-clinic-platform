@@ -1029,6 +1029,43 @@
         }
       }
     },
+    "/api/v1/lab/templates/{id}/prices" : {
+      "put" : {
+        "tags" : [ "lab-template-controller" ],
+        "operationId" : "setPrices",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPricesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTemplateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lab/sections/{id}" : {
       "put" : {
         "tags" : [ "lab-section-controller" ],
@@ -2845,6 +2882,43 @@
         }
       }
     },
+    "/api/v1/lab/results/{id}/retake" : {
+      "post" : {
+        "tags" : [ "lab-result-controller" ],
+        "operationId" : "retake",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabResultResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lab/results/{id}/ready" : {
       "post" : {
         "tags" : [ "lab-result-controller" ],
@@ -2900,6 +2974,43 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/SaveResultRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabResultResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lab/results/{id}/cancel" : {
+      "post" : {
+        "tags" : [ "lab-result-controller" ],
+        "operationId" : "cancel_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonRequest"
               }
             }
           },
@@ -6161,6 +6272,19 @@
         },
         "required" : [ "label", "normal" ]
       },
+      "FormColumn" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
       "FormRow" : {
         "type" : "object",
         "properties" : {
@@ -6199,9 +6323,15 @@
           },
           "normalText" : {
             "type" : [ "string", "null" ]
+          },
+          "columnNorms" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "decimals", "id", "kind", "name", "normalPositive", "options", "ranges" ]
+        "required" : [ "columnNorms", "decimals", "id", "kind", "name", "normalPositive", "options", "ranges" ]
       },
       "LabTemplateRequest" : {
         "type" : "object",
@@ -6235,6 +6365,14 @@
             "maxItems" : 200,
             "minItems" : 0
           },
+          "columns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FormColumn"
+            },
+            "maxItems" : 8,
+            "minItems" : 0
+          },
           "active" : {
             "type" : "boolean"
           },
@@ -6243,7 +6381,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "active", "rows", "services" ]
+        "required" : [ "active", "columns", "rows", "services" ]
       },
       "ReferenceRange" : {
         "type" : "object",
@@ -6303,6 +6441,10 @@
               "format" : "uuid"
             },
             "uniqueItems" : true
+          },
+          "priceRow" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
           }
         },
         "required" : [ "serviceId" ]
@@ -6331,10 +6473,26 @@
               "$ref" : "#/components/schemas/ServiceLink"
             }
           },
+          "prices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LinkedServiceResponse"
+            }
+          },
+          "priceMode" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "FORM", "ROWS" ]
+          },
           "rows" : {
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/FormRow"
+            }
+          },
+          "columns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FormColumn"
             }
           },
           "versionNo" : {
@@ -6353,7 +6511,64 @@
             "format" : "int32"
           }
         },
-        "required" : [ "active", "id", "name", "rows", "services", "updatedAt", "version", "versionNo" ]
+        "required" : [ "active", "columns", "id", "name", "prices", "rows", "services", "updatedAt", "version", "versionNo" ]
+      },
+      "LinkedServiceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "serviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "rowIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "uniqueItems" : true
+          },
+          "priceRow" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "price" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "active" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "active", "serviceId" ]
+      },
+      "LabPricesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "FORM", "ROWS" ]
+          },
+          "formPrice" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "rowPrices" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "rowPrices" ]
       },
       "LabSectionRequest" : {
         "type" : "object",
@@ -6386,6 +6601,10 @@
           "active" : {
             "type" : "boolean"
           },
+          "serviceGroupId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "version" : {
             "type" : "integer",
             "format" : "int32"
@@ -6407,6 +6626,12 @@
           },
           "text" : {
             "type" : [ "string", "null" ]
+          },
+          "cells" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -6504,7 +6729,7 @@
           },
           "status" : {
             "type" : "string",
-            "enum" : [ "WAITING", "DRAFT", "READY" ]
+            "enum" : [ "WAITING", "DRAFT", "READY", "CANCELLED" ]
           },
           "state" : {
             "type" : "string",
@@ -6520,6 +6745,12 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/ResultRowResponse"
+            }
+          },
+          "columns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FormColumn"
             }
           },
           "usesStates" : {
@@ -6552,6 +6783,23 @@
           "collectedByName" : {
             "type" : [ "string", "null" ]
           },
+          "cancelledAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "cancelledByName" : {
+            "type" : [ "string", "null" ]
+          },
+          "cancelReason" : {
+            "type" : [ "string", "null" ]
+          },
+          "retakeAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "retakeReason" : {
+            "type" : [ "string", "null" ]
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -6561,7 +6809,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "createdAt", "customStates", "id", "rows", "serviceName", "services", "state", "status", "usesStates", "version", "visitId" ]
+        "required" : [ "columns", "createdAt", "customStates", "id", "rows", "serviceName", "services", "state", "status", "usesStates", "version", "visitId" ]
       },
       "ResultRowResponse" : {
         "type" : "object",
@@ -7572,6 +7820,20 @@
         },
         "required" : [ "clockWarning", "modules", "state", "usable" ]
       },
+      "ReasonRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
       "VersionRequest" : {
         "type" : "object",
         "properties" : {
@@ -7663,6 +7925,9 @@
           },
           "canUndo" : {
             "type" : "boolean"
+          },
+          "retakeReason" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "canUndo", "collected", "resultIds", "services" ]
@@ -9448,7 +9713,7 @@
           },
           "status" : {
             "type" : "string",
-            "enum" : [ "WAITING", "DRAFT", "READY" ]
+            "enum" : [ "WAITING", "DRAFT", "READY", "CANCELLED" ]
           },
           "collectedAt" : {
             "type" : [ "string", "null" ],
@@ -9461,6 +9726,12 @@
           "readyAt" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
+          },
+          "cancelReason" : {
+            "type" : [ "string", "null" ]
+          },
+          "retakeReason" : {
+            "type" : [ "string", "null" ]
           },
           "version" : {
             "type" : "integer",
@@ -9728,13 +9999,13 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
           "parameterName" : {
             "type" : "string"
           },
           "token" : {
-            "type" : "string"
-          },
-          "headerName" : {
             "type" : "string"
           }
         },

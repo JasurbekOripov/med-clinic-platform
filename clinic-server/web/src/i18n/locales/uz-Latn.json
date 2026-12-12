@@ -276,7 +276,8 @@
     "PATIENT_DELETE": "Bemorni oʻchirish",
     "AGENT_MANAGE": "Agentlar",
     "PAYMENT_CORRECT": "Toʻlov turini tuzatish",
-    "SAMPLE_COLLECT": "Namuna olish (qon olish)"
+    "SAMPLE_COLLECT": "Namuna olish (qon olish)",
+    "LAB_PRICES_MANAGE": "Laboratoriya narxlari"
   },
   "settings": {
     "title": "Sozlamalar",
@@ -723,7 +724,15 @@
       "tube_exists": "Bunday nomli probirka bor",
       "tube_in_use": "Probirka {{count}} ta shaklda tanlangan (masalan, “{{form}}”). Avval shakllarni oʻzgartiring.",
       "unknown_tube": "Probirka topilmadi yoki faol emas",
-      "sample_in_work": "Laboratoriya bu namuna bilan ishlay boshlagan, bekor qilib boʻlmaydi"
+      "sample_in_work": "Laboratoriya bu namuna bilan ishlay boshlagan, bekor qilib boʻlmaydi",
+      "section_required": "Narx qoʻyish uchun boʻlimni tanlang",
+      "header_empty": "Bu sarlavha ostida koʻrsatkich yoʻq",
+      "price_name_twice": "Bir xil nomli ikki tahlil: nomini oʻzgartiring",
+      "columns_count": "Ustunlar {{min}} tadan {{max}} tagacha boʻlsin",
+      "columns_text_only": "Ustunli shaklda faqat matnli qatorlar va sarlavhalar boʻladi",
+      "unknown_column": "Bunday ustun yoʻq",
+      "column_twice": "Ustun nomlari takrorlanmoqda",
+      "result_cancelled": "Tahlil bekor qilingan"
     },
     "shift": {
       "not_open": "Smena ochilmagan. Avval smenani oching.",
@@ -1019,7 +1028,10 @@
     "unpaid": "Qoldiq",
     "reasonCode": {
       "STAY_DISCHARGED": "statsionardan chiqarildi"
-    }
+    },
+    "allCategories": "Barcha toifalar",
+    "categories": "Toifalar",
+    "servicesCount": "{{count}} ta"
   },
   "cashier": {
     "title": "Kassa",
@@ -1207,8 +1219,17 @@
     "status": {
       "WAITING": "Kutilmoqda",
       "DRAFT": "Jarayonda",
-      "READY": "Tayyor"
+      "READY": "Tayyor",
+      "CANCELLED": "Bekor qilingan"
     },
+    "stage": {
+      "ALL": "Hammasi",
+      "NEW": "Yangi (namuna olinmagan)",
+      "COLLECTED": "Namuna olingan",
+      "READY": "Natija tayyor",
+      "CANCELLED": "Bekor qilingan"
+    },
+    "stageEmpty": "Bu guruhda tahlillar yoʻq",
     "indicator": "Koʻrsatkich",
     "result": "Natija",
     "norm": "Meʼyor",
@@ -1321,7 +1342,39 @@
       "PINK": "Pushti",
       "BLACK": "Qora",
       "WHITE": "Oq"
-    }
+    },
+    "cancelledToday": "Bekor qilingan: {{count}}",
+    "reasonLabel": "Sabab",
+    "cancelledNote": "Bekor qilingan: {{date}} · {{by}}",
+    "retakeNote": "Namuna qayta olinishi kerak ({{date}})",
+    "cancelAnalysis": "Bekor qilish",
+    "retake": "Qayta namuna",
+    "cancelTitle": "Tahlilni bekor qilish",
+    "cancelHint": "Laboratoriya bu tahlilni bajarmaydi. Sababini yozing — u ish roʻyxatida va bemor tarixida koʻrinadi. Pulni qaytarish kassa orqali.",
+    "retakeTitle": "Namunani qayta olish",
+    "retakeHint": "Namuna yaroqsiz boʻlsa sababini yozing. Kiritilgan qiymatlar oʻchadi, tahlil “namuna olinmagan”ga qaytadi va sababni hamshira koʻradi.",
+    "cancelDone": "Tahlil bekor qilindi",
+    "retakeDone": "Namuna qayta olishga yuborildi",
+    "retakeBadge": "Qayta namuna",
+    "retakeNeeded": "Qayta olish: {{reason}}",
+    "price": "Narx",
+    "pricing": "Narx va qabulxona",
+    "priceMode": {
+      "FORM": "Butun shakl — bitta narx",
+      "ROWS": "Har bir koʻrsatkich — oʻz narxi",
+      "LINKS": "Narxlar roʻyxatidan bogʻlash"
+    },
+    "formPrice": "Shakl narxi",
+    "formPriceHint": "Qabulxona shaklni bitta tahlil sifatida tanlaydi",
+    "rowPricesHint": "Narxni jadvaldagi “Narx” ustunida kiriting: koʻrsatkichga yoki sarlavhaga (ostidagi hammasi). Narxsiz qator alohida sotilmaydi. Jami: {{total}} soʻm",
+    "categoryHint": "Qabulxona bu tahlillarni “{{section}}” toifasida koʻradi",
+    "needSection": "Narx qoʻyish uchun boʻlimni tanlang: boʻlim — qabulxonadagi toifa",
+    "noPriceRight": "Narxlarni oʻzgartirish huquqingiz yoʻq",
+    "columnsToggle": "Bir nechta natija ustuni",
+    "columnsHint": "Masalan, mazok: Uretra / Vagina / Servikal yoki titrlar 1:50 … 1:600. Har bir qatorda har ustun uchun natija va meʼyor.",
+    "column": "Ustun",
+    "addColumn": "Ustun qoʻshish",
+    "normIn": "{{column}} meʼyori"
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",

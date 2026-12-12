@@ -92,9 +92,13 @@ data class License(
 
     fun graceEndsAt(): Instant = validity(issuedAt).graceEndsAt
 
-    fun status(now: Instant): LicenseStatus = when {
+    /**
+     * [inEffect]: this license is the one the clinic runs on now. A renewal that starts later supersedes it on record
+     * at once, but it stays in effect (and shows its own time status) until the renewal starts.
+     */
+    fun status(now: Instant, inEffect: Boolean = false): LicenseStatus = when {
         revokedAt != null -> LicenseStatus.REVOKED
-        supersededAt != null -> LicenseStatus.SUPERSEDED
+        supersededAt != null && !inEffect -> LicenseStatus.SUPERSEDED
         else -> when (validity(now).status) {
             LicenseTimeStatus.PENDING -> LicenseStatus.PENDING
             LicenseTimeStatus.ACTIVE -> LicenseStatus.ACTIVE

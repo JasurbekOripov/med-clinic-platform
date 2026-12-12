@@ -9,6 +9,8 @@ import uz.medclinic.clinic.identity.api.StaffDirectory
 import uz.medclinic.clinic.lab.domain.ChoiceOption
 import uz.medclinic.clinic.lab.domain.Evaluator
 import uz.medclinic.clinic.lab.domain.Flag
+import uz.medclinic.clinic.lab.domain.FormColumn
+import uz.medclinic.clinic.lab.domain.FormVersion
 import uz.medclinic.clinic.lab.domain.FormRow
 import uz.medclinic.clinic.lab.domain.LabResult
 import uz.medclinic.clinic.lab.domain.LabResultRepository
@@ -68,6 +70,8 @@ data class ResultView(
     /** The form has ranges for pregnancy / cycle phase / custom states: the lab picks the patient's state. */
     val usesStates: Boolean,
     val customStates: List<String>,
+    /** Result columns of the version entered with (multi-column forms). */
+    val columns: List<FormColumn> = emptyList(),
 )
 
 @Service
@@ -114,7 +118,21 @@ class LabResultService(
     @Transactional(readOnly = true)
     fun workList(day: LocalDate?): List<WorkItem> {
         val d = day ?: TashkentTime.dateOf(clock.instant())
-        val list = results.workList(TashkentTime.startOfDay(d), TashkentTime.endOfDayExclusive(d))
+        return workItems(results.workList(TashkentTime.startOfDay(d), TashkentTime.endOfDayExclusive(d)))
+    }
+
+    /**
+     * The lab's history (a result from months ago): every result that arrived on [day], or every result of one
+     * patient when [patientId] is given, whatever its status.
+     */
+    @Transactional(readOnly = true)
+    fun history(day: LocalDate?, patientId: UUID?): List<WorkItem> {
+        if (patientId != null) return workItems(results.findByPatient(patientId, readyOnly = false))
+        val d = day ?: TashkentTime.dateOf(clock.instant())
+        return workItems(results.arrived(TashkentTime.startOfDay(d), TashkentTime.endOfDayExclusive(d)))
+    }
+
+    private fun workItems(list: List<LabResult>): List<WorkItem> {
         val people = patients.findAll(list.map { it.patientId })
         // The form's current section: moving a form to another section moves its open work there too.
         val sectionOfTemplate = templates.list().associate { it.id to it.sectionId }
@@ -141,8 +159,8 @@ class LabResultService(
     @Transactional
     fun save(id: UUID, version: Int, state: PhysioState?, customState: String?, values: Map<UUID, RowValue>, comment: String?): ResultView {
         val current = loadVersion(id, version)
-        val (versionId, rows) = formOf(current)
-        val entry = ResultEntry.of(RowSelection.visible(rows, current.items), state, customState, values, comment)
+        val (versionId, form) = formOf(current)
+        val entry = ResultEntry.of(RowSelection.visible(form.rows, current.items), state, customState, values, comment, form.columns)
         val me = CurrentActor.staffId()
         val updated = results.update(current.saveDraft(entry, versionId, me, nameOf(me), clock.instant()))
         return buildView(updated, null, null)
@@ -157,11 +175,29 @@ class LabResultService(
         return buildView(updated, null, null)
     }
 
+    /** The lab will not do this analysis; the reason is kept and shown. */
+    @Transactional
+    fun cancel(id: UUID, version: Int, reason: String?): ResultView {
+        val current = loadVersion(id, version)
+        val updated = results.update(current.cancel(reason, nameOf(CurrentActor.staffId()), clock.instant()))
+        audit.record(AuditEvent("lab_result.cancelled", ENTITY, id, before = snapshot(current), after = snapshot(updated) + ("reason" to updated.cancelReason)))
+        return buildView(updated, null, null)
+    }
+
+    /** The sample cannot be used: back to "sample to take", values dropped, the reason shown to whoever takes the new one. */
+    @Transactional
+    fun retake(id: UUID, version: Int, reason: String?): ResultView {
+        val current = loadVersion(id, version)
+        val updated = results.update(current.retake(reason, clock.instant()))
+        audit.record(AuditEvent("lab_result.retake", ENTITY, id, before = snapshot(current), after = snapshot(updated) + ("reason" to updated.retakeReason)))
+        return buildView(updated, null, null)
+    }
+
     @Transactional
     fun correct(id: UUID, version: Int, state: PhysioState?, customState: String?, values: Map<UUID, RowValue>, comment: String?, reason: String?): ResultView {
         val current = loadVersion(id, version)
-        val rows = templates.rowsOfVersion(current.templateVersionId ?: throw NotFoundException(ENTITY, id))
-        val entry = ResultEntry.of(RowSelection.visible(rows, current.items), state, customState, values, comment)
+        val form = templates.formOfVersion(current.templateVersionId ?: throw NotFoundException(ENTITY, id))
+        val entry = ResultEntry.of(RowSelection.visible(form.rows, current.items), state, customState, values, comment, form.columns)
         val updated = results.update(current.correct(entry, reason, clock.instant()))
         audit.record(AuditEvent("lab_result.corrected", ENTITY, id, before = snapshot(current), after = snapshot(updated) + ("reason" to updated.correctionReason)))
         return buildView(updated, null, null)
@@ -178,12 +214,13 @@ class LabResultService(
     internal fun nameOf(me: UUID): String = staff.find(me)?.fullName ?: CurrentActor.get().actorName
 
     /** The version entered with; for a result not saved yet, the form's current version. */
-    private fun formOf(r: LabResult): Pair<UUID, List<FormRow>> =
-        r.templateVersionId?.let { it to templates.rowsOfVersion(it) } ?: templates.get(r.templateId).let { it.versionId to it.rows }
+    private fun formOf(r: LabResult): Pair<UUID, FormVersion> =
+        r.templateVersionId?.let { it to templates.formOfVersion(it) } ?: templates.get(r.templateId).let { it.versionId to FormVersion(it.rows, it.columns) }
 
     private fun buildView(r: LabResult, previewState: PhysioState?, previewCustom: String?): ResultView {
         // Only the rows of the services ordered: a patient who paid for ALT and AST does not get the whole biochemistry form.
-        val rows = RowSelection.visible(formOf(r).second, r.items)
+        val form = formOf(r).second
+        val rows = RowSelection.visible(form.rows, r.items)
         val patient = patients.find(r.patientId)
         val template = runCatching { templates.get(r.templateId) }.getOrNull()
         val templateName = template?.name
@@ -212,7 +249,7 @@ class LabResultService(
             RowView(row, value, flag, norm, normal, normal?.low, normal?.high, critical?.low, critical?.high)
         }
         val states = rows.flatMap { it.ranges }.filter { it.state != PhysioState.NONE }
-        return ResultView(r, patient, templateName, sectionName, views, states.isNotEmpty(), states.mapNotNull { it.customState }.distinct())
+        return ResultView(r, patient, templateName, sectionName, views, states.isNotEmpty(), states.mapNotNull { it.customState }.distinct(), form.columns)
     }
 
     private fun load(id: UUID): LabResult = results.findById(id) ?: throw NotFoundException(ENTITY, id)

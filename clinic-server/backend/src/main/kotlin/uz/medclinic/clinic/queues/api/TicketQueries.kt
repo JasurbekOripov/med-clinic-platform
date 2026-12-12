@@ -18,4 +18,7 @@ data class TicketSlip(
 interface TicketQueries {
     /** Slips created by one payment (one per room), in queue name order. */
     fun byPayment(paymentId: UUID): List<TicketSlip>
+
+    /** Queue numbers of one visit (every room, paid or not) for the registration check. */
+    fun byVisit(visitId: UUID): List<TicketSlip>
 }

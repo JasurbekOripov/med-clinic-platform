@@ -111,3 +111,13 @@ data class VisitItemsPaid(val visitId: UUID, val patientId: UUID, val items: Lis
  * them like paid ones; queues still number them only at payment.
  */
 data class VisitItemsAllowed(val visitId: UUID, val patientId: UUID, val items: List<PaidItem>, val at: Instant)
+
+/**
+ * Published when Reception orders services (a new visit or services added to it): the queues module gives them their
+ * room's queue number at once, so it can be printed on the registration check. Not a payment: medical modules wait
+ * for [VisitItemsPaid] / [VisitItemsAllowed].
+ */
+data class VisitItemsOrdered(val visitId: UUID, val patientId: UUID, val items: List<PaidItem>, val at: Instant)
+
+/** Published when unpaid services are cancelled: their queue numbers are given up. */
+data class VisitItemsCancelled(val visitId: UUID, val itemIds: Set<UUID>)

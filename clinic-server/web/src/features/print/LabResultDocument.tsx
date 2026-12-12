@@ -21,9 +21,9 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
     [t("lab.birthAndSex"), p ? `${formatDate(p.birthDate)} (${t("patients.age", { count: ageOn(p.birthDate) })}) / ${t(`gender.${p.gender}`)}` : "—"],
     [t("patients.card"), p ? String(p.cardNo) : "—"],
     [t("lab.orderedAt"), formatDateTime(result.createdAt)],
-    ...(result.collectedAt ? [[t("lab.collectedAt"), formatDateTime(result.collectedAt)] as [string, string]] : []),
+    // When the sample was taken stays on record (entry screen, audit) but is not printed (owner's decision, 2026-12-12).
     [t("lab.readyAt"), result.readyAt ? formatDateTime(result.readyAt) : "—"],
-    ...(result.sectionName ? [[t("lab.section"), result.sectionName] as [string, string]] : []),
+    // The lab section (IFA, IXLA...) is internal to the lab and doctors: it is not printed for the patient.
     ...(state ? [[t("lab.state"), state] as [string, string]] : []),
   ];
   return (
@@ -42,6 +42,9 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
       <h1 className="mt-5 text-center font-sans text-[13pt] font-bold uppercase tracking-wide">
         {result.templateName ?? result.serviceName} <span className="font-semibold">({t("lab.results")})</span>
       </h1>
+      {result.columns.length > 0 ? (
+        <CellsTable result={result} />
+      ) : (
       <table className="mt-3 w-full border-collapse font-sans text-[10pt]">
         <thead>
           <tr className="bg-neutral-200 text-[9.5pt]">
@@ -70,6 +73,7 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
           )}
         </tbody>
       </table>
+      )}
       {result.comment && <p className="mt-4 whitespace-pre-line"><span className="font-sans text-[10pt] font-bold">{t("lab.comment")}: </span>{result.comment}</p>}
       {result.correctedAt && (
         <p className="mt-3 font-sans text-[9pt] text-neutral-700">{t("lab.correctedNote", { date: formatDateTime(result.correctedAt), reason: result.correctionReason })}</p>
@@ -87,4 +91,44 @@ function display(value: LabResult["rows"][number]["value"], kind: string, decima
   if (kind === "CHOICE") return value.choice ?? "—";
   if (kind === "POS_NEG" && value.positive != null) return t(value.positive ? "lab.positive" : "lab.negative");
   return value.text ?? "—";
+}
+
+/**
+ * A form with several result columns (a smear from three points, titres): indicator · one column each · unit. A
+ * column's norm, when the lab wrote one, is printed small under the value.
+ */
+function CellsTable({ result }: { result: LabResult }) {
+  const { t } = useTranslation();
+  const columns = result.columns;
+  return (
+    <table className="mt-3 w-full border-collapse font-sans text-[10pt]">
+      <thead>
+        <tr className="bg-neutral-200 text-[9.5pt]">
+          <th className="border border-neutral-500 px-2 py-1.5 text-left">{t("lab.indicator")}</th>
+          {columns.map((c) => <th key={c.id} className="border border-neutral-500 px-2 py-1.5 text-center">{c.name}</th>)}
+          <th className="w-20 border border-neutral-500 px-2 py-1.5 text-center">{t("lab.unit")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {result.rows.map(({ row, value }) =>
+          row.kind === "HEADER" ? (
+            <tr key={row.id}>
+              <td colSpan={columns.length + 2} className="border border-neutral-500 bg-neutral-50 px-2 py-1 font-bold uppercase tracking-wide">{row.name}</td>
+            </tr>
+          ) : (
+            <tr key={row.id} className="break-inside-avoid align-top">
+              <td className="border border-neutral-500 px-2 py-1 font-semibold">{row.name}</td>
+              {columns.map((c) => (
+                <td key={c.id} className="border border-neutral-500 px-2 py-1 text-center">
+                  {value?.cells?.[c.id] ?? "—"}
+                  {row.columnNorms?.[c.id] && <div className="text-[8pt] text-neutral-600">{t("lab.norm")}: {row.columnNorms[c.id]}</div>}
+                </td>
+              ))}
+              <td className="border border-neutral-500 px-2 py-1 text-center">{row.unit}</td>
+            </tr>
+          ),
+        )}
+      </tbody>
+    </table>
+  );
 }

@@ -1,4 +1,4 @@
-import { Plus, Search, Stethoscope, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Folder, Plus, Search, Stethoscope, X } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -20,7 +20,13 @@ type Line = { key: number; service: ServiceItem; doctorId: string };
  * Reception picks services for a patient: type to filter, Enter or click to add. Consultations need a doctor (the
  * doctor's own price applies). Creates a new visit, or adds the services to [visit].
  */
-export function OrderServicesDialog({ patientId, visit, onClose }: { patientId: string; visit?: Visit; onClose: () => void }) {
+/** [onSaved] gets the saved visit, so Reception can print the registration check at once. */
+export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
+  patientId: string;
+  visit?: Visit;
+  onClose: () => void;
+  onSaved?: (visit: Visit) => void;
+}) {
   const { t } = useTranslation();
   const services = useServices();
   const groups = useServiceGroups();
@@ -30,6 +36,8 @@ export function OrderServicesDialog({ patientId, visit, onClose }: { patientId: 
   const create = useCreateVisit();
   const add = useAddVisitService();
   const [text, setText] = React.useState("");
+  // Reception opens a category ("Bioximiya") and sees its tests; typing searches every category.
+  const [category, setCategory] = React.useState<string | null>(null);
   const [lines, setLines] = React.useState<Line[]>([]);
   const [discountId, setDiscountId] = React.useState(visit?.discount?.typeId ?? "");
   const [agentId, setAgentId] = React.useState(visit?.agent?.id ?? "");
@@ -37,10 +45,19 @@ export function OrderServicesDialog({ patientId, visit, onClose }: { patientId: 
   const adding = Boolean(visit);
 
   const groupName = React.useMemo(() => new Map((groups.data ?? []).map((g) => [g.id, g.name])), [groups.data]);
-  const matches = React.useMemo(
-    () => (services.data ?? []).filter((s) => s.active && matchesSearch(text, s.name, s.code, groupName.get(s.groupId))).slice(0, 50),
-    [services.data, text, groupName],
-  );
+  const matches = React.useMemo(() => {
+    const found = (services.data ?? []).filter(
+      (s) => s.active && (text ? true : s.groupId === category) && matchesSearch(text, s.name, s.code, groupName.get(s.groupId)),
+    );
+    return text ? found.slice(0, 50) : found;
+  }, [services.data, text, category, groupName]);
+  // Categories with something to sell, in the price list's order.
+  const categories = React.useMemo(() => {
+    const count = new Map<string, number>();
+    for (const s of services.data ?? []) if (s.active) count.set(s.groupId, (count.get(s.groupId) ?? 0) + 1);
+    return (groups.data ?? []).filter((g) => count.has(g.id)).map((g) => ({ id: g.id, name: g.name, count: count.get(g.id)! }));
+  }, [services.data, groups.data]);
+  const browsing = !text && category === null;
   const percent = adding ? visit?.discount?.percent : discounts.data?.find((d) => d.id === discountId)?.percent;
   const priced = lines.map((l) => {
     const price = priceFor(l.service, l.doctorId || undefined);
@@ -59,19 +76,20 @@ export function OrderServicesDialog({ patientId, visit, onClose }: { patientId: 
     try {
       if (visit) {
         // One request per service; if one fails, the ones already saved leave the list so a retry cannot add them twice.
-        let version = visit.version;
+        let saved = visit;
         for (const l of lines) {
-          const updated = await add.mutateAsync({ id: visit.id, serviceId: l.service.id, doctorId: l.doctorId || undefined, version });
-          version = updated.version;
+          saved = await add.mutateAsync({ id: visit.id, serviceId: l.service.id, doctorId: l.doctorId || undefined, version: saved.version });
           setLines((ls) => ls.filter((x) => x.key !== l.key));
         }
+        onSaved?.(saved);
       } else {
-        await create.mutateAsync({
+        const created = await create.mutateAsync({
           patientId,
           discountTypeId: discountId || undefined,
           agentId: agentId || undefined,
           services: lines.map((l) => ({ serviceId: l.service.id, doctorId: l.doctorId || undefined })),
         });
+        onSaved?.(created);
       }
       toast.success(t("visits.saved"));
       onClose();
@@ -106,6 +124,26 @@ export function OrderServicesDialog({ patientId, visit, onClose }: { patientId: 
                   className="pl-9"
                 />
               </div>
+              {!text && category !== null && (
+                <button type="button" onClick={() => setCategory(null)} className="mb-2 inline-flex items-center gap-1 self-start text-sm font-medium text-primary hover:underline">
+                  <ChevronLeft className="size-4" /> {t("visits.allCategories")} · <span className="text-foreground">{groupName.get(category)}</span>
+                </button>
+              )}
+              {browsing ? (
+                <ul className="max-h-96 overflow-y-auto rounded-lg border border-border" aria-label={t("visits.categories")}>
+                  {categories.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">{t("visits.noServiceFound")}</li>}
+                  {categories.map((g) => (
+                    <li key={g.id}>
+                      <button type="button" onClick={() => setCategory(g.id)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-muted">
+                        <Folder className="size-4 shrink-0 text-primary" aria-hidden />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{g.name}</span>
+                        <span className="text-xs text-muted-foreground">{t("visits.servicesCount", { count: g.count })}</span>
+                        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
               <ul className="max-h-96 overflow-y-auto rounded-lg border border-border" aria-label={t("catalog.services")}>
                 {matches.length === 0 ? (
                   <li className="px-4 py-6 text-center text-sm text-muted-foreground">{t("visits.noServiceFound")}</li>
@@ -131,6 +169,7 @@ export function OrderServicesDialog({ patientId, visit, onClose }: { patientId: 
                   ))
                 )}
               </ul>
+              )}
             </div>
 
             <div className="flex flex-col gap-4">

@@ -59,7 +59,11 @@ class LicenseService(
         return license
     }
 
-    /** Replaces the current license with a new one (new id and serial); the old one becomes SUPERSEDED. */
+    /**
+     * Replaces the current license with a new one (new id and serial); the old one becomes SUPERSEDED on record.
+     * A renewal made before the old license ends does not cut the clinic off: the old one stays in effect (and is
+     * what the clinic's servers get) until the renewal's start date, see [inEffectId].
+     */
     @Transactional
     fun renew(id: UUID, version: Int, terms: LicenseTerms): License {
         val old = load(id, version)
@@ -106,20 +110,45 @@ class LicenseService(
         audit.record(AuditEvent("license.revoked", ENTITY, current.id, event.clinicId, after = mapOf("reason" to "clinic_deleted")))
     }
 
-    // ---- LicenseQueries (used by the devices module) ----
+    /** The license the clinic runs on now (null if it has no current license). */
+    @Transactional(readOnly = true)
+    fun inEffectId(clinicId: UUID): UUID? = succession(clinicId).lastOrNull()?.id
 
+    // ---- LicenseQueries (used by the devices and monitoring modules) ----
+
+    /** The license in effect: what pairing installs and heartbeats offer. */
     @Transactional(readOnly = true)
     override fun currentLicense(clinicId: UUID): CurrentLicense? =
-        licenses.findCurrent(clinicId)?.let { CurrentLicense(it.id, it.terms.maxBranches, fileBytes(it)) }
+        succession(clinicId).lastOrNull()?.let { CurrentLicense(it.id, it.terms.maxBranches, fileBytes(it)) }
 
     @Transactional(readOnly = true)
     override fun stateOf(clinicId: UUID, licenseId: UUID): LicenseRecordState {
         val license = licenses.findById(licenseId)?.takeIf { it.clinicId == clinicId } ?: return LicenseRecordState.UNKNOWN
         return when {
             license.revokedAt != null -> LicenseRecordState.REVOKED
+            // The one in effect, or a renewal of it that has not started yet: a Clinic Server never installs an older
+            // serial, so one that already holds the renewal keeps it rather than being sent back.
+            succession(clinicId).any { it.id == license.id } -> LicenseRecordState.CURRENT
             license.supersededAt != null -> LicenseRecordState.SUPERSEDED
             else -> LicenseRecordState.CURRENT
         }
+    }
+
+    /**
+     * The current license of record, then back along its renewal chain to the license in effect now (the last one):
+     * the newest one that has started. Renewals that have not started yet leave their predecessor in effect.
+     * A revoked predecessor ends the walk; if nothing in the chain has started, the oldest one reached is in effect.
+     */
+    private fun succession(clinicId: UUID): List<License> {
+        val record = licenses.findCurrent(clinicId) ?: return emptyList()
+        val now = clock.instant()
+        val chain = mutableListOf(record)
+        while (chain.last().terms.validFrom.isAfter(now)) {
+            val previous = chain.last().renewedFrom?.let(licenses::findById)
+                ?.takeIf { it.clinicId == clinicId && it.revokedAt == null } ?: break
+            chain += previous
+        }
+        return chain
     }
 
     private fun sign(clinic: ClinicSummary, terms: LicenseTerms, renewedFrom: UUID?): License {

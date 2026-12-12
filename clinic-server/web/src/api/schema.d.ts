@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lab/templates/{id}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setPrices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab/sections/{id}": {
         parameters: {
             query?: never;
@@ -916,6 +932,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lab/results/{id}/retake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab/results/{id}/ready": {
         parameters: {
             query?: never;
@@ -942,6 +974,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["correct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/results/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2454,6 +2502,11 @@ export interface components {
             label: string;
             normal: boolean;
         };
+        FormColumn: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         FormRow: {
             /** Format: uuid */
             id: string;
@@ -2467,6 +2520,9 @@ export interface components {
             normalPositive: boolean;
             ranges: components["schemas"]["ReferenceRange"][];
             normalText?: string | null;
+            columnNorms: {
+                [key: string]: string;
+            };
         };
         LabTemplateRequest: {
             name?: string | null;
@@ -2476,6 +2532,7 @@ export interface components {
             tubeTypeId?: string | null;
             services: components["schemas"]["ServiceLink"][];
             rows: components["schemas"]["FormRow"][];
+            columns: components["schemas"]["FormColumn"][];
             active: boolean;
             /** Format: int32 */
             version?: number | null;
@@ -2498,6 +2555,8 @@ export interface components {
             /** Format: uuid */
             serviceId: string;
             rowIds?: string[] | null;
+            /** Format: uuid */
+            priceRow?: string | null;
         };
         LabTemplateResponse: {
             /** Format: uuid */
@@ -2508,7 +2567,11 @@ export interface components {
             /** Format: uuid */
             tubeTypeId?: string | null;
             services: components["schemas"]["ServiceLink"][];
+            prices: components["schemas"]["LinkedServiceResponse"][];
+            /** @enum {string|null} */
+            priceMode?: "FORM" | "ROWS" | null;
             rows: components["schemas"]["FormRow"][];
+            columns: components["schemas"]["FormColumn"][];
             /** Format: int32 */
             versionNo: number;
             active: boolean;
@@ -2516,6 +2579,28 @@ export interface components {
             updatedAt: string;
             /** Format: int32 */
             version: number;
+        };
+        LinkedServiceResponse: {
+            /** Format: uuid */
+            serviceId: string;
+            rowIds?: string[] | null;
+            /** Format: uuid */
+            priceRow?: string | null;
+            name?: string | null;
+            /** Format: int64 */
+            price?: number | null;
+            active: boolean;
+        };
+        LabPricesRequest: {
+            /** @enum {string|null} */
+            mode?: "FORM" | "ROWS" | null;
+            /** Format: int64 */
+            formPrice?: number | null;
+            rowPrices: {
+                [key: string]: number;
+            };
+            /** Format: int32 */
+            version?: number | null;
         };
         LabSectionRequest: {
             name?: string | null;
@@ -2528,6 +2613,8 @@ export interface components {
             id: string;
             name: string;
             active: boolean;
+            /** Format: uuid */
+            serviceGroupId?: string | null;
             /** Format: int32 */
             version: number;
         };
@@ -2536,6 +2623,9 @@ export interface components {
             choice?: string | null;
             positive?: boolean | null;
             text?: string | null;
+            cells?: {
+                [key: string]: string;
+            } | null;
         };
         SaveResultRequest: {
             /** @enum {string|null} */
@@ -2570,12 +2660,13 @@ export interface components {
             sectionName?: string | null;
             patient?: components["schemas"]["LabPatient"] | null;
             /** @enum {string} */
-            status: "WAITING" | "DRAFT" | "READY";
+            status: "WAITING" | "DRAFT" | "READY" | "CANCELLED";
             /** @enum {string} */
             state: "NONE" | "PREGNANCY_T1" | "PREGNANCY_T2" | "PREGNANCY_T3" | "FOLLICULAR" | "OVULATION" | "LUTEAL" | "POSTMENOPAUSE" | "CUSTOM";
             customState?: string | null;
             comment?: string | null;
             rows: components["schemas"]["ResultRowResponse"][];
+            columns: components["schemas"]["FormColumn"][];
             usesStates: boolean;
             customStates: string[];
             readyByName?: string | null;
@@ -2587,6 +2678,13 @@ export interface components {
             /** Format: date-time */
             collectedAt?: string | null;
             collectedByName?: string | null;
+            /** Format: date-time */
+            cancelledAt?: string | null;
+            cancelledByName?: string | null;
+            cancelReason?: string | null;
+            /** Format: date-time */
+            retakeAt?: string | null;
+            retakeReason?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: int32 */
@@ -2960,6 +3058,11 @@ export interface components {
             modules: string[];
             clockWarning: boolean;
         };
+        ReasonRequest: {
+            reason?: string | null;
+            /** Format: int32 */
+            version?: number | null;
+        };
         VersionRequest: {
             /** Format: int32 */
             version?: number | null;
@@ -2988,6 +3091,7 @@ export interface components {
             collectedAt?: string | null;
             collectedByName?: string | null;
             canUndo: boolean;
+            retakeReason?: string | null;
         };
         AdmitRequest: {
             /** Format: uuid */
@@ -3679,13 +3783,15 @@ export interface components {
             sectionId?: string | null;
             sectionName?: string | null;
             /** @enum {string} */
-            status: "WAITING" | "DRAFT" | "READY";
+            status: "WAITING" | "DRAFT" | "READY" | "CANCELLED";
             /** Format: date-time */
             collectedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             readyAt?: string | null;
+            cancelReason?: string | null;
+            retakeReason?: string | null;
             /** Format: int32 */
             version: number;
         };
@@ -3786,9 +3892,9 @@ export interface components {
             stale: boolean;
         };
         CsrfToken: {
+            headerName: string;
             parameterName: string;
             token: string;
-            headerName: string;
         };
         CsrfResponse: {
             headerName: string;
@@ -4685,6 +4791,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    setPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPricesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabTemplateResponse"];
+                };
             };
         };
     };
@@ -6097,6 +6229,32 @@ export interface operations {
             };
         };
     };
+    retake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabResultResponse"];
+                };
+            };
+        };
+    };
     ready: {
         parameters: {
             query?: never;
@@ -6135,6 +6293,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SaveResultRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabResultResponse"];
+                };
+            };
+        };
+    };
+    cancel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
             };
         };
         responses: {

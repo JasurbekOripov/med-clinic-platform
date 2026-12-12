@@ -29,11 +29,14 @@ data class TubeResponse(
     val collectedByName: String?,
     /** Unmarking is possible only while the lab has not started on any of these tests. */
     val canUndo: Boolean,
+    /** The lab asked for a new sample: why ("gemoliz"), so the nurse knows; null = first time. */
+    val retakeReason: String?,
 ) {
     constructor(t: TubeToCollect) : this(
         t.tube?.id, t.tube?.name, t.tube?.color, t.results.map { it.id }, t.results.flatMap { r -> r.items.map { it.serviceName } },
         t.collected, t.results.mapNotNull { it.collectedAt }.minOrNull(), t.results.firstNotNullOfOrNull { it.collectedByName },
         t.collected && t.results.all { it.status == ResultStatus.WAITING },
+        t.results.firstNotNullOfOrNull { r -> r.retakeReason?.takeIf { r.collectedAt == null } },
     )
 }
 
