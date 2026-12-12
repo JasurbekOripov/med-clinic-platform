@@ -273,6 +273,9 @@ Every action is in the audit log with who, when and where (computer address and 
 Split payment (2026-12): one payment can be paid partly in cash and the rest by card or transfer (`payment_part`, V25;
 `payment.method` = `MIXED`). Shift X/Z totals, period reports and the expected cash in the drawer add up the parts; the
 receipt lists each part. Changing the type afterwards is only offered for single-method payments.
+On screen ("Boʻlib", owner's clarification 2026-12-12: "100k = 50k cash + 50k card", never a part left owed): the cash part
+is typed, the rest's method is chosen with buttons (Karta / Oʻtkazma) next to its amount, the total shows the split
+("Naqd 50 000 + Karta 100 000") before and after accepting. Doctors and the lab see a service only once fully paid.
 
 Payment method correction (2026-12): the Admin (`PAYMENT_CORRECT`) changes a payment's method with a reason while
 the cashier's shift is still open (the Z report of a closed shift was counted and signed, so it stays as printed).

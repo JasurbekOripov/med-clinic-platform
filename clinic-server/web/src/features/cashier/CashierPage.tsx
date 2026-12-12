@@ -1,11 +1,12 @@
 import { Banknote, CreditCard, Landmark, Split, Search, Wallet } from "lucide-react";
 import * as React from "react";
+import { type TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { EmptyState, ErrorState, FormError, PageHeader, Pagination, Segmented, Spinner } from "@medclinic/web-ui/components/Common";
 import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Card } from "@medclinic/web-ui/components/ui/card";
-import { Input, MoneyInput, Select } from "@medclinic/web-ui/components/ui/input";
+import { Input, MoneyInput } from "@medclinic/web-ui/components/ui/input";
 import { formatDateTime } from "@medclinic/web-ui/lib/format";
 import { formatAmount } from "@medclinic/web-ui/lib/money";
 import { cn } from "@medclinic/web-ui/lib/utils";
@@ -22,6 +23,13 @@ const METHODS: { value: PaymentMethod; icon: typeof Banknote }[] = [
   { value: "CARD", icon: CreditCard },
   { value: "TRANSFER", icon: Landmark },
 ];
+
+const REST_METHODS = METHODS.filter((m) => m.value !== "CASH");
+
+/** "Naqd 50 000 + Karta 100 000": how one payment is split between methods. */
+function partsText(t: TFunction, parts: readonly { method: PaymentMethod; amount: number }[]): string {
+  return parts.map((p) => `${t(`paymentMethod.${p.method}`)} ${formatAmount(p.amount)}`).join(" + ");
+}
 
 /** Cashier's desk: unpaid visits on the left (refreshes by itself), the chosen visit's services and payment on the right. */
 export function CashierPage() {
@@ -99,7 +107,12 @@ function Desk() {
         {selected ? (
           <PaymentPanel key={selected.visitId} visit={selected} onPaid={(p) => {
             // The cashier signs Reception's check by hand; printing a receipt here is optional.
-            toast.success(t("cashier.paidDone", { amount: formatAmount(p.amount) }), { action: { label: t("cashier.printReceipt"), onClick: () => setReceipt(p) }, duration: 8000 });
+            toast.success(t("cashier.paidDone", { amount: formatAmount(p.amount) }), {
+              // A split shows both parts, so "150 000 paid" never hides that part of it went to the card.
+              description: p.parts.length > 1 ? partsText(t, p.parts) : undefined,
+              action: { label: t("cashier.printReceipt"), onClick: () => setReceipt(p) },
+              duration: 8000,
+            });
             setSelectedId(null);
           }} />
         ) : (
@@ -180,19 +193,36 @@ function PaymentPanel({ visit, onPaid }: { visit: UnpaidVisit; onPaid: (p: Payme
       </div>
 
       {method === "SPLIT" && (
+        // One full payment by two methods (100 000 = 50 000 cash + 50 000 card): both parts are named, nothing is left owed.
         <div className="mb-5 space-y-3 rounded-xl border border-border p-4">
           <label className="flex items-center justify-between gap-3 text-sm">
-            <span className="font-medium">{t("paymentMethod.CASH")}</span>
+            <span className="flex items-center gap-2 font-medium"><Banknote className="size-4 text-muted-foreground" aria-hidden /> {t("paymentMethod.CASH")}</span>
             <MoneyInput value={cashPart} onValueChange={setCashPart} suffix={t("common.sum")} aria-label={t("paymentMethod.CASH")} className="w-48 text-right" autoFocus />
           </label>
-          <div className="flex items-center justify-between gap-3 text-sm">
-            <Select aria-label={t("cashier.restMethod")} value={restMethod} onChange={(e) => setRestMethod(e.target.value as PaymentMethod)} className="h-9 w-40">
-              <option value="CARD">{t("paymentMethod.CARD")}</option>
-              <option value="TRANSFER">{t("paymentMethod.TRANSFER")}</option>
-            </Select>
-            <span className={cn("w-48 text-right font-semibold tabular-nums", rest <= 0 && "text-danger")}>
-              {formatAmount(Math.max(rest, 0))} {t("common.sum")}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span className="font-medium">{t("cashier.restMethod")}</span>
+            <div className="flex items-center gap-3">
+              <div className="flex gap-1" role="radiogroup" aria-label={t("cashier.restMethod")}>
+                {REST_METHODS.map(({ value, icon: Icon }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={restMethod === value}
+                    onClick={() => setRestMethod(value)}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-medium transition-colors",
+                      restMethod === value ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden /> {t(`paymentMethod.${value}`)}
+                  </button>
+                ))}
+              </div>
+              <span className={cn("w-36 text-right font-semibold tabular-nums", rest <= 0 && "text-danger")}>
+                {formatAmount(Math.max(rest, 0))} {t("common.sum")}
+              </span>
+            </div>
           </div>
           {!splitValid && cashPart !== null && <p className="text-xs font-medium text-danger">{t("cashier.splitHint")}</p>}
         </div>
@@ -200,8 +230,13 @@ function PaymentPanel({ visit, onPaid }: { visit: UnpaidVisit; onPaid: (p: Payme
 
       <div className="mb-4 flex items-baseline justify-between rounded-xl bg-muted px-4 py-4">
         <span className="text-muted-foreground">{t("cashier.toReceive")}</span>
-        <span className="text-3xl font-semibold tabular-nums">
-          {formatAmount(amount)} <span className="text-base font-normal text-muted-foreground">{t("common.sum")}</span>
+        <span className="text-right">
+          <span className="block text-3xl font-semibold tabular-nums">
+            {formatAmount(amount)} <span className="text-base font-normal text-muted-foreground">{t("common.sum")}</span>
+          </span>
+          {method === "SPLIT" && splitValid && (
+            <span className="block text-sm text-muted-foreground tabular-nums">{partsText(t, [{ method: "CASH", amount: cashPart ?? 0 }, { method: restMethod, amount: rest }])}</span>
+          )}
         </span>
       </div>
       <FormError error={pay.error} />
