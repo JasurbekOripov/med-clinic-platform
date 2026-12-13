@@ -158,10 +158,12 @@ jobs:
           # 1. The app dies.
           Get-Process java | Where-Object { $_.Path -like 'C:\Program Files\MedClinic\server\*' } | Stop-Process -Force
           Wait-Up 'app killed'
-          # 2. The database dies mid-work, service process included (no checkpoint, no clean shutdown).
+          # 2. Power cut for the database: service process first (Windows sees a crash), then PostgreSQL itself, with
+          # no checkpoint and no clean shutdown. (Killing only PostgreSQL makes pg_ctl report a normal stop, which
+          # Windows does not restart: see docs §22.)
           $dbService = (Get-CimInstance Win32_Service -Filter "Name='MedClinicDB'").ProcessId
+          Stop-Process -Id $dbService -Force
           Get-Process postgres -ErrorAction SilentlyContinue | Stop-Process -Force
-          Stop-Process -Id $dbService -Force -ErrorAction SilentlyContinue
           Wait-Up 'database killed'
           $recovery = Select-String -Path "$env:ProgramData\MedClinic\pgdata\log\*.log" -Pattern 'not properly shut down|automatic recovery|redo done'
           $recovery | Select-Object -Last 3 | ForEach-Object { Write-Host $_.Line }
