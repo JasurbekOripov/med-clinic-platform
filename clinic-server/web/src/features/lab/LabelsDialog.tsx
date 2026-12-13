@@ -7,10 +7,10 @@ import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@medclinic/web
 import { useCollectionActions } from "@/api/hooks";
 import { printDocument } from "@/features/print/print";
 import { PrintPortal } from "@/features/print/PrintPortal";
-import { TubeLabel, TubeLabels } from "@/features/print/TubeLabel";
+import { labelKey, TubeLabel, TubeLabels } from "@/features/print/TubeLabel";
 
 /**
- * Tube labels for the tubes just taken (or a reprint): one per section and tube, with a barcode the lab scans.
+ * Tube labels for the tubes just taken (or a reprint): one number per tube and a label per section on it, with a barcode the lab scans.
  * Opens after "Olindi"; Enter prints. The numbers are given on the first print and stay the same on a reprint.
  */
 export function LabelsDialog({ resultIds, onClose }: { resultIds: string[]; onClose: () => void }) {
@@ -32,7 +32,7 @@ export function LabelsDialog({ resultIds, onClose }: { resultIds: string[]; onCl
           ) : !data ? (
             <Spinner />
           ) : (
-            data.map((l) => <div key={l.sampleNo} className="shadow-sm ring-1 ring-border"><TubeLabel label={l} /></div>)
+            data.map((l) => <div key={labelKey(l)} className="shadow-sm ring-1 ring-border"><TubeLabel label={l} /></div>)
           )}
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{t("lab.labelsHint")}</p>

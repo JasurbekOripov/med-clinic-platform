@@ -137,8 +137,8 @@ class LabCollectionApiTest : IntegrationTest() {
     }
 
     @Test
-    fun `each section gets its own tube label, a reprint keeps the number, a retake gets a new one, a scan finds the tests`() {
-        // A second section shares the serum tube: its sample goes to another room, so it gets a label of its own.
+    fun `one number per tube with a label per section, a reprint keeps it, a retake gets a new one, a scan finds the tests`() {
+        // A second section shares the serum tube: the tube keeps one number, and each section gets its own label with it.
         val bio = id(post("/api/v1/lab/sections", """{"name":"Biokimyo"}""", lab).andExpect { status { isCreated() } })
         val ifa = id(post("/api/v1/lab/sections", """{"name":"IFA"}""", lab).andExpect { status { isCreated() } })
         val tsh = service(json(mockMvc.get("/api/v1/catalog/services") { with(asStaff(admin)) })[0].path("groupId").asString(), "TTG")
@@ -161,10 +161,12 @@ class LabCollectionApiTest : IntegrationTest() {
         post("/api/v1/lab/collection/labels", """{"resultIds":["${all[0]}"]}""", cashier).andExpect { status { isForbidden() } }
 
         val labels = json(post("/api/v1/lab/collection/labels", """{"resultIds":${all.joinToString(prefix = "[", postfix = "]") { "\"$it\"" }}}""", nurse))
-        assertThat(labels.size()).isEqualTo(3) // Biokimyo (ALT+AST), IFA (TTG): one serum tube each; the blood count in EDTA
+        assertThat(labels.size()).isEqualTo(3) // Biokimyo (ALT+AST) and IFA (TTG) on the one serum tube; the blood count in EDTA
         assertThat(labels.strings { it.path("sectionName") }).containsExactlyInAnyOrder("Biokimyo", "IFA", "")
         val numbers = labels.strings { it.path("sampleNo") }
-        assertThat(numbers).doesNotHaveDuplicates()
+        val bySection = (0 until labels.size()).associate { labels[it].path("sectionName").asString() to labels[it].path("sampleNo").asLong() }
+        assertThat(bySection["Biokimyo"]).isEqualTo(bySection["IFA"]).isNotEqualTo(bySection[""])
+        assertThat(labels.strings { it.path("collectedByName") }).allSatisfy { assertThat(it).isNotBlank() }
         assertThat(labels[0].path("lastName").asString()).isEqualTo("Karimova")
         assertThat(labels[0].path("firstName").asString()).isEqualTo("Dilnoza")
         val bioLabel = (0 until labels.size()).map { labels[it] }.single { it.path("sectionName").asString() == "Biokimyo" }
@@ -177,16 +179,17 @@ class LabCollectionApiTest : IntegrationTest() {
         val labelled = { jdbc.sql("select count(*) from audit_log where action = 'lab_result.labelled'").query(Long::class.java).single() }
         assertThat(labelled()).isEqualTo(3)
 
-        // The lab scans the Biokimyo label: the ALT+AST analysis comes up, and the work list shows its number.
+        // The lab scans the serum tube: both sections' analyses on it come up, and the work list shows its number.
         val bioNo = bioLabel.path("sampleNo").asLong()
         val scanned = json(mockMvc.get("/api/v1/lab/history?sampleNo=$bioNo") { with(asStaff(lab)) })
-        assertThat(scanned.strings { it.path("serviceName") }).containsExactly("ALT, AST")
-        assertThat(scanned[0].path("sampleNo").asLong()).isEqualTo(bioNo)
+        assertThat(scanned.strings { it.path("serviceName") }).containsExactlyInAnyOrder("ALT, AST", "TTG")
+        assertThat(scanned.strings { it.path("sampleNo") }).containsOnly(bioNo.toString())
 
-        // Haemolysed: a retake means a new tube, so a new label number.
-        val bioResult = scanned[0].path("id").asString()
-        post("/api/v1/lab/results/$bioResult/retake", """{"reason":"gemoliz","version":${scanned[0].path("version").asInt()}}""", lab).andExpect { status { isOk() } }
-        assertThat(json(mockMvc.get("/api/v1/lab/history?sampleNo=$bioNo") { with(asStaff(lab)) }).size()).isZero()
+        // Haemolysed: a retake means a new tube, so a new label number; the IFA test stays on the old tube.
+        val bioScan = (0 until scanned.size()).map { scanned[it] }.single { it.path("serviceName").asString() == "ALT, AST" }
+        val bioResult = bioScan.path("id").asString()
+        post("/api/v1/lab/results/$bioResult/retake", """{"reason":"gemoliz","version":${bioScan.path("version").asInt()}}""", lab).andExpect { status { isOk() } }
+        assertThat(json(mockMvc.get("/api/v1/lab/history?sampleNo=$bioNo") { with(asStaff(lab)) }).strings { it.path("serviceName") }).containsExactly("TTG")
         val renewed = json(post("/api/v1/lab/collection/labels", """{"resultIds":["$bioResult"]}""", nurse))
         assertThat(renewed.single().path("sampleNo").asLong()).isNotEqualTo(bioNo).isNotIn(numbers.map(String::toLong))
     }

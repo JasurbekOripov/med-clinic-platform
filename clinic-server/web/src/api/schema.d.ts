@@ -3156,6 +3156,7 @@ export interface components {
             services: string[];
             /** Format: date-time */
             collectedAt?: string | null;
+            collectedByName?: string | null;
             resultIds: string[];
         };
         AdmitRequest: {

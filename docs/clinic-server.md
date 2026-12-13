@@ -210,13 +210,18 @@ sample is not taken, without blocking them: when the lab draws the sample itself
 entry screen shows when the sample was taken and by whom; the printed result does not (owner's request, 2026-12-12).
 
 Tube labels (owner's request, 2026-12-13: "a little paper on the tube: surname, first letter of the name, a barcode unique
-per category"): "Olindi" / "Hammasi olindi" opens the labels of the tubes just taken, Enter prints; the tag button on a
-taken tube reprints. One label per visit, lab section and tube type, taken together (`lab_result.sample_no`, V37,
-sequence from 100001, never reused): a serum tube for Biokimyo and IFA prints two labels, because the sample goes to two
-rooms. A reprint shows the same number; a retake clears it, so the new tube gets a new number. Label: "Karimova D.",
-card number, Code 128 barcode (26 mm wide, centred, so scanners get their blank margin) with the number under it,
-section · tube, date and time taken; numbers on the work list too. The lab scans a label (or types the number) on the
-work list: one analysis opens, a tube shared by several forms lists them (`GET /api/v1/lab/history?sampleNo=`).
+per category"; changed the same day to match the owner's current lab system): "Olindi" / "Hammasi olindi" opens the labels
+of the tubes just taken, Enter prints; the tag button on a taken tube reprints. **One number per physical tube**: per visit
+and tube type, taken together (`lab_result.sample_no`, V37, sequence from 100001, never reused); forms without a tube type
+are numbered per section, since nothing says they share a container. A tube that serves several sections prints one
+label per section, all with the same number: a serum tube for Biokimyo and IFA gets two labels with one barcode, so the
+nurse never sticks two different numbers on one tube. A number once given never changes: a reprint shows the same one;
+a retake clears it for that result, so the new tube gets a new number while the other sections stay on the old tube.
+Label: the first name in full, then the surname; Code 128 barcode (26 mm wide, centred, so scanners get their blank
+margin) with the number under it; **section** (bold, the only difference between the labels of one tube) · tube, date and
+time taken; who took the sample ("Amonov A. K.") and the card number. No material line (owner's choice). Numbers are on
+the work list too. The lab scans a label (or types the number) on the work list: one analysis opens, a tube shared by
+several forms or sections lists them (`GET /api/v1/lab/history?sampleNo=`).
 ASSUMPTION: 40 x 25 mm thermal labels, 203 dpi (checked: the barcode decodes at that resolution); the label printer and
 its size are not known yet; its driver needs the same paper size. Printing goes through the browser dialog until the
 Print Agent exists.

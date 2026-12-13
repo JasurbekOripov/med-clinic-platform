@@ -23,8 +23,9 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * One tube label: the barcode number, whose sample it is and what it is for. [results] are the results the number
- * stands for (several forms of one section can share a tube).
+ * One tube label: the barcode number, whose sample it is and what it is for. The number belongs to the physical tube;
+ * a tube that serves several sections gets one label per section, all with the same number. [results] are this
+ * section's results in the tube; [collectedByName] is who took the sample.
  */
 data class SampleLabel(
     val sampleNo: Long,
@@ -33,6 +34,7 @@ data class SampleLabel(
     val tube: LabTubeType?,
     val services: List<String>,
     val collectedAt: Instant?,
+    val collectedByName: String?,
     val results: List<UUID>,
 )
 
@@ -97,9 +99,11 @@ class LabCollectionService(
     }
 
     /**
-     * Labels for the tubes of [resultIds]: one per visit, lab section, tube type and collection. A number already given is reused
-     * (a reprint shows the same barcode); otherwise the next one is taken. The visit's results are locked first, so two
-     * nurses printing at once cannot give one tube two numbers.
+     * Labels for the tubes of [resultIds]. One number per physical tube: per visit, tube type and collection, whatever
+     * the sections (the owner's lab numbers its tubes this way, 2026-12-13). Forms without a tube type are numbered per
+     * section, as nothing says they share a container. Then one label per section in the tube, all with that number.
+     * A number already given is reused and never changed (a reprint shows the same barcode); otherwise the next one is
+     * taken. The visit's results are locked first, so two nurses printing at once cannot give one tube two numbers.
      */
     @Transactional
     fun labels(resultIds: Set<UUID>): List<SampleLabel> {
@@ -111,8 +115,11 @@ class LabCollectionService(
         val now = clock.instant()
         val labelled = requested.map { it.visitId }.distinct().flatMap { visitId ->
             val wanted = requested.filter { it.visitId == visitId }.map { it.id }.toSet()
-            // Same section and tube, taken together (a test paid after its tube was taken goes into a tube of its own).
-            val key = { r: LabResult -> Triple(forms[r.templateId]?.sectionId, forms[r.templateId]?.tubeTypeId, r.collectedAt) }
+            // Same tube, taken together (a test paid after its tube was taken goes into a tube of its own).
+            val key = { r: LabResult ->
+                val form = forms[r.templateId]
+                Triple(form?.sectionId.takeIf { form?.tubeTypeId == null }, form?.tubeTypeId, r.collectedAt)
+            }
             val visit = results.lockVisit(visitId).filter { it.status != ResultStatus.CANCELLED }
             visit.filter { it.id in wanted }.groupBy(key).flatMap { (k, group) ->
                 val no = visit.firstOrNull { key(it) == k && it.sampleNo != null }?.sampleNo ?: results.nextSampleNo()
@@ -126,13 +133,14 @@ class LabCollectionService(
             }
         }
         val people = patients.findAll(labelled.map { it.patientId }.distinct())
-        return labelled.groupBy { it.sampleNo!! }.map { (no, rs) ->
+        return labelled.groupBy { it.sampleNo!! to forms[it.templateId]?.sectionId }.map { (key, rs) ->
             val form = forms[rs.first().templateId]
             SampleLabel(
-                no, people[rs.first().patientId], form?.sectionId?.let(sectionNames::get), form?.tubeTypeId?.let(tubeById::get),
-                rs.flatMap { r -> r.items.map { it.serviceName } }, rs.mapNotNull { it.collectedAt }.minOrNull(), rs.map { it.id },
+                key.first, people[rs.first().patientId], key.second?.let(sectionNames::get), form?.tubeTypeId?.let(tubeById::get),
+                rs.flatMap { r -> r.items.map { it.serviceName } }, rs.mapNotNull { it.collectedAt }.minOrNull(),
+                rs.firstNotNullOfOrNull { it.collectedByName }, rs.map { it.id },
             )
-        }.sortedBy { it.sampleNo }
+        }.sortedWith(compareBy({ it.sampleNo }, { it.sectionName?.lowercase() ?: "" }))
     }
 
     private fun load(ids: Set<UUID>): List<LabResult> {
