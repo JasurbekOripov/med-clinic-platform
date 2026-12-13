@@ -217,9 +217,9 @@ are numbered per section, since nothing says they share a container. A tube that
 label per section, all with the same number: a serum tube for Biokimyo and IFA gets two labels with one barcode, so the
 nurse never sticks two different numbers on one tube. A number once given never changes: a reprint shows the same one;
 a retake clears it for that result, so the new tube gets a new number while the other sections stay on the old tube.
-Label: the first name in full, then the surname; Code 128 barcode (26 mm wide, centred, so scanners get their blank
-margin) with the number under it; **section** (bold, the only difference between the labels of one tube) · tube, date and
-time taken; who took the sample ("Amonov A. K.") and the card number. No material line (owner's choice). Numbers are on
+Label, as the owner's current labels: the first name in full, large; Code 128 barcode (26 mm wide, centred, so scanners
+get their blank margin) with the number under it; **section** (bold, the only difference between the labels of one tube)
+· tube, date and time taken; the patient as surname and initials ("Amonov A. K.") and the card number. No material line (owner's choice). Numbers are on
 the work list too. The lab scans a label (or types the number) on the work list: one analysis opens, a tube shared by
 several forms or sections lists them (`GET /api/v1/lab/history?sampleNo=`).
 ASSUMPTION: 40 x 25 mm thermal labels, 203 dpi (checked: the barcode decodes at that resolution); the label printer and

@@ -8055,6 +8055,9 @@
           "firstName" : {
             "type" : [ "string", "null" ]
           },
+          "fullName" : {
+            "type" : [ "string", "null" ]
+          },
           "cardNo" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
@@ -8078,9 +8081,6 @@
           "collectedAt" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
-          },
-          "collectedByName" : {
-            "type" : [ "string", "null" ]
           },
           "resultIds" : {
             "type" : "array",

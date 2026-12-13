@@ -3147,6 +3147,7 @@ export interface components {
             sampleNo: number;
             lastName?: string | null;
             firstName?: string | null;
+            fullName?: string | null;
             /** Format: int64 */
             cardNo?: number | null;
             sectionName?: string | null;
@@ -3156,7 +3157,6 @@ export interface components {
             services: string[];
             /** Format: date-time */
             collectedAt?: string | null;
-            collectedByName?: string | null;
             resultIds: string[];
         };
         AdmitRequest: {

@@ -166,9 +166,9 @@ class LabCollectionApiTest : IntegrationTest() {
         val numbers = labels.strings { it.path("sampleNo") }
         val bySection = (0 until labels.size()).associate { labels[it].path("sectionName").asString() to labels[it].path("sampleNo").asLong() }
         assertThat(bySection["Biokimyo"]).isEqualTo(bySection["IFA"]).isNotEqualTo(bySection[""])
-        assertThat(labels.strings { it.path("collectedByName") }).allSatisfy { assertThat(it).isNotBlank() }
         assertThat(labels[0].path("lastName").asString()).isEqualTo("Karimova")
         assertThat(labels[0].path("firstName").asString()).isEqualTo("Dilnoza")
+        assertThat(labels[0].path("fullName").asString()).startsWith("Karimova Dilnoza")
         val bioLabel = (0 until labels.size()).map { labels[it] }.single { it.path("sectionName").asString() == "Biokimyo" }
         assertThat(bioLabel.path("services").strings { it }).containsExactly("ALT", "AST")
         assertThat(bioLabel.path("tubeName").asString()).isEqualTo("Zardob")

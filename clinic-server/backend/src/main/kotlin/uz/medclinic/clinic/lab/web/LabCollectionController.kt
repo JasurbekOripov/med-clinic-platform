@@ -45,24 +45,24 @@ data class CollectionVisitResponse(val visitId: UUID, val patient: LabPatient?, 
     constructor(v: CollectionVisit) : this(v.visitId, v.patient?.let(::LabPatient), v.since, v.tubes.map(::TubeResponse))
 }
 
-/** One tube label as printed: the patient, the barcode number of the tube, the section and tube, the tests, who took it. */
+/** One tube label as printed: the patient, the barcode number of the tube, the section and tube, the tests. */
 data class SampleLabelResponse(
     val sampleNo: Long,
     val lastName: String?,
     val firstName: String?,
+    /** "Karimova Dilnoza Aliyevna": the label prints it short, "Karimova D. A.". */
+    val fullName: String?,
     val cardNo: Long?,
     val sectionName: String?,
     val tubeName: String?,
     val color: TubeColor?,
     val services: List<String>,
     val collectedAt: Instant?,
-    /** Who took the sample; null before the tube is marked collected. */
-    val collectedByName: String?,
     val resultIds: List<UUID>,
 ) {
     constructor(l: SampleLabel) : this(
-        l.sampleNo, l.patient?.lastName, l.patient?.firstName, l.patient?.cardNo, l.sectionName, l.tube?.name, l.tube?.color, l.services,
-        l.collectedAt, l.collectedByName, l.results,
+        l.sampleNo, l.patient?.lastName, l.patient?.firstName, l.patient?.fullName, l.patient?.cardNo, l.sectionName, l.tube?.name, l.tube?.color, l.services,
+        l.collectedAt, l.results,
     )
 }
 

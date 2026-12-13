@@ -25,7 +25,7 @@ import java.util.UUID
 /**
  * One tube label: the barcode number, whose sample it is and what it is for. The number belongs to the physical tube;
  * a tube that serves several sections gets one label per section, all with the same number. [results] are this
- * section's results in the tube; [collectedByName] is who took the sample.
+ * section's results in the tube.
  */
 data class SampleLabel(
     val sampleNo: Long,
@@ -34,7 +34,6 @@ data class SampleLabel(
     val tube: LabTubeType?,
     val services: List<String>,
     val collectedAt: Instant?,
-    val collectedByName: String?,
     val results: List<UUID>,
 )
 
@@ -137,8 +136,7 @@ class LabCollectionService(
             val form = forms[rs.first().templateId]
             SampleLabel(
                 key.first, people[rs.first().patientId], key.second?.let(sectionNames::get), form?.tubeTypeId?.let(tubeById::get),
-                rs.flatMap { r -> r.items.map { it.serviceName } }, rs.mapNotNull { it.collectedAt }.minOrNull(),
-                rs.firstNotNullOfOrNull { it.collectedByName }, rs.map { it.id },
+                rs.flatMap { r -> r.items.map { it.serviceName } }, rs.mapNotNull { it.collectedAt }.minOrNull(), rs.map { it.id },
             )
         }.sortedWith(compareBy({ it.sampleNo }, { it.sectionName?.lowercase() ?: "" }))
     }
