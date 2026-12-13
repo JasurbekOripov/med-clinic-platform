@@ -147,8 +147,9 @@ function Update-ServerCertificate([string] $tlsDir, [string] $password, [switch]
         $options = @{ Cert = $cert; FilePath = $tmp; Password = $secure; ChainOption = 'EndEntityCertOnly' }
         if ((Get-Command Export-PfxCertificate).Parameters.ContainsKey('CryptoAlgorithmOption')) { $options.CryptoAlgorithmOption = 'AES256_SHA256' }
         Export-PfxCertificate @options | Out-Null
-        # Replace in one step: the running app may read the file at any moment.
-        if (Test-Path $p12) { [IO.File]::Replace($tmp, $p12, $null) } else { [IO.File]::Move($tmp, $p12) }
+        # Replace in one step: the running app may read the file at any moment. [NullString]: PowerShell would pass
+        # $null to .NET as "" ("no backup file" must be a real null).
+        if (Test-Path $p12) { [IO.File]::Replace($tmp, $p12, [NullString]::Value) } else { [IO.File]::Move($tmp, $p12) }
     } finally {
         # The file is the only copy the app needs; no exportable server key stays in the machine store.
         Remove-Item -Path "Cert:\LocalMachine\My\$($cert.Thumbprint)" -DeleteKey -ErrorAction SilentlyContinue
