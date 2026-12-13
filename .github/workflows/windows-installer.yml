@@ -84,11 +84,17 @@ jobs:
           if ($url -notlike 'https://*') { throw "a new install must use https, got $url" }
           $config = Get-Content "$data\config\clinic.properties"
           if ($config -notcontains 'clinic.security.session-cookie-secure=true') { throw 'session cookie not Secure' }
-          # Plain http only redirects to https.
-          $req = [Net.HttpWebRequest]::Create('http://127.0.0.1/login'); $req.AllowAutoRedirect = $false; $req.Proxy = $null
-          $res = $req.GetResponse(); $location = $res.Headers['Location']; $code = [int]$res.StatusCode; $res.Close()
-          Write-Host "http -> $code $location"
-          if ($code -ne 302 -or $location -notlike 'https://127.0.0.1/*') { throw 'http does not redirect to https' }
+          # Plain http only redirects to https. The installer leaves it out when port 80 is taken (as on these runners:
+          # HTTP.sys holds it), and says so in its log.
+          $redirect = ($config | Where-Object { $_ -like 'clinic.tls.http-redirect-port=*' }) -replace '^[^=]*=', ''
+          if ($redirect) {
+            $req = [Net.HttpWebRequest]::Create("http://127.0.0.1:$redirect/login"); $req.AllowAutoRedirect = $false; $req.Proxy = $null
+            $res = $req.GetResponse(); $location = $res.Headers['Location']; $code = [int]$res.StatusCode; $res.Close()
+            Write-Host "http $redirect -> $code $location"
+            if ($code -ne 302 -or $location -notlike 'https://127.0.0.1/*') { throw 'http does not redirect to https' }
+          } else {
+            Write-Host 'no http redirect port (port 80 was taken)'
+          }
           # The certificate as a browser sees it (Windows checks chain, name constraints and the address).
           function Get-ServedCertificate {
             $tcp = New-Object Net.Sockets.TcpClient('127.0.0.1', 443)

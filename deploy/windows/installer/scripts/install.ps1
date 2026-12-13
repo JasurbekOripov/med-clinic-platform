@@ -224,6 +224,10 @@ try {
     if ($script:useTls) {
         $webPort = if ($wasTls) { [int]$app['server.port'] } elseif ($Port -gt 0) { $Port } else { Select-Port @(443, 8443) }
         $redirectPort = if ($oldHttpPort) { [int]$oldHttpPort } elseif (Test-PortFree 80) { 80 } else { 0 }
+        if (-not $redirectPort) {
+            $holder = Get-NetTCPConnection -State Listen -LocalPort 80 -ErrorAction SilentlyContinue | Select-Object -First 1
+            Write-Host "    port 80 is used by process $($holder.OwningProcess) ($((Get-Process -Id $holder.OwningProcess -ErrorAction SilentlyContinue).ProcessName)): no http redirect, staff type https://"
+        }
         if ($redirectPort -eq $webPort) { $redirectPort = 0 }
     } else {
         $webPort = if ($oldHttpPort) { [int]$oldHttpPort } elseif ($Port -gt 0) { $Port } else { Select-Port @(80, 8081) }
