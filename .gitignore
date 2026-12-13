@@ -10,5 +10,6 @@ dist/
 *.pem
 *.key
 /deploy/vendor/secrets/
+/deploy/vendor/keys/
 .DS_Store
 .dev-keys/
