@@ -57,10 +57,11 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-surface/70 md:flex">
-        <div className="px-5 py-5">
+        <div className="shrink-0 px-5 py-5">
           <ClinicBrand />
         </div>
-        <nav className="flex flex-1 flex-col gap-1 px-3">
+        {/* Admin sees 19 items: more than a 768 px laptop screen holds, so the list scrolls inside the sticky sidebar. */}
+        <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-3 pb-3">
           {items.map((item) => (
             <NavLink
               key={item.to}
@@ -68,7 +69,7 @@ export function AppLayout() {
               end={item.to === "/"}
               className={({ isActive }) =>
                 cn(
-                  "flex items-center gap-3 rounded-lg px-3.5 py-3 text-[15px] font-medium transition-colors",
+                  "flex shrink-0 items-center gap-3 rounded-lg px-3.5 py-2.5 text-[15px] font-medium transition-colors",
                   isActive ? "bg-primary/12 text-primary" : "text-foreground/85 hover:bg-muted",
                 )
               }
@@ -78,7 +79,7 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="px-6 py-3 text-[11px] text-muted-foreground" title={t("common.version")}>{t("common.versionValue", { build: __APP_BUILD__ })}</div>
+        <div className="shrink-0 border-t border-border px-6 py-3 text-[11px] text-muted-foreground" title={t("common.version")}>{t("common.versionValue", { build: __APP_BUILD__ })}</div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
