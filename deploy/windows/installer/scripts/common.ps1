@@ -85,6 +85,7 @@ function Get-LanAddresses {
         Select-Object -ExpandProperty IPAddress
 }
 
-function Get-Url([string] $hostName, [int] $port) {
-    if ($port -eq 80) { "http://$hostName" } else { "http://${hostName}:$port" }
+function Get-Url([string] $hostName, [int] $port, [switch] $Tls) {
+    $scheme, $default = if ($Tls) { 'https', 443 } else { 'http', 80 }
+    if ($port -eq $default) { "${scheme}://$hostName" } else { "${scheme}://${hostName}:$port" }
 }

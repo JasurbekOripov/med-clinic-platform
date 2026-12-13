@@ -8,6 +8,9 @@
 # Services: MedClinicDB (PostgreSQL, account NetworkService, localhost only) and MedClinicServer (the app, account
 # LocalService, depends on MedClinicDB). Both start with Windows. Uninstalling never deletes DataDir.
 #
+# Web: https with the clinic's own certificate (tls.ps1) on 443, plain http only redirects there (80). A new install
+# gets https; an existing one keeps what it has unless setup.exe is started with /HTTPS=on or /HTTPS=off.
+#
 # Update: stop the app -> database copy into DataDir\pre-update -> swap the program files (the old ones are kept) ->
 # start -> wait until healthy. If the new version does not become healthy, the database copy and the old program files
 # are put back and the old version is started again.
@@ -20,11 +23,16 @@ param(
     [string] $DataDir = (Join-Path $env:ProgramData 'MedClinic'),
     # 0 = choose: 80 when free (shortest address for the staff), otherwise 8081.
     [int] $Port = 0,
+    # auto = https on a new install, otherwise as before; on/off switch an existing install (setup.exe /HTTPS=on).
+    [ValidateSet('auto', 'on', 'off')] [string] $Https = 'auto',
     [int] $HealthTimeoutSeconds = 600
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
+. (Join-Path $PSScriptRoot 'tls.ps1')
+# Windows PowerShell 5.1 may not offer TLS 1.2 by itself; the health check talks https to the app.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $staging = Join-Path $AppDir 'staging'
 $serverDir = Join-Path $AppDir 'server'
@@ -72,8 +80,10 @@ function Wait-Database {
 }
 
 # Asks the app's health endpoint directly (no system proxy: a proxy set for the internet must not see this request).
+# Over https the certificate is checked like a browser does (the clinic CA is trusted on this computer, 127.0.0.1 is in it).
 function Get-Health([int] $port) {
-    $request = [System.Net.HttpWebRequest]::Create("http://127.0.0.1:$port/actuator/health")
+    $scheme = if ($script:useTls) { 'https' } else { 'http' }
+    $request = [System.Net.HttpWebRequest]::Create("${scheme}://127.0.0.1:$port/actuator/health")
     $request.Proxy = $null
     $request.Timeout = 5000
     $response = $request.GetResponse()
@@ -116,6 +126,16 @@ function Wait-Healthy([int] $port, [int] $seconds) {
 function Start-AppHealthy([int] $port, [int] $seconds) {
     try { Start-Service $AppService } catch { Write-Host "    the service did not start: $($_.Exception.Message)"; return $false }
     return (Wait-Healthy $port $seconds)
+}
+
+# The first free port of the list; the log says who holds the others.
+function Select-Port([int[]] $candidates) {
+    foreach ($p in $candidates) {
+        if (Test-PortFree $p) { return $p }
+        $holder = Get-NetTCPConnection -State Listen -LocalPort $p -ErrorAction SilentlyContinue | Select-Object -First 1
+        Write-Host "    port $p is used by process $($holder.OwningProcess) ($((Get-Process -Id $holder.OwningProcess -ErrorAction SilentlyContinue).ProcessName))"
+    }
+    throw "No free web port (tried $($candidates -join ', '))"
 }
 
 function Save-DatabaseCopy([string] $label) {
@@ -196,39 +216,65 @@ try {
     $script:dbPort = [int]$admin.port
     $env:PGPASSWORD = $admin.password
 
-    if ($app.ContainsKey('server.port')) {
-        $httpPort = [int]$app['server.port']
-    } elseif ($Port -gt 0) {
-        $httpPort = $Port
-    } elseif (Test-PortFree 80) {
-        $httpPort = 80
+    # Web ports. The port the staff used so far keeps answering: over http it redirects to https.
+    $wasTls = $app['server.ssl.bundle'] -eq 'clinic'
+    $script:useTls = switch ($Https) { 'on' { $true } 'off' { $false } default { $wasTls -or -not $app.ContainsKey('server.port') } }
+    $oldHttpPort = if ($wasTls) { $app['clinic.tls.http-redirect-port'] } else { $app['server.port'] }
+    $redirectPort = 0
+    if ($script:useTls) {
+        $webPort = if ($wasTls) { [int]$app['server.port'] } elseif ($Port -gt 0) { $Port } else { Select-Port @(443, 8443) }
+        $redirectPort = if ($oldHttpPort) { [int]$oldHttpPort } elseif (Test-PortFree 80) { 80 } else { 0 }
+        if ($redirectPort -eq $webPort) { $redirectPort = 0 }
     } else {
-        $holder = Get-NetTCPConnection -State Listen -LocalPort 80 -ErrorAction SilentlyContinue | Select-Object -First 1
-        Write-Host "    port 80 is used by process $($holder.OwningProcess) ($((Get-Process -Id $holder.OwningProcess -ErrorAction SilentlyContinue).ProcessName)); using 8081"
-        $httpPort = 8081
+        $webPort = if ($oldHttpPort) { [int]$oldHttpPort } elseif ($Port -gt 0) { $Port } else { Select-Port @(80, 8081) }
     }
+    $tlsPassword = if ($app["$TlsBundleKey.keystore.password"]) { $app["$TlsBundleKey.keystore.password"] } else { New-Secret }
     $appPassword = if ($app.ContainsKey('spring.datasource.password')) { $app['spring.datasource.password'] } else { New-Secret }
     $dataUrl = $DataDir.Replace('\', '/')
     # The technician may point backups at the second disk (see docs); that choice survives updates.
     $backupDir = if ($app.ContainsKey('clinic.backup.directory')) { $app['clinic.backup.directory'] } else { "$dataUrl/backups" }
     $props = @(
         '# Written by the MedClinic installer; it is kept on updates. Restart the "MedClinic Server" service after a change.',
-        "server.port=$httpPort",
+        "server.port=$webPort",
         "spring.datasource.url=jdbc:postgresql://localhost:$($script:dbPort)/clinic",
         'spring.datasource.username=clinic',
         "spring.datasource.password=$appPassword",
         "clinic.vendor.secret-key-path=$dataUrl/data/secret.key",
         "clinic.backup.directory=$backupDir",
-        "clinic.backup.command=$($pgsqlDir.Replace('\', '/'))/bin/pg_dump.exe",
-        '# Plain http inside the clinic network until LAN HTTPS is set up: a Secure cookie would not be sent over http.',
-        'clinic.security.session-cookie-secure=false'
+        "clinic.backup.command=$($pgsqlDir.Replace('\', '/'))/bin/pg_dump.exe"
     )
+    if ($script:useTls) {
+        $props += @(
+            '# https with the clinic''s own certificate, renewed by a scheduled task; the app reloads the file by itself.',
+            'server.ssl.bundle=clinic',
+            "$TlsBundleKey.keystore.location=file:$dataUrl/config/tls/server.p12",
+            "$TlsBundleKey.keystore.type=PKCS12",
+            "$TlsBundleKey.keystore.password=$tlsPassword",
+            "$TlsBundleKey.reload-on-update=true",
+            'clinic.security.session-cookie-secure=true'
+        )
+        if ($redirectPort) { $props += "clinic.tls.http-redirect-port=$redirectPort" }
+    } else {
+        $props += @('# Plain http (setup.exe /HTTPS=off): a Secure cookie would not be sent over http.',
+            'clinic.security.session-cookie-secure=false')
+    }
     # Lines the technician added by hand (e.g. clinic.backup.mirror-directory) are kept.
     $managed = @('server.port', 'spring.datasource.url', 'spring.datasource.username', 'spring.datasource.password',
-        'clinic.vendor.secret-key-path', 'clinic.backup.directory', 'clinic.backup.command', 'clinic.security.session-cookie-secure')
+        'clinic.vendor.secret-key-path', 'clinic.backup.directory', 'clinic.backup.command', 'clinic.security.session-cookie-secure',
+        'server.ssl.bundle', "$TlsBundleKey.keystore.location", "$TlsBundleKey.keystore.type", "$TlsBundleKey.keystore.password",
+        "$TlsBundleKey.reload-on-update", 'clinic.tls.http-redirect-port')
     foreach ($key in ($app.Keys | Sort-Object)) { if ($managed -notcontains $key) { $props += "$key=$($app[$key])" } }
     Write-TextFile $appConfig (($props -join "`r`n") + "`r`n")
-    Write-Host "    web port $httpPort, database port $($script:dbPort)"
+    Write-Host ("    web port $webPort" + $(if ($script:useTls) { ' (https)' } else { ' (http)' }) +
+        $(if ($redirectPort) { ", http $redirectPort redirects to it" } else { '' }) + ", database port $($script:dbPort)")
+
+    # 2b. https certificate (before anything is stopped: a failure here leaves the running version untouched).
+    $staffDir = $null
+    if ($script:useTls) {
+        Write-Step 'HTTPS certificate'
+        $staffDir = Publish-ClinicCa (Initialize-ClinicCa)
+        if (-not (Update-ServerCertificate (Join-Path $dirs.Config 'tls') $tlsPassword)) { Write-Host '    server certificate is current' }
+    }
 
     # 3. The database major version cannot change in place (that needs pg_upgrade): refuse before touching anything.
     $pgVersionFile = Join-Path $dirs.PgData 'PG_VERSION'
@@ -333,17 +379,20 @@ try {
     Write-Step 'Firewall'
     Get-NetFirewallRule -Name $FirewallRule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
     New-NetFirewallRule -Name $FirewallRule -DisplayName 'MedClinic Server (web app)' -Direction Inbound -Action Allow `
-        -Protocol TCP -LocalPort $httpPort -RemoteAddress LocalSubnet -Profile Any | Out-Null
+        -Protocol TCP -LocalPort (@($webPort, $redirectPort) | Where-Object { $_ }) -RemoteAddress LocalSubnet -Profile Any | Out-Null
+
+    # Certificate renewal (weekly and at startup) while https is on.
+    if ($script:useTls) { Register-RenewTask $AppDir $DataDir } else { Unregister-RenewTask }
 
     # 11. Start and wait until the app answers. Database migrations of an update run now.
     Write-Step 'Starting MedClinic Server'
-    if (-not (Start-AppHealthy $httpPort $HealthTimeoutSeconds)) {
+    if (-not (Start-AppHealthy $webPort $HealthTimeoutSeconds)) {
         if ($dbCopy -and (Test-Path "$serverDir.previous")) {
             Write-Step 'The new version did not start: restoring the previous version'
             Stop-AppForSure
             Restore-DatabaseCopy $dbCopy
             if (Restore-ServerFiles) {
-                $back = Start-AppHealthy $httpPort ([math]::Max($HealthTimeoutSeconds, 600))
+                $back = Start-AppHealthy $webPort ([math]::Max($HealthTimeoutSeconds, 600))
                 throw ("Update to $Version failed; the previous version was restored" + $(if ($back) { ' and is running.' } else { ' but did not start either.' }))
             }
         }
@@ -352,13 +401,14 @@ try {
 
     # 12. Desktop shortcut and the addresses for the staff computers.
     $shortcut = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'MedClinic.url'
-    Write-TextFile $shortcut ("[InternetShortcut]`r`nURL={0}`r`n" -f (Get-Url 'localhost' $httpPort))
-    $lan = @(Get-LanAddresses | ForEach-Object { Get-Url $_ $httpPort })
-    Write-TextFile $addressFile (((@(Get-Url 'localhost' $httpPort) + $lan) -join "`r`n") + "`r`n")
+    Write-TextFile $shortcut ("[InternetShortcut]`r`nURL={0}`r`n" -f (Get-Url 'localhost' $webPort -Tls:$script:useTls))
+    $lan = @(Get-LanAddresses | ForEach-Object { Get-Url $_ $webPort -Tls:$script:useTls })
+    Write-TextFile $addressFile (((@(Get-Url 'localhost' $webPort -Tls:$script:useTls) + $lan) -join "`r`n") + "`r`n")
     Write-TextFile (Join-Path $dirs.Config 'installed-version.txt') $Version
 
     Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
     Write-Step ("Done. Staff computers open: " + $(if ($lan.Count) { $lan -join ', ' } else { '(no network address found)' }))
+    if ($staffDir) { Write-Host "    each staff computer once: run install-clinic-certificate.cmd from $staffDir as administrator" }
     Write-TextFile $resultFile "OK`r`n"
     exit 0
 } catch {

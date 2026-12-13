@@ -76,6 +76,53 @@ jobs:
           # The app account cannot read the database superuser password.
           icacls "$env:ProgramData\MedClinic\config\db-admin.properties"
 
+      - name: HTTPS with the clinic's own certificate
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $data = "$env:ProgramData\MedClinic"
+          $url = (Get-Content "$data\address.txt" -First 1).Trim()
+          if ($url -notlike 'https://*') { throw "a new install must use https, got $url" }
+          $config = Get-Content "$data\config\clinic.properties"
+          if ($config -notcontains 'clinic.security.session-cookie-secure=true') { throw 'session cookie not Secure' }
+          # Plain http only redirects to https.
+          $req = [Net.HttpWebRequest]::Create('http://127.0.0.1/login'); $req.AllowAutoRedirect = $false; $req.Proxy = $null
+          $res = $req.GetResponse(); $location = $res.Headers['Location']; $code = [int]$res.StatusCode; $res.Close()
+          Write-Host "http -> $code $location"
+          if ($code -ne 302 -or $location -notlike 'https://127.0.0.1/*') { throw 'http does not redirect to https' }
+          # The certificate as a browser sees it (Windows checks chain, name constraints and the address).
+          function Get-ServedCertificate {
+            $tcp = New-Object Net.Sockets.TcpClient('127.0.0.1', 443)
+            try {
+              $ssl = New-Object Net.Security.SslStream($tcp.GetStream(), $false)
+              $ssl.AuthenticateAsClient('127.0.0.1')
+              return New-Object Security.Cryptography.X509Certificates.X509Certificate2($ssl.RemoteCertificate)
+            } finally { $tcp.Close() }
+          }
+          $before = Get-ServedCertificate
+          $before | Format-List Subject, Issuer, NotAfter, Thumbprint
+          $ca = Get-ChildItem Cert:\LocalMachine\My | Where-Object FriendlyName -eq 'MedClinic Local CA'
+          if (@($ca).Count -ne 1) { throw 'expected exactly one clinic CA' }
+          $exportable = $true; try { [void]$ca.Export('Pfx', 'x') } catch { $exportable = $false }
+          if ($exportable) { throw 'the CA key can be exported' }
+          if (Get-ChildItem Cert:\LocalMachine\My | Where-Object FriendlyName -eq 'MedClinic Server') { throw 'server key left in the store' }
+          certutil -dump "$env:PUBLIC\Documents\MedClinic\MedClinic-CA.cer" | Select-String 'Name Constraints|Permitted|Subject:' -Context 0,1
+          if (-not (Test-Path "$env:PUBLIC\Documents\MedClinic\install-clinic-certificate.cmd")) { throw 'no staff certificate installer' }
+          if (-not (Get-ScheduledTask -TaskName 'MedClinic certificate renewal' -ErrorAction SilentlyContinue)) { throw 'no renewal task' }
+          # Renewal: nothing to do while valid; forced, the running app picks up the new file without a restart.
+          & powershell -NoProfile -ExecutionPolicy Bypass -File 'C:\Program Files\MedClinic\scripts\renew-certificate.ps1'
+          if ($LASTEXITCODE -ne 0) { throw 'renewal check failed' }
+          if ((Get-ServedCertificate).Thumbprint -ne $before.Thumbprint) { throw 'renewed without a reason' }
+          $pid1 = (Get-CimInstance Win32_Service -Filter "Name='MedClinicServer'").ProcessId
+          & powershell -NoProfile -ExecutionPolicy Bypass -File 'C:\Program Files\MedClinic\scripts\renew-certificate.ps1' -Force
+          if ($LASTEXITCODE -ne 0) { throw 'forced renewal failed' }
+          $deadline = (Get-Date).AddSeconds(90)
+          while ((Get-ServedCertificate).Thumbprint -eq $before.Thumbprint) {
+            if ((Get-Date) -gt $deadline) { throw 'the app did not reload the renewed certificate' }
+            Start-Sleep -Seconds 5
+          }
+          if ((Get-CimInstance Win32_Service -Filter "Name='MedClinicServer'").ProcessId -ne $pid1) { throw 'the app restarted' }
+          Write-Host 'renewed certificate served without a restart'
+
       - name: Update over the installed version
         run: |
           $setup = Get-ChildItem deploy\windows\installer\out\MedClinicServer-Setup-*.exe | Select-Object -First 1

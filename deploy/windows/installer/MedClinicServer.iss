@@ -61,6 +61,8 @@ Source: "{#Stage}\server\*"; DestDir: "{app}\staging\server"; Flags: recursesubd
 Source: "{#Stage}\pgsql\*"; DestDir: "{app}\staging\pgsql"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "scripts\common.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\install.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+Source: "scripts\tls.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+Source: "scripts\renew-certificate.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\uninstall.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 
 [Run]
@@ -95,7 +97,8 @@ var
 begin
   WizardForm.StatusLabel.Caption := CustomMessage('Configuring');
   Params := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\scripts\install.ps1') + '"' +
-    ' -AppDir "' + ExpandConstant('{app}') + '" -Version "{#AppVersion}"';
+    ' -AppDir "' + ExpandConstant('{app}') + '" -Version "{#AppVersion}"' +
+    ' -Https "' + ExpandConstant('{param:HTTPS|auto}') + '"';
   InstallSucceeded := Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Params, '', SW_HIDE,
     ewWaitUntilTerminated, Code) and (Code = 0);
   if InstallSucceeded then

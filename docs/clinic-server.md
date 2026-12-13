@@ -410,10 +410,11 @@ Checked across both apps:
 | Logs | No patient data or secrets in log lines. |
 | Fixed now | Vendor API description (`/v3/api-docs`) was public on the internet-facing platform → off unless enabled; clinic license status showed clinic name, plan and user limit before sign-in → state only. |
 
-Remaining risks to handle in the installer / operations: HTTPS on the clinic LAN (self-signed CA installed on clinic PCs);
-PostgreSQL listening on localhost only; Windows firewall allowing only 443 from the LAN; the service running under a
-restricted account; the secret key file protected with NTFS ACL/DPAPI; encrypted backups with an offline recovery key;
-short passwords → keep the lockout, consider alerting the Admin (Telegram) on repeated lockouts; dependency updates.
+Handled by the installer (§22): HTTPS on the clinic LAN (the clinic's own name-constrained CA, trusted once per staff PC);
+PostgreSQL listening on localhost only; Windows firewall allowing the web ports from the local subnet only; the app
+running as LocalService. Still open: the secret key file protected with NTFS ACL/DPAPI; encrypted backups with an
+offline recovery key; short passwords → keep the lockout, consider alerting the Admin (Telegram) on repeated lockouts;
+dependency updates.
 
 ## 19. Owner dashboard (2026-12)
 
@@ -473,12 +474,12 @@ only for the one server computer.
 | Services | `MedClinicDB` (PostgreSQL, NetworkService, `listen_addresses = localhost`, port 5432 or the next free one) and `MedClinicServer` (the app via WinSW, LocalService, restarts on failure, depends on the database). Both start automatically. |
 | Database | Created with `--locale-provider=icu --icu-locale=und` (UTF-8): Cyrillic/Latin lower-casing and sorting work the same on every Windows language. Random passwords; the app's password is in `config\clinic.properties`, the superuser's in `config\db-admin.properties` (Administrators only). |
 | Permissions | Data folder: SYSTEM and Administrators; the app account may read `config` and write `data`, `backups`, `logs`; only the database account may write `pgdata`. Accounts are set by SID, so Russian/Uzbek Windows works. |
-| Network | Port 80 when free (address `http://<server-ip>`), otherwise 8081. Firewall rule allows the local subnet only. A desktop shortcut on the server; the finish page lists the addresses for staff PCs. |
+| Network | **https** on 443 (else 8443), address `https://<server-ip>`; plain http (80, or the port an existing install used) only redirects to it (`clinic.tls.http-redirect-port`, `HttpsRedirectConfig`). Firewall rule allows the local subnet only. A desktop shortcut on the server; the finish page lists the addresses for staff PCs. A new install gets https; an existing one keeps what it had until setup.exe runs with `/HTTPS=on` (or `/HTTPS=off` to go back to http). |
+| HTTPS certificate | `scripts\tls.ps1`. The server makes its own CA (LocalMachine\My, key not exportable, 10 years, **name constraints: only `localhost` and private addresses 10/8, 172.16/12, 192.168/16, 127/8**, so a stolen CA key cannot impersonate real websites) and a server certificate signed by it for `localhost`, 127.0.0.1 and the server's private IPv4 addresses (825 days) in `config\tls\server.p12`; no server key stays in the store. The CA is trusted on the server itself; for staff PCs `C:\Users\Public\Documents\MedClinic` holds `MedClinic-CA.cer` and `install-clinic-certificate.cmd` (run once per PC as administrator). The scheduled task *MedClinic certificate renewal* (SYSTEM, weekly and at startup) renews it under 180 days left or when the IP changed; the app reloads the file without a restart (`spring.ssl.bundle.jks.clinic.reload-on-update`). The login cookie is `Secure`. Give the server a fixed IP (DHCP reservation): a new IP is covered only after the renewal task ran. ASSUMPTION: Chrome/Edge accept 825-day certificates from a locally installed CA (the shorter limits are for public CAs); Firefox needs `security.enterprise_roots.enabled`. |
 | Update | Run a newer setup.exe: the app stops, the database is copied to `pre-update\` (two newest kept), program files are swapped (old ones kept as `server.previous`), the app starts and migrates. If it is not healthy within 10 minutes, the copy and the old files are restored and the old version is started again. The PostgreSQL major version is never changed in place (the setup refuses). |
 | Uninstall | Removes services, firewall rule, shortcut and programs; **never the data folder** (installing again reuses it). |
-| Settings | `config\clinic.properties`; the installer rewrites its own keys on each run but keeps the http port, the backup folder and any line added by hand (e.g. `clinic.backup.mirror-directory`). Point `clinic.backup.directory` at the second disk and give LocalService modify rights there. |
-| Tested (CI, Windows Server 2022) | fresh install, web app and health reachable, service accounts, ICU, update over itself, a broken update rolling back, uninstall keeping data, reinstall over kept data. |
+| Settings | `config\clinic.properties`; the installer rewrites its own keys on each run but keeps the web ports, the keystore password, the backup folder and any line added by hand (e.g. `clinic.backup.mirror-directory`). Point `clinic.backup.directory` at the second disk and give LocalService modify rights there. |
+| Tested (CI, Windows Server 2022) | fresh install, web app and health reachable over https, http redirect, certificate checked by Windows (chain, name constraints), CA key not exportable, renewal (skipped while valid; forced renewal served without an app restart), service accounts, ICU, update over itself, a broken update rolling back, uninstall keeping data, reinstall over kept data. |
 
-Open points: plain **http** on the clinic LAN for now (HTTPS needs the private CA on staff PCs, planned with the Print
-Agent), so the session cookie is not `Secure`; pre-update copies are unencrypted but readable by Administrators only, like
+Open points: each staff PC must trust the clinic CA once (until then the browser warns); pre-update copies are unencrypted but readable by Administrators only, like
 the database itself; automatic updates from the Vendor Platform are not built yet (updates = run the new setup.exe).

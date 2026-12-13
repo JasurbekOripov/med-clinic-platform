@@ -10,6 +10,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
+. (Join-Path $PSScriptRoot 'tls.ps1')
 
 $logDir = Join-Path $DataDir 'logs'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -19,7 +20,9 @@ try {
     Remove-ServiceIfPresent $AppService
     Remove-ServiceIfPresent $DbService
 
-    Write-Step 'Firewall rule and shortcut'
+    # The clinic CA stays in the certificate store, like the data: installing again keeps staff computers trusting it.
+    Write-Step 'Firewall rule, certificate renewal task and shortcut'
+    Unregister-RenewTask
     Get-NetFirewallRule -Name $FirewallRule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
     Remove-Item (Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'MedClinic.url') -ErrorAction SilentlyContinue
 
