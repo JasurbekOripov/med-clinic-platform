@@ -13,6 +13,7 @@
   <startmode>Automatic</startmode>
   <depend>MedClinicDB</depend>
   <stoptimeout>60 sec</stoptimeout>
+  <!-- Recovery actions are also set by install.ps1 (Set-RestartOnFailure): the service account cannot set them itself. -->
   <onfailure action="restart" delay="10 sec"/>
   <onfailure action="restart" delay="30 sec"/>
   <onfailure action="restart" delay="60 sec"/>

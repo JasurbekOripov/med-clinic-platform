@@ -75,6 +75,13 @@ function Remove-ServiceIfPresent([string] $name) {
     }
 }
 
+# Windows starts a crashed service again after 10 s, 30 s, then every 60 s (counter reset after an hour). failureflag:
+# also when the service stops itself with an error code, not only when its process disappears.
+function Set-RestartOnFailure([string] $name) {
+    Invoke-Native -Exe 'sc.exe' -Arguments @('failure', $name, 'reset=', '3600', 'actions=', 'restart/10000/restart/30000/restart/60000') -Quiet | Out-Null
+    Invoke-Native -Exe 'sc.exe' -Arguments @('failureflag', $name, '1') -Quiet | Out-Null
+}
+
 function Test-PortFree([int] $port) {
     -not (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)
 }
