@@ -138,7 +138,11 @@ jobs:
           function Wait-Up([string] $what) {
             $started = Get-Date
             while ($true) {
-              try { if ((Invoke-WebRequest "$url/actuator/health" -UseBasicParsing -TimeoutSec 5).Content -match '"UP"') { break } } catch { }
+              # The actuator content type comes back as bytes in Windows PowerShell 5.1: decode it before matching.
+              try {
+                $raw = (Invoke-WebRequest "$url/actuator/health" -UseBasicParsing -TimeoutSec 5).RawContentStream.ToArray()
+                if ([Text.Encoding]::UTF8.GetString($raw) -match '"UP"') { break }
+              } catch { }
               if ((Get-Date) -gt $started.AddMinutes(5)) {
                 Get-Service MedClinicServer, MedClinicDB | Format-Table Name, Status -AutoSize
                 throw "$what`: not healthy again within 5 minutes" }
