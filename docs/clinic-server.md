@@ -207,7 +207,19 @@ blood count in another — so one needle fills every tube. "Olindi" marks every 
 audited); "Hammasi olindi" does the whole visit; a mistake can be undone while the lab has not started (`lab.sample_in_work`).
 A test paid after its tube was taken needs a tube of its own and is listed again. The work list marks tests whose
 sample is not taken, without blocking them: when the lab draws the sample itself, entering values marks it taken. The
-entry screen shows when the sample was taken and by whom; the printed result does not (owner's request, 2026-12-12). Not yet: barcode tube labels (label printer unknown).
+entry screen shows when the sample was taken and by whom; the printed result does not (owner's request, 2026-12-12).
+
+Tube labels (owner's request, 2026-12-13: "a little paper on the tube: surname, first letter of the name, a barcode unique
+per category"): "Olindi" / "Hammasi olindi" opens the labels of the tubes just taken, Enter prints; the tag button on a
+taken tube reprints. One label per visit, lab section and tube type, taken together (`lab_result.sample_no`, V37,
+sequence from 100001, never reused): a serum tube for Biokimyo and IFA prints two labels, because the sample goes to two
+rooms. A reprint shows the same number; a retake clears it, so the new tube gets a new number. Label: "Karimova D.",
+card number, Code 128 barcode (26 mm wide, centred, so scanners get their blank margin) with the number under it,
+section · tube, date and time taken; numbers on the work list too. The lab scans a label (or types the number) on the
+work list: one analysis opens, a tube shared by several forms lists them (`GET /api/v1/lab/history?sampleNo=`).
+ASSUMPTION: 40 x 25 mm thermal labels, 203 dpi (checked: the barcode decodes at that resolution); the label printer and
+its size are not known yet; its driver needs the same paper size. Printing goes through the browser dialog until the
+Print Agent exists.
 
 Lab categories and prices (owner's decision, 2026-12-12: "reception sees Bioximiya, clicks it and sees ALT, AST"; the
 lab sets its own prices): every lab section is also a price-list group of the same name (V35 links existing sections,

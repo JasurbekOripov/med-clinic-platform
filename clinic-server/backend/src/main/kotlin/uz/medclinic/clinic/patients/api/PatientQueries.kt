@@ -11,6 +11,9 @@ data class PatientSummary(
     val gender: String,
     val birthDate: LocalDate,
     val phone: String,
+    /** Separately for short forms such as a tube label ("KARIMOVA D."). */
+    val lastName: String,
+    val firstName: String,
 )
 
 interface PatientQueries {

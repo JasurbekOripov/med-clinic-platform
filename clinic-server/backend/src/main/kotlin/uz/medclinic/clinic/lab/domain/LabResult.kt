@@ -56,6 +56,11 @@ data class LabResult(
     /** The last time the lab asked for a new sample, and why ("gemoliz"); the result went back to waiting. */
     val retakeAt: Instant? = null,
     val retakeReason: String? = null,
+    /**
+     * The number on the tube's barcode label: one per visit, lab section and tube type, so each section scans its own
+     * sample. Given when a label is first printed; a retake (new sample) clears it, so the new tube gets a new number.
+     */
+    val sampleNo: Long? = null,
 ) {
     init {
         require(items.isNotEmpty()) { "a result covers at least one service" }
@@ -88,6 +93,13 @@ data class LabResult(
         requireOpen()
         if (collectedAt != null) return this
         return copy(collectedAt = now, collectedBy = by, collectedByName = byName, updatedAt = now)
+    }
+
+    /** The tube's label number; a result that already has one keeps it, so a reprint shows the same barcode. */
+    fun labelled(no: Long, now: Instant): LabResult {
+        if (status == ResultStatus.CANCELLED) throw DomainException("lab.result_cancelled")
+        if (sampleNo != null) return this
+        return copy(sampleNo = no, updatedAt = now)
     }
 
     /** A sample marked by mistake can be unmarked only while the lab has not started on it. */
@@ -133,7 +145,8 @@ data class LabResult(
         requireOpen()
         return copy(
             status = ResultStatus.WAITING, values = emptyMap(), comment = null, templateVersionId = null, enteredBy = null,
-            collectedAt = null, collectedBy = null, collectedByName = null, retakeAt = now, retakeReason = reasonOf(reason), updatedAt = now,
+            collectedAt = null, collectedBy = null, collectedByName = null, retakeAt = now, retakeReason = reasonOf(reason), sampleNo = null,
+            updatedAt = now,
         )
     }
 
@@ -232,4 +245,13 @@ interface LabResultRepository {
     /** Samples still to take (any day, not ready) plus those taken in the given period. */
     fun collection(dayStart: Instant, dayEnd: Instant): List<LabResult>
     fun findByPatient(patientId: UUID, readyOnly: Boolean): List<LabResult>
+
+    /** Every result of the visit, locked: label numbers are given under this lock, so two printers never split a tube. */
+    fun lockVisit(visitId: UUID): List<LabResult>
+
+    /** The next tube label number (database sequence: unique, never reused). */
+    fun nextSampleNo(): Long
+
+    /** The results a scanned tube label stands for. */
+    fun findBySampleNo(no: Long): List<LabResult>
 }

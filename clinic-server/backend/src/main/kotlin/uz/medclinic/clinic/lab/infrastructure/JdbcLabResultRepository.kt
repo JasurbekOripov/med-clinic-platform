@@ -56,7 +56,7 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
                    comment = :comment, status = :status, entered_by = :enteredBy, ready_by = :readyBy, ready_by_name = :readyByName,
                    ready_at = :readyAt, corrected_at = :correctedAt, correction_reason = :correctionReason, collected_at = :collectedAt,
                    collected_by = :collectedBy, collected_by_name = :collectedByName, cancelled_at = :cancelledAt, cancelled_by_name = :cancelledByName,
-                   cancel_reason = :cancelReason, retake_at = :retakeAt, retake_reason = :retakeReason, updated_at = :updatedAt,
+                   cancel_reason = :cancelReason, retake_at = :retakeAt, retake_reason = :retakeReason, sample_no = :sampleNo, updated_at = :updatedAt,
                    version = version + 1
             where id = :id and version = :version
             """,
@@ -68,7 +68,7 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
             .param("correctedAt", result.correctedAt.toDbOrNull()).param("correctionReason", result.correctionReason)
             .param("collectedAt", result.collectedAt.toDbOrNull()).param("collectedBy", result.collectedBy).param("collectedByName", result.collectedByName)
             .param("cancelledAt", result.cancelledAt.toDbOrNull()).param("cancelledByName", result.cancelledByName).param("cancelReason", result.cancelReason)
-            .param("retakeAt", result.retakeAt.toDbOrNull()).param("retakeReason", result.retakeReason)
+            .param("retakeAt", result.retakeAt.toDbOrNull()).param("retakeReason", result.retakeReason).param("sampleNo", result.sampleNo)
             .param("updatedAt", result.updatedAt.toDb()).param("version", result.version).update()
         requireVersionMatched(rows, "lab_result", result.id)
         writeItems(result)
@@ -103,6 +103,15 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
         jdbc.sql(
             "select * from lab_result where patient_id = :p ${if (readyOnly) "and status = 'READY'" else ""} order by created_at desc, id desc",
         ).param("p", patientId).query(::map).list().let(::withItems)
+
+    override fun lockVisit(visitId: UUID): List<LabResult> = withItems(
+        jdbc.sql("select * from lab_result where visit_id = :v order by created_at, id for update").param("v", visitId).query(::map).list(),
+    )
+
+    override fun nextSampleNo(): Long = jdbc.sql("select nextval('lab_sample_seq')").query(Long::class.java).single()
+
+    override fun findBySampleNo(no: Long): List<LabResult> =
+        withItems(jdbc.sql("select * from lab_result where sample_no = :no order by created_at, id").param("no", no).query(::map).list())
 
     /** Items are only ever added (a paid service never leaves its result), so existing ones are left as they are. */
     private fun writeItems(result: LabResult) {
@@ -156,6 +165,7 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
         val cancelReason = rs.getString("cancel_reason")
         val retakeAt = rs.instantOrNull("retake_at")
         val retakeReason = rs.getString("retake_reason")
+        val sampleNo = rs.getLong("sample_no").takeUnless { rs.wasNull() }
         val createdAt = rs.instant("created_at")
         val updatedAt = rs.instant("updated_at")
         val version = rs.getInt("version")
@@ -163,7 +173,7 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
             LabResult(
                 id, visitId, patientId, items, templateId, templateVersionId, state, customState, raw.mapKeys { UUID.fromString(it.key) }, comment,
                 status, enteredBy, readyBy, readyByName, readyAt, correctedAt, correctionReason, collectedAt, collectedBy, collectedByName,
-                createdAt, updatedAt, version, cancelledAt, cancelledByName, cancelReason, retakeAt, retakeReason,
+                createdAt, updatedAt, version, cancelledAt, cancelledByName, cancelReason, retakeAt, retakeReason, sampleNo,
             )
         }
     }

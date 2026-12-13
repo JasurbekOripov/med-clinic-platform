@@ -7,6 +7,9 @@ import uz.medclinic.clinic.audit.api.AuditRecorder
 import uz.medclinic.clinic.identity.api.StaffDirectory
 import uz.medclinic.clinic.lab.domain.LabResult
 import uz.medclinic.clinic.lab.domain.LabResultRepository
+import uz.medclinic.clinic.lab.domain.LabSectionRepository
+import uz.medclinic.clinic.lab.domain.LabTubeType
+import uz.medclinic.clinic.lab.domain.ResultStatus
 import uz.medclinic.clinic.lab.domain.LabTubeTypeRepository
 import uz.medclinic.clinic.lab.domain.TubeToCollect
 import uz.medclinic.clinic.patients.api.PatientQueries
@@ -18,6 +21,20 @@ import uz.medclinic.platform.security.CurrentActor
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
+
+/**
+ * One tube label: the barcode number, whose sample it is and what it is for. [results] are the results the number
+ * stands for (several forms of one section can share a tube).
+ */
+data class SampleLabel(
+    val sampleNo: Long,
+    val patient: PatientSummary?,
+    val sectionName: String?,
+    val tube: LabTubeType?,
+    val services: List<String>,
+    val collectedAt: Instant?,
+    val results: List<UUID>,
+)
 
 /** One patient's visit at the collection point: the tubes to fill, each with the tests it serves. */
 data class CollectionVisit(val visitId: UUID, val patient: PatientSummary?, val since: Instant, val tubes: List<TubeToCollect>)
@@ -31,6 +48,7 @@ class LabCollectionService(
     private val results: LabResultRepository,
     private val templates: LabTemplateService,
     private val tubes: LabTubeTypeRepository,
+    private val sections: LabSectionRepository,
     private val patients: PatientQueries,
     private val staff: StaffDirectory,
     private val audit: AuditRecorder,
@@ -76,6 +94,45 @@ class LabCollectionService(
             results.update(updated)
             audit.record(AuditEvent("lab_result.collection_undone", ENTITY, current.id, before = mapOf("collectedAt" to current.collectedAt)))
         }
+    }
+
+    /**
+     * Labels for the tubes of [resultIds]: one per visit, lab section, tube type and collection. A number already given is reused
+     * (a reprint shows the same barcode); otherwise the next one is taken. The visit's results are locked first, so two
+     * nurses printing at once cannot give one tube two numbers.
+     */
+    @Transactional
+    fun labels(resultIds: Set<UUID>): List<SampleLabel> {
+        val requested = load(resultIds).filter { it.status != ResultStatus.CANCELLED }
+        if (requested.isEmpty()) return emptyList()
+        val forms = templates.list().associateBy { it.id }
+        val tubeById = tubes.findAll().associateBy { it.id }
+        val sectionNames = sections.findAll().associate { it.id to it.name }
+        val now = clock.instant()
+        val labelled = requested.map { it.visitId }.distinct().flatMap { visitId ->
+            val wanted = requested.filter { it.visitId == visitId }.map { it.id }.toSet()
+            // Same section and tube, taken together (a test paid after its tube was taken goes into a tube of its own).
+            val key = { r: LabResult -> Triple(forms[r.templateId]?.sectionId, forms[r.templateId]?.tubeTypeId, r.collectedAt) }
+            val visit = results.lockVisit(visitId).filter { it.status != ResultStatus.CANCELLED }
+            visit.filter { it.id in wanted }.groupBy(key).flatMap { (k, group) ->
+                val no = visit.firstOrNull { key(it) == k && it.sampleNo != null }?.sampleNo ?: results.nextSampleNo()
+                group.map { current ->
+                    val updated = current.labelled(no, now)
+                    if (updated == current) return@map current
+                    results.update(updated).also {
+                        audit.record(AuditEvent("lab_result.labelled", ENTITY, current.id, after = mapOf("sampleNo" to no)))
+                    }
+                }
+            }
+        }
+        val people = patients.findAll(labelled.map { it.patientId }.distinct())
+        return labelled.groupBy { it.sampleNo!! }.map { (no, rs) ->
+            val form = forms[rs.first().templateId]
+            SampleLabel(
+                no, people[rs.first().patientId], form?.sectionId?.let(sectionNames::get), form?.tubeTypeId?.let(tubeById::get),
+                rs.flatMap { r -> r.items.map { it.serviceName } }, rs.mapNotNull { it.collectedAt }.minOrNull(), rs.map { it.id },
+            )
+        }.sortedBy { it.sampleNo }
     }
 
     private fun load(ids: Set<UUID>): List<LabResult> {

@@ -81,6 +81,7 @@ export type RowKind = FormRow["kind"];
 export type ReferenceRange = S["ReferenceRange"];
 export type PhysioState = ReferenceRange["state"];
 export type LabWorkItem = S["WorkItemResponse"];
+export type SampleLabel = S["SampleLabelResponse"];
 export type LabResult = S["LabResultResponse"];
 export type LabResultRow = S["ResultRowResponse"];
 export type LabFlag = NonNullable<LabResultRow["flag"]>;

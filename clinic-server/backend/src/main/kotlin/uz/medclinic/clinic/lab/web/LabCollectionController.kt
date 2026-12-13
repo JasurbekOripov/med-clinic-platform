@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import uz.medclinic.clinic.lab.application.CollectionVisit
 import uz.medclinic.clinic.lab.application.LabCollectionService
+import uz.medclinic.clinic.lab.application.SampleLabel
 import uz.medclinic.clinic.lab.domain.ResultStatus
 import uz.medclinic.clinic.lab.domain.TubeColor
 import uz.medclinic.clinic.lab.domain.TubeToCollect
@@ -44,6 +45,25 @@ data class CollectionVisitResponse(val visitId: UUID, val patient: LabPatient?, 
     constructor(v: CollectionVisit) : this(v.visitId, v.patient?.let(::LabPatient), v.since, v.tubes.map(::TubeResponse))
 }
 
+/** One tube label as printed: "KARIMOVA D.", the barcode number, the section and tube, the tests. */
+data class SampleLabelResponse(
+    val sampleNo: Long,
+    val lastName: String?,
+    val firstName: String?,
+    val cardNo: Long?,
+    val sectionName: String?,
+    val tubeName: String?,
+    val color: TubeColor?,
+    val services: List<String>,
+    val collectedAt: Instant?,
+    val resultIds: List<UUID>,
+) {
+    constructor(l: SampleLabel) : this(
+        l.sampleNo, l.patient?.lastName, l.patient?.firstName, l.patient?.cardNo, l.sectionName, l.tube?.name, l.tube?.color, l.services,
+        l.collectedAt, l.results,
+    )
+}
+
 data class CollectRequest(@field:Size(min = 1, max = 100) val resultIds: Set<UUID> = emptySet())
 
 /** The collection point: who still has to give a sample, in which tubes. */
@@ -60,6 +80,11 @@ class LabCollectionController(private val collection: LabCollectionService) {
         collection.collect(body.resultIds)
         return list()
     }
+
+    /** Labels for these tubes (numbers given on first print, the same on a reprint). */
+    @PostMapping("/labels")
+    @PreAuthorize(Permissions.HAS_SAMPLE_COLLECT)
+    fun labels(@Valid @RequestBody body: CollectRequest) = collection.labels(body.resultIds).map(::SampleLabelResponse)
 
     @PostMapping("/undo")
     @PreAuthorize(Permissions.HAS_SAMPLE_COLLECT)

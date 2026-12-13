@@ -1,13 +1,14 @@
-import { Ban, CheckCircle2, CircleDashed, PencilLine } from "lucide-react";
+import { Ban, CheckCircle2, CircleDashed, PencilLine, ScanBarcode } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState, ErrorState, Segmented, Spinner } from "@medclinic/web-ui/components/Common";
 import { Badge } from "@medclinic/web-ui/components/ui/badge";
 import { Card } from "@medclinic/web-ui/components/ui/card";
+import { Input } from "@medclinic/web-ui/components/ui/input";
 import { formatDateTime } from "@medclinic/web-ui/lib/format";
 import { safeStorage as storage } from "@medclinic/web-ui/lib/storage";
 import { cn } from "@medclinic/web-ui/lib/utils";
-import { useLabWork } from "@/api/hooks";
+import { useLabHistory, useLabWork } from "@/api/hooks";
 import type { LabWorkItem } from "@/api/types";
 import { matchesStage, STAGE_FILTERS, type StageFilter } from "./workStage";
 
@@ -44,6 +45,7 @@ export function WorkList({ onOpen }: { onOpen: (id: string) => void }) {
   };
   return (
     <div className="space-y-5">
+      <ScanBox onOpen={onOpen} />
       {(options.size > 1 || !options.has(NONE)) && (
         <Segmented
           value={chosen}
@@ -67,6 +69,64 @@ export function WorkList({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
+/** Digits only: what a barcode scanner types from a tube label (it ends with Enter). */
+const SAMPLE_NO = /^\d{1,12}$/;
+
+/**
+ * Scan a tube label (or type its number) and press Enter: one analysis opens at once; a tube shared by several forms
+ * of a section lists them. Works for any day, not only today's work.
+ */
+function ScanBox({ onOpen }: { onOpen: (id: string) => void }) {
+  const { t } = useTranslation();
+  const [text, setText] = React.useState("");
+  const [sampleNo, setSampleNo] = React.useState<number | null>(null);
+  const found = useLabHistory({ sampleNo: sampleNo ?? undefined }, sampleNo !== null);
+  React.useEffect(() => {
+    if (found.data?.length === 1 && !found.isPlaceholderData) {
+      setSampleNo(null);
+      setText("");
+      onOpen(found.data[0]!.id);
+    }
+  }, [found.data, found.isPlaceholderData, onOpen]);
+  const submit = () => {
+    const value = text.trim();
+    if (SAMPLE_NO.test(value)) setSampleNo(Number(value));
+  };
+  return (
+    <div className="space-y-3">
+      <div className="relative max-w-md">
+        <ScanBarcode className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input
+          type="search"
+          inputMode="numeric"
+          aria-label={t("lab.scanLabel")}
+          placeholder={t("lab.scanLabel")}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            if (!e.target.value) setSampleNo(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          className="pl-9"
+        />
+      </div>
+      {sampleNo !== null && found.isFetching && <Spinner />}
+      {sampleNo !== null && found.error && <ErrorState error={found.error} onRetry={() => void found.refetch()} />}
+      {sampleNo !== null && found.data && !found.isFetching && found.data.length === 0 && (
+        <p className="text-sm font-medium text-danger">{t("lab.scanNotFound", { no: sampleNo })}</p>
+      )}
+      {sampleNo !== null && found.data && found.data.length > 1 && (
+        <WorkSection title={t("lab.scanFound", { no: sampleNo })} items={found.data} onOpen={onOpen} />
+      )}
+    </div>
+  );
+}
+
 export function WorkSection({ title, items, onOpen }: { title: string; items: LabWorkItem[]; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   if (items.length === 0) return null;
@@ -82,7 +142,10 @@ export function WorkSection({ title, items, onOpen }: { title: string; items: La
                 <Icon className={cn("size-5 shrink-0", w.status === "READY" ? "text-emerald-600" : w.status === "CANCELLED" ? "text-red-600" : w.status === "DRAFT" ? "text-amber-600" : "text-muted-foreground")} aria-hidden />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{w.patient?.fullName ?? "—"}</div>
-                  <div className="truncate text-sm text-muted-foreground">{w.serviceName} · {t("patients.card")} {w.patient?.cardNo} · {formatDateTime(w.createdAt)}</div>
+                  <div className="truncate text-sm text-muted-foreground">
+                    {w.serviceName} · {t("patients.card")} {w.patient?.cardNo} · {formatDateTime(w.createdAt)}
+                    {w.sampleNo != null && ` · ${t("lab.sampleNo", { no: w.sampleNo })}`}
+                  </div>
                   {w.status === "CANCELLED" && w.cancelReason && <div className="truncate text-sm text-red-700">{t("lab.reasonLabel")}: {w.cancelReason}</div>}
                 </div>
                 {/* Not blocking: the lab may take the sample itself, entering values marks it taken. */}

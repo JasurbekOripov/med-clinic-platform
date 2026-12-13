@@ -56,6 +56,8 @@ data class WorkItemResponse(
     val cancelReason: String?,
     val retakeReason: String?,
     val version: Int,
+    /** The tube label's barcode number, once printed. */
+    val sampleNo: Long?,
 )
 
 data class ResultRowResponse(
@@ -133,17 +135,18 @@ class LabResultController(private val results: LabResultService) {
     @PreAuthorize(Permissions.HAS_LAB_WORK)
     fun work(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate?) = results.workList(date).map(::workItem)
 
-    /** History: everything that arrived on [date], or all results of one patient ([patientId]), any status. */
+    /** History: everything that arrived on [date], all results of one patient ([patientId]), or a scanned tube label ([sampleNo]). */
     @GetMapping("/history")
     @PreAuthorize(Permissions.HAS_LAB_WORK)
     fun history(
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate?,
         @RequestParam(required = false) patientId: UUID?,
-    ) = results.history(date, patientId).map(::workItem)
+        @RequestParam(required = false) sampleNo: Long?,
+    ) = results.history(date, patientId, sampleNo).map(::workItem)
 
     private fun workItem(w: WorkItem) = WorkItemResponse(
         w.result.id, w.result.serviceName, w.result.items.map { it.serviceName }, w.patient?.let(::LabPatient), w.sectionId, w.sectionName, w.result.status,
-        w.result.collectedAt, w.result.createdAt, w.result.readyAt, w.result.cancelReason, w.result.retakeReason, w.result.version,
+        w.result.collectedAt, w.result.createdAt, w.result.readyAt, w.result.cancelReason, w.result.retakeReason, w.result.version, w.result.sampleNo,
     )
 
     @GetMapping("/results/{id}")

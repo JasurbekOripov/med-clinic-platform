@@ -89,7 +89,9 @@ class PatientService(
     @Transactional(readOnly = true)
     override fun findAll(ids: Collection<UUID>): Map<UUID, PatientSummary> = patients.findAllById(ids.toSet()).associate { it.id to summary(it) }
 
-    private fun summary(p: Patient) = PatientSummary(p.id, p.cardNo, p.details.fullName, p.details.gender.name, p.details.birthDate, p.details.phone.e164)
+    private fun summary(p: Patient) = PatientSummary(
+        p.id, p.cardNo, p.details.fullName, p.details.gender.name, p.details.birthDate, p.details.phone.e164, p.details.lastName, p.details.firstName,
+    )
 
     private fun load(id: UUID, version: Int): Patient = get(id).also { if (it.version != version) throw VersionConflictException(ENTITY, id) }
 

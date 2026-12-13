@@ -3111,6 +3111,37 @@
         }
       }
     },
+    "/api/v1/lab/collection/labels" : {
+      "post" : {
+        "tags" : [ "lab-collection-controller" ],
+        "operationId" : "labels",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CollectRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SampleLabelResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inpatient/wards" : {
       "get" : {
         "tags" : [ "inpatient-controller" ],
@@ -4728,6 +4759,14 @@
           "schema" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }, {
+          "name" : "sampleNo",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         } ],
         "responses" : {
@@ -8003,6 +8042,53 @@
         },
         "required" : [ "canUndo", "collected", "resultIds", "services" ]
       },
+      "SampleLabelResponse" : {
+        "type" : "object",
+        "properties" : {
+          "sampleNo" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastName" : {
+            "type" : [ "string", "null" ]
+          },
+          "firstName" : {
+            "type" : [ "string", "null" ]
+          },
+          "cardNo" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "sectionName" : {
+            "type" : [ "string", "null" ]
+          },
+          "tubeName" : {
+            "type" : [ "string", "null" ]
+          },
+          "color" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "RED", "GOLD", "YELLOW", "LAVENDER", "LIGHT_BLUE", "GREEN", "GRAY", "PINK", "BLACK", "WHITE" ]
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "collectedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "resultIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        },
+        "required" : [ "resultIds", "sampleNo", "services" ]
+      },
       "AdmitRequest" : {
         "type" : "object",
         "properties" : {
@@ -9807,6 +9893,10 @@
           "version" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "sampleNo" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
           }
         },
         "required" : [ "createdAt", "id", "serviceName", "services", "status", "version" ]

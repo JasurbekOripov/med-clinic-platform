@@ -1392,7 +1392,14 @@
     "historyEmpty": "Таҳлиллар топилмади",
     "historyCount": "Таҳлиллар: {{count}}",
     "defaultTextLabel": "Одатий натижа (ўзи ёзилади)",
-    "defaultTextPlaceholder": "Масалан: abs"
+    "defaultTextPlaceholder": "Масалан: abs",
+    "labelsTitle": "Пробирка ёрлиқлари: {{count}}",
+    "labelsHint": "Ҳар бўлим ва пробирка учун алоҳида штрих-код. Қайта чоп этилса, рақам ўзгармайди.",
+    "printLabels": "Ёрлиқ чоп этиш",
+    "scanLabel": "Штрих-кодни сканерланг ёки рақамини ёзинг",
+    "scanNotFound": "№{{no}} штрих-код бўйича таҳлил топилмади",
+    "scanFound": "Штрих-код №{{no}}",
+    "sampleNo": "Намуна №{{no}}"
   },
   "shift": {
     "closedTitle": "Смена очилмаган",

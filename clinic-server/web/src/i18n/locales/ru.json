@@ -1392,7 +1392,14 @@
     "historyEmpty": "Анализы не найдены",
     "historyCount": "Анализов: {{count}}",
     "defaultTextLabel": "Результат по умолчанию (подставляется сам)",
-    "defaultTextPlaceholder": "Например: abs"
+    "defaultTextPlaceholder": "Например: abs",
+    "labelsTitle": "Этикетки пробирок: {{count}}",
+    "labelsHint": "Отдельный штрихкод для каждого отдела и пробирки. При повторной печати номер не меняется.",
+    "printLabels": "Печать этикетки",
+    "scanLabel": "Отсканируйте штрихкод или введите номер",
+    "scanNotFound": "Анализ по штрихкоду №{{no}} не найден",
+    "scanFound": "Штрихкод №{{no}}",
+    "sampleNo": "Образец №{{no}}"
   },
   "shift": {
     "closedTitle": "Смена не открыта",

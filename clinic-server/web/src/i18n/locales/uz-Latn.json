@@ -1392,7 +1392,14 @@
     "historyEmpty": "Tahlillar topilmadi",
     "historyCount": "Tahlillar: {{count}}",
     "defaultTextLabel": "Odatiy natija (oʻzi yoziladi)",
-    "defaultTextPlaceholder": "Masalan: abs"
+    "defaultTextPlaceholder": "Masalan: abs",
+    "labelsTitle": "Probirka yorliqlari: {{count}}",
+    "labelsHint": "Har boʻlim va probirka uchun alohida shtrix-kod. Qayta chop etilsa, raqam oʻzgarmaydi.",
+    "printLabels": "Yorliq chop etish",
+    "scanLabel": "Shtrix-kodni skanerlang yoki raqamini yozing",
+    "scanNotFound": "№{{no}} shtrix-kod boʻyicha tahlil topilmadi",
+    "scanFound": "Shtrix-kod №{{no}}",
+    "sampleNo": "Namuna №{{no}}"
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",

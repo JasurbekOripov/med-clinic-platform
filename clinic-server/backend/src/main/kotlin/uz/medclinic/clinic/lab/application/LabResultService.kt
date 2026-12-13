@@ -122,11 +122,12 @@ class LabResultService(
     }
 
     /**
-     * The lab's history (a result from months ago): every result that arrived on [day], or every result of one
-     * patient when [patientId] is given, whatever its status.
+     * The lab's history (a result from months ago): every result that arrived on [day], every result of one patient
+     * when [patientId] is given, or the results of a scanned tube label ([sampleNo]), whatever their status.
      */
     @Transactional(readOnly = true)
-    fun history(day: LocalDate?, patientId: UUID?): List<WorkItem> {
+    fun history(day: LocalDate?, patientId: UUID?, sampleNo: Long? = null): List<WorkItem> {
+        if (sampleNo != null) return workItems(results.findBySampleNo(sampleNo))
         if (patientId != null) return workItems(results.findByPatient(patientId, readyOnly = false))
         val d = day ?: TashkentTime.dateOf(clock.instant())
         return workItems(results.arrived(TashkentTime.startOfDay(d), TashkentTime.endOfDayExclusive(d)))

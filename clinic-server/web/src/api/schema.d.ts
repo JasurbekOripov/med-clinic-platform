@@ -1028,6 +1028,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lab/collection/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["labels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inpatient/wards": {
         parameters: {
             query?: never;
@@ -3126,6 +3142,22 @@ export interface components {
             canUndo: boolean;
             retakeReason?: string | null;
         };
+        SampleLabelResponse: {
+            /** Format: int64 */
+            sampleNo: number;
+            lastName?: string | null;
+            firstName?: string | null;
+            /** Format: int64 */
+            cardNo?: number | null;
+            sectionName?: string | null;
+            tubeName?: string | null;
+            /** @enum {string|null} */
+            color?: "RED" | "GOLD" | "YELLOW" | "LAVENDER" | "LIGHT_BLUE" | "GREEN" | "GRAY" | "PINK" | "BLACK" | "WHITE" | null;
+            services: string[];
+            /** Format: date-time */
+            collectedAt?: string | null;
+            resultIds: string[];
+        };
         AdmitRequest: {
             /** Format: uuid */
             patientId?: string | null;
@@ -3827,6 +3859,8 @@ export interface components {
             retakeReason?: string | null;
             /** Format: int32 */
             version: number;
+            /** Format: int64 */
+            sampleNo?: number | null;
         };
         BedResponse: {
             /** Format: int32 */
@@ -6434,6 +6468,30 @@ export interface operations {
             };
         };
     };
+    labels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SampleLabelResponse"][];
+                };
+            };
+        };
+    };
     wards: {
         parameters: {
             query?: never;
@@ -7771,6 +7829,7 @@ export interface operations {
             query?: {
                 date?: string;
                 patientId?: string;
+                sampleNo?: number;
             };
             header?: never;
             path?: never;
