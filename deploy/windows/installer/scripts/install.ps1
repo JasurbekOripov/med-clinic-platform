@@ -347,6 +347,10 @@ try {
         Invoke-Native -Exe (Pg 'pg_ctl') -Arguments @('register', '-N', $DbService, '-U', 'NT AUTHORITY\NetworkService',
             '-D', $dirs.PgData, '-S', 'auto') | Out-Null
     }
+    # A crashed database is started again by Windows (10 s, 30 s, then every 60 s), like the app (WinSW onfailure).
+    # failureflag: also when the service stops itself with an error, not only when its process disappears.
+    Invoke-Native -Exe 'sc.exe' -Arguments @('failure', $DbService, 'reset=', '3600', 'actions=', 'restart/10000/restart/30000/restart/60000') -Quiet | Out-Null
+    Invoke-Native -Exe 'sc.exe' -Arguments @('failureflag', $DbService, '1') -Quiet | Out-Null
     Start-Service $DbService
     Wait-Database
 
