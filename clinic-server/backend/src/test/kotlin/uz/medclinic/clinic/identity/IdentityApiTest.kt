@@ -193,6 +193,23 @@ class IdentityApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `a forged X-Forwarded-For header cannot dodge the per-computer login limit`() {
+        // No proxy sits in front of the clinic server: the address is the connection's, never a header's.
+        repeat(20) { i ->
+            mockMvc.post("/api/v1/auth/login") {
+                with(anonymousCsrf()); header("X-Forwarded-For", "10.0.0.${i + 1}")
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"login":"guess${i / 5}","password":"wrong-$i"}"""
+            }.andExpect { status { isUnauthorized() } }
+        }
+        mockMvc.post("/api/v1/auth/login") {
+            with(anonymousCsrf()); header("X-Forwarded-For", "10.0.0.99")
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"login":"guess9","password":"wrong"}"""
+        }.andExpect { status { isTooManyRequests() } }
+    }
+
+    @Test
     fun `staff search finds by name, login and phone digits`() {
         val admin = createStaff()
         createVia(login = "dilnoza", template = RoleTemplate.RECEPTION).andExpect { status { isCreated() } }

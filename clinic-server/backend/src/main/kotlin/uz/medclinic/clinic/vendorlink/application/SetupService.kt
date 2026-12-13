@@ -9,6 +9,7 @@ import uz.medclinic.clinic.audit.api.AuditRecorder
 import uz.medclinic.clinic.identity.api.IdentitySetup
 import uz.medclinic.clinic.settings.api.SettingsSetup
 import uz.medclinic.clinic.vendorlink.VendorLinkProperties
+import uz.medclinic.clinic.vendorlink.domain.VendorUrl
 import uz.medclinic.clinic.vendorlink.infrastructure.Installation
 import uz.medclinic.clinic.vendorlink.infrastructure.JdbcInstallationRepository
 import uz.medclinic.clinic.shared.SecretCipher
@@ -100,9 +101,7 @@ class SetupService(
     private fun validateUrl(raw: String?): String {
         val text = Text.clean(raw)?.trimEnd('/') ?: throw ValidationException("vendorUrl", "validation.not_blank")
         val uri = runCatching { URI(text) }.getOrNull()
-        val scheme = uri?.scheme?.lowercase()
-        val valid = uri?.host != null && (scheme == "https" || (scheme == "http" && properties.allowInsecureUrl))
-        if (!valid) throw ValidationException("vendorUrl", "validation.vendor_url")
+        if (!VendorUrl.isAllowed(uri, properties.allowInsecureUrl)) throw ValidationException("vendorUrl", "validation.vendor_url")
         return text
     }
 

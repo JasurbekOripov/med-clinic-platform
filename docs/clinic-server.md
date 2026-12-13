@@ -412,8 +412,10 @@ Checked across both apps:
 
 Handled by the installer (§22): HTTPS on the clinic LAN (the clinic's own name-constrained CA, trusted once per staff PC);
 PostgreSQL listening on localhost only; Windows firewall allowing the web ports from the local subnet only; the app
-running as LocalService. Still open: the secret key file protected with NTFS ACL/DPAPI; encrypted backups with an
-offline recovery key; short passwords → keep the lockout, consider alerting the Admin (Telegram) on repeated lockouts;
+running as LocalService. Done in the app: encrypted nightly backups with an offline recovery key (§13a);
+client addresses from the connection only (`forward-headers-strategy: none`: no proxy in front, so a LAN computer
+cannot fake `X-Forwarded-For` to dodge the per-computer login limit or change the audit log). Still open: the secret
+key file protected with DPAPI on top of the NTFS ACL; short passwords → keep the lockout, consider alerting the Admin (Telegram) on repeated lockouts;
 dependency updates.
 
 ## 19. Owner dashboard (2026-12)

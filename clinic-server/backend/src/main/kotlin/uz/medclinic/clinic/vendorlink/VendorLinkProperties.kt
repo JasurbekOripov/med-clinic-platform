@@ -7,7 +7,7 @@ import java.time.Duration
 data class VendorLinkProperties(
     /** Key file for encrypting the device token at rest (created on first start, readable by the service only). */
     val secretKeyPath: String = "./data/secret.key",
-    /** Allows `http://` vendor URLs (development only; production requires https). */
+    /** Allows `http://` vendor URLs to any host (development only). http to this computer itself is always allowed. */
     val allowInsecureUrl: Boolean = false,
     val heartbeatInterval: Duration = Duration.ofSeconds(60),
     val connectTimeout: Duration = Duration.ofSeconds(10),
