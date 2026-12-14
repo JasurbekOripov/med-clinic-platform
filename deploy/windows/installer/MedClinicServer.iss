@@ -62,6 +62,7 @@ Source: "{#Stage}\pgsql\*"; DestDir: "{app}\staging\pgsql"; Flags: recursesubdir
 Source: "scripts\common.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\install.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\tls.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+Source: "scripts\setup-lib.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\renew-certificate.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\uninstall.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 
