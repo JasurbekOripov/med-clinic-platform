@@ -1,12 +1,14 @@
-# Builds MedClinicServer-Setup-<version>.exe on a Windows build machine (or the CI runner).
-# Needs: JDK 21, Node 22 + pnpm (corepack), Inno Setup 6.3+, internet for the pinned downloads in components.psd1.
-#   powershell -ExecutionPolicy Bypass -File deploy\windows\installer\build.ps1
-# Output: deploy\windows\installer\out\MedClinicServer-Setup-<version>.exe
+# Builds MedClinicServer-Setup-<version>.exe (default) or MedClinicVendor-Setup-<version>.exe (-Product Vendor) on a
+# Windows build machine (or the CI runner). Both bring the same pinned JRE, PostgreSQL and WinSW (components.psd1).
+# Needs: JDK 21, Node 22 + pnpm (corepack), Inno Setup 6.3+, internet for the pinned downloads.
+#   powershell -ExecutionPolicy Bypass -File deploy\windows\installer\build.ps1 [-Product Vendor]
+# Output: deploy\windows\installer\out\MedClinic<Server|Vendor>-Setup-<version>.exe
 # Plain ASCII on purpose (Windows PowerShell 5.1).
 [CmdletBinding()]
 param(
+    [ValidateSet('Clinic', 'Vendor')] [string] $Product = 'Clinic',
     [string] $Version,
-    # Use an already built clinic-server.jar instead of building it here.
+    # Use an already built clinic-server.jar / vendor-platform.jar instead of building it here.
     [string] $JarPath,
     # A release build must trust at least one vendor license key; test builds may skip that.
     [switch] $AllowNoLicenseKeys,
@@ -23,6 +25,15 @@ $root = (Resolve-Path (Join-Path $here '..\..\..')).Path
 $work = Join-Path $here 'build'
 $downloads = Join-Path $work 'downloads'
 $stage = Join-Path $work 'stage'
+$p = if ($Product -eq 'Vendor') {
+    @{ Name = 'MedClinic Vendor Platform'; Web = 'vendor-console'; Gradle = ':vendor-platform:backend:bootJar'
+       Jar = 'vendor-platform\backend\build\libs\vendor-platform.jar'; JarName = 'vendor-platform.jar'
+       Service = 'MedClinicVendor'; ServiceXml = 'vendor\MedClinicVendor.xml'; Iss = 'vendor\MedClinicVendor.iss'; Setup = 'MedClinicVendor-Setup' }
+} else {
+    @{ Name = 'MedClinic Server'; Web = 'clinic-web'; Gradle = ':clinic-server:backend:bootJar'
+       Jar = 'clinic-server\backend\build\libs\clinic-server.jar'; JarName = 'clinic-server.jar'
+       Service = 'MedClinicServer'; ServiceXml = 'scripts\MedClinicServer.xml'; Iss = 'MedClinicServer.iss'; Setup = 'MedClinicServer-Setup' }
+}
 function Step([string] $text) { Write-Host ''; Write-Host "==> $text" -ForegroundColor Cyan }
 function Run([string] $exe, [string[]] $arguments) {
     & $exe @arguments
@@ -34,12 +45,13 @@ if (-not $Version) {
     $Version = $line.Matches[0].Groups[1].Value.Trim()
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must be x.y.z, got '$Version'" }
-Write-Host "MedClinic Server $Version"
+Write-Host "$($p.Name) $Version"
 
-# 1. Licensing: a build without the vendor's public key cannot accept any license.
+# 1. Licensing: a clinic build without the vendor's public key cannot accept any license. (The vendor makes its key
+# at install time; nothing to check for it.)
 $keyring = Join-Path $root 'clinic-server\backend\src\main\resources\license\keyring.properties'
 $keys = @(Get-Content $keyring | Where-Object { $_ -match '^\s*[^#\s]' })
-if ($keys.Count -eq 0) {
+if ($Product -eq 'Clinic' -and $keys.Count -eq 0) {
     if (-not $AllowNoLicenseKeys) { throw "No vendor license key in $keyring. Add it before a release build (or pass -AllowNoLicenseKeys for a test build)." }
     Write-Warning 'TEST BUILD: no vendor license key is trusted; a clinic cannot be licensed with this installer.'
 }
@@ -50,11 +62,11 @@ if (-not $JarPath) {
     Push-Location $root
     try {
         Run 'corepack' @('enable')
-        Run 'pnpm' @('install', '--frozen-lockfile', '--filter', 'clinic-web...')
-        Run 'pnpm' @('--filter', 'clinic-web', 'build')
-        Run (Join-Path $root 'gradlew.bat') @(':clinic-server:backend:bootJar', '-x', 'test', '--no-daemon')
+        Run 'pnpm' @('install', '--frozen-lockfile', '--filter', "$($p.Web)...")
+        Run 'pnpm' @('--filter', $p.Web, 'build')
+        Run (Join-Path $root 'gradlew.bat') @($p.Gradle, '-x', 'test', '--no-daemon')
     } finally { Pop-Location }
-    $JarPath = Join-Path $root 'clinic-server\backend\build\libs\clinic-server.jar'
+    $JarPath = Join-Path $root $p.Jar
 }
 if (-not (Test-Path $JarPath)) { throw "No jar at $JarPath" }
 
@@ -89,9 +101,9 @@ Step 'Staging'
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 $server = Join-Path $stage 'server'
 New-Item -ItemType Directory -Force -Path (Join-Path $server 'app') | Out-Null
-Copy-Item $JarPath (Join-Path $server 'app\clinic-server.jar')
-Copy-Item $winsw (Join-Path $server 'MedClinicServer.exe')
-Copy-Item (Join-Path $here 'scripts\MedClinicServer.xml') (Join-Path $server 'MedClinicServer.xml')
+Copy-Item $JarPath (Join-Path $server "app\$($p.JarName)")
+Copy-Item $winsw (Join-Path $server "$($p.Service).exe")
+Copy-Item (Join-Path $here $p.ServiceXml) (Join-Path $server "$($p.Service).xml")
 Copy-Item (Join-Path $here 'THIRD-PARTY-NOTICES.txt') (Join-Path $server 'THIRD-PARTY-NOTICES.txt')
 
 $unzip = Join-Path $work 'unzip'
@@ -117,7 +129,7 @@ $iscc = (Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue).Source
 if (-not $iscc) { $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
 if (-not (Test-Path $iscc)) { throw 'Inno Setup 6 (ISCC.exe) not found' }
 Push-Location $here
-try { Run $iscc @("/DAppVersion=$Version", "/DStage=$stage", 'MedClinicServer.iss') } finally { Pop-Location }
-$setup = Join-Path $here "out\MedClinicServer-Setup-$Version.exe"
+try { Run $iscc @("/DAppVersion=$Version", "/DStage=$stage", $p.Iss) } finally { Pop-Location }
+$setup = Join-Path $here "out\$($p.Setup)-$Version.exe"
 Write-Host ''
 Write-Host "Built $setup ($([math]::Round((Get-Item $setup).Length / 1MB)) MB)" -ForegroundColor Green

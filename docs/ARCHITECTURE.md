@@ -6,7 +6,7 @@ languages Uzbek Latin, Uzbek Cyrillic, Russian (+ English for vendor staff).
 ## 1. Components
 
 ```
-                   ┌──────────────── Vendor Platform (Linux VPS, Docker) ───────────────┐
+                   ┌────────── Vendor Platform (now: clinic server; later: VPS) ────────┐
                    │  vendor-platform (Spring Boot + React console)  ── PostgreSQL       │
                    │  tenancy · licensing · devices · monitoring · identity · audit     │
                    └───────────────▲────────────────────────────────────────────────────┘
@@ -21,7 +21,7 @@ languages Uzbek Latin, Uzbek Cyrillic, Russian (+ English for vendor staff).
 
 | Component | Runs on | Status |
 |---|---|---|
-| `vendor-platform` | Vendor VPS (Linux, Docker Compose) | **V1 in progress** — see [vendor-platform.md](vendor-platform.md) |
+| `vendor-platform` | First phase: Windows service on the first clinic's server, 127.0.0.1 only; later a vendor VPS (Linux, Docker Compose) | **V1 in progress** — see [vendor-platform.md](vendor-platform.md) |
 | `clinic-server` | Clinic server PC (Windows Server 2016+ or Windows 10/11, Windows services) | decisions agreed — see [clinic-server.md](clinic-server.md) |
 | `print-agent` | Any clinic PC with a printer | later |
 | `libs/common` | Shared JVM library: ids, phone, time, errors | V1 |
@@ -43,7 +43,8 @@ libs/license            pure Kotlin + JDK crypto, no Spring  (used by vendor + c
 libs/vendor-protocol    pure Kotlin DTOs                     (used by vendor + clinic server)
 vendor-platform/backend Spring Boot application (modular monolith)
 vendor-platform/web     React + TypeScript + Vite console (bundled into the backend jar)
-deploy/vendor           Docker Compose for local run / VPS
+deploy/vendor           Docker Compose for local run / VPS (README: also the Windows service installer)
+deploy/windows          Windows installers (Clinic Server, Vendor Platform) and helper scripts
 docs/                   architecture + per-component design
 ```
 

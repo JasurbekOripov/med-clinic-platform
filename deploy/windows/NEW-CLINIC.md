@@ -4,6 +4,19 @@ Use this for every new clinic. Start a **new** Claude Code session for each clin
 to the clinic's server computer through Remote Control, and paste the prompt below. Facts that differ per clinic go in
 the "Clinic facts" block; leave a line empty if you don't know it yet: the session will ask.
 
+## Only once: the Vendor Platform (first clinic's server)
+
+The vendor runs on the first clinic's server as a Windows service, without Docker (`deploy/vendor/README.md`). It must be
+installed before that clinic, because the clinic installer has to trust the vendor's license key:
+
+1. Run `MedClinicVendor-Setup-<version>.exe` on the server (CI artifact `MedClinicVendor-Setup`). It finishes with the
+   console at `http://localhost:8080` (this computer only) and the first sign-in in
+   `C:\ProgramData\MedClinicVendor\first-login.txt`.
+2. Copy `C:\ProgramData\MedClinicVendor\keys` to a USB stick and keep it off the server.
+3. Send the one line from `keys\keyring-line.txt` (public key, safe to share) to be committed into the clinic keyring;
+   then the clinic release below is built with it. Never send `vendor-license.pem`.
+4. Sign in, set your own password, then continue below with the vendor URL `http://localhost:8080`.
+
 ## Before the visit (vendor side)
 
 1. A release `MedClinicServer-Setup-<version>.exe` built with the license keyring (CI workflow
