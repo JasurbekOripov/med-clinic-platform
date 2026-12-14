@@ -33,6 +33,11 @@ dependencies {
     testImplementation(libs.springmockk)
 }
 
+springBoot {
+    // The jar also contains the installer's key generator (SigningKeyGenerator), so the app's main class is named here.
+    mainClass.set("uz.medclinic.vendor.VendorPlatformApplicationKt")
+}
+
 tasks.bootJar {
     archiveFileName.set("vendor-platform.jar")
 }
