@@ -31,7 +31,9 @@ function Protect-Folder([string] $path) {
 function Copy-Backup([string] $dump, [string] $keys, [string] $target, [switch] $Protect) {
     if ($Protect) { Protect-Folder $target; Protect-Folder (Join-Path $target 'signing-key') }
     else { New-Item -ItemType Directory -Force -Path (Join-Path $target 'signing-key') | Out-Null }
-    Copy-Item $dump (Join-Path $target ([IO.Path]::GetFileName($dump))) -Force
+    # The main folder already holds the dump (it was written there); only a mirror gets a copy.
+    $copy = Join-Path $target ([IO.Path]::GetFileName($dump))
+    if ([IO.Path]::GetFullPath($copy) -ne [IO.Path]::GetFullPath($dump)) { Copy-Item $dump $copy -Force }
     Get-ChildItem $keys -File | ForEach-Object { Copy-Item $_.FullName (Join-Path $target "signing-key\$($_.Name)") -Force }
 }
 
