@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Printer, Wrench } from "lucide-react";
+import { ArrowLeft, Ban, CheckCircle2, Printer, RotateCcw, Wrench } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -18,7 +18,8 @@ import { printDocument } from "@/features/print/print";
 import { PrintPortal } from "@/features/print/PrintPortal";
 import { ReasonDialog } from "@/features/visits/ReasonDialog";
 import { flagMark, isAbnormal, isCritical, liveFlag } from "./flags";
-import { refLabel } from "./refLabel";
+import { withDefaults } from "./defaults";
+import { allNorms, labelledNorm } from "./refLabel";
 import { parseDecimal } from "./rangeText";
 
 const STATES: PhysioState[] = ["NONE", "PREGNANCY_T1", "PREGNANCY_T2", "PREGNANCY_T3", "FOLLICULAR", "OVULATION", "LUTEAL", "POSTMENOPAUSE", "CUSTOM"];
@@ -33,7 +34,9 @@ function draftOf(r: LabResult): Draft {
     values[row.id] = value;
     if (row.kind === "NUMBER" && value.number != null) texts[row.id] = String(value.number);
   }
-  return { state: r.state, customState: r.customState ?? "", values, texts, comment: r.comment ?? "" };
+  // Untouched work (new, or sent back for a retake) opens with the form's default results; once saved, the lab's own.
+  const filled = r.status === "WAITING" ? withDefaults(r.rows.map((x) => x.row), r.columns, values) : values;
+  return { state: r.state, customState: r.customState ?? "", values: filled, texts, comment: r.comment ?? "" };
 }
 
 /** The lab worker's screen for one test: values with live ↑/↓ against the norms chosen for this patient, then "Tayyor". */
@@ -41,10 +44,11 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
   const { t } = useTranslation();
   const [draft, setDraft] = React.useState<Draft | null>(null);
   const result = useLabResult(id, draft?.state, draft?.state === "CUSTOM" ? draft.customState : undefined);
-  const { save, ready, correct } = useLabResultActions();
+  const { save, ready, correct, cancel, retake } = useLabResultActions();
   const clinic = usePrintSettings();
   const [correcting, setCorrecting] = React.useState(false);
   const [askReason, setAskReason] = React.useState(false);
+  const [stopping, setStopping] = React.useState<"cancel" | "retake" | null>(null);
   const [printing, setPrinting] = React.useState(false);
   const r = result.data;
 
@@ -64,7 +68,9 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
   if (result.error) return <ErrorState error={result.error} onRetry={() => void result.refetch()} />;
 
   const isReady = r.status === "READY";
-  const editable = !isReady || correcting;
+  const isCancelled = r.status === "CANCELLED";
+  const editable = (!isReady && !isCancelled) || correcting;
+  const columns = r.columns;
   const errors = fieldErrors(t, save.error ?? correct.error);
   const body = { state: draft.state, customState: draft.state === "CUSTOM" ? draft.customState : undefined, values: draft.values, comment: draft.comment || undefined };
   const setValue = (rowId: string, v: RowValue | null) =>
@@ -95,7 +101,7 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
         actions={
           <div className="flex items-center gap-2">
             {r.sectionName && <Badge tone="blue">{r.sectionName}</Badge>}
-            <Badge tone={isReady ? "green" : r.status === "DRAFT" ? "amber" : "gray"}>{t(`lab.status.${r.status}`)}</Badge>
+            <Badge tone={isReady ? "green" : isCancelled ? "red" : r.status === "DRAFT" ? "amber" : "gray"}>{t(`lab.status.${r.status}`)}</Badge>
             {isReady && !correcting && (
               <>
                 <Button variant="secondary" onClick={() => setCorrecting(true)}><Wrench /> {t("lab.correct")}</Button>
@@ -114,8 +120,21 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
           <Fact label={t("patients.card")} value={String(r.patient.cardNo)} />
           <Fact label={t("lab.orderedAt")} value={formatDateTime(r.createdAt)} />
           <Fact label={t("lab.readyAt")} value={r.readyAt ? formatDateTime(r.readyAt) : "—"} />
-          <Fact label={t("lab.section")} value={r.sectionName ?? "—"} />
+          <Fact label={t("lab.collectedAt")} value={r.collectedAt ? `${formatDateTime(r.collectedAt)}${r.collectedByName ? ` · ${r.collectedByName}` : ""}` : t("lab.notCollected")} />
           <Fact label={t("lab.performedBy")} value={r.readyByName ?? "—"} />
+        </Card>
+      )}
+
+      {isCancelled && (
+        <Card className="mb-4 border-red-200 bg-red-50 p-4 text-sm text-red-900">
+          <div className="font-semibold">{t("lab.cancelledNote", { date: r.cancelledAt ? formatDateTime(r.cancelledAt) : "", by: r.cancelledByName ?? "" })}</div>
+          <div className="mt-1">{t("lab.reasonLabel")}: {r.cancelReason}</div>
+        </Card>
+      )}
+      {!isCancelled && !isReady && r.retakeReason && (
+        <Card className="mb-4 border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="font-semibold">{t("lab.retakeNote", { date: r.retakeAt ? formatDateTime(r.retakeAt) : "" })}</div>
+          <div className="mt-1">{t("lab.reasonLabel")}: {r.retakeReason}</div>
         </Card>
       )}
 
@@ -136,20 +155,22 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
       )}
 
       <Card className="overflow-hidden">
+        {columns.length > 0 ? (
+          <CellsTable result={r} values={draft.values} editable={editable} errors={errors} onChange={setValue} />
+        ) : (
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className="px-4 py-2">{t("lab.indicator")}</th>
               <th className="px-4 py-2">{t("lab.result")}</th>
-              <th className="px-4 py-2">{t("lab.unit")}</th>
-              <th className="px-4 py-2">{t("lab.refFor")}</th>
               <th className="px-4 py-2">{t("lab.norm")}</th>
+              <th className="px-4 py-2">{t("lab.unit")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {r.rows.map((rr) => {
               const { row } = rr;
-              if (row.kind === "HEADER") return <tr key={row.id}><td colSpan={5} className="bg-muted/30 px-4 py-2 font-semibold">{row.name}</td></tr>;
+              if (row.kind === "HEADER") return <tr key={row.id}><td colSpan={4} className="bg-muted/30 px-4 py-2 font-semibold">{row.name}</td></tr>;
               const v = draft.values[row.id];
               const flag: LabFlag | null =
                 row.kind === "NUMBER" ? liveFlag(rr, v?.number ?? null)
@@ -202,16 +223,16 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
                     </div>
                     {error && <p className="mt-1 text-xs font-medium text-danger">{error}</p>}
                   </td>
-                  <td className="px-4 py-2 text-muted-foreground">{row.unit}</td>
-                  <td className="px-4 py-2 text-muted-foreground">{row.kind === "NUMBER" ? refLabel(rr.normalRange, t) || (rr.norm ? t("lab.forEveryone") : "") : ""}</td>
                   <td className="px-4 py-2 text-muted-foreground">
-                    {row.kind === "POS_NEG" ? t(row.normalPositive ? "lab.positive" : "lab.negative") : rr.norm ?? (row.kind === "NUMBER" ? <span className="text-amber-700">{t("lab.noNorm")}</span> : "")}
+                    {row.kind === "NUMBER" ? (rr.normalRange ? labelledNorm(rr.normalRange, t, row.decimals) : <span className="text-amber-700">{t("lab.noNorm")}</span>) : allNorms(row, t)}
                   </td>
+                  <td className="px-4 py-2 text-muted-foreground">{row.unit}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+        )}
         <div className="border-t border-border p-4">
           <label className="mb-1.5 block text-sm font-medium">{t("lab.comment")}</label>
           <Textarea disabled={!editable} value={draft.comment} maxLength={2000} onChange={(e) => setDraft({ ...draft, comment: e.target.value })} />
@@ -220,8 +241,10 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
 
       {r.correctedAt && <p className="mt-3 text-sm text-muted-foreground">{t("lab.correctedNote", { date: formatDate(r.correctedAt), reason: r.correctionReason })}</p>}
       <FormError error={save.error ?? ready.error ?? correct.error} />
-      {!isReady && (
-        <div className="mt-5 flex justify-end gap-2">
+      {!isReady && !isCancelled && (
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <Button variant="ghost" className="mr-auto text-danger" onClick={() => setStopping("cancel")}><Ban /> {t("lab.cancelAnalysis")}</Button>
+          <Button variant="secondary" onClick={() => setStopping("retake")}><RotateCcw /> {t("lab.retake")}</Button>
           <Button variant="secondary" disabled={save.isPending} onClick={() => saveDraft().then(() => toast.success(t("common.saved"))).catch(() => undefined)}>{t("lab.saveDraft")}</Button>
           <Button size="lg" disabled={save.isPending || ready.isPending || Object.keys(draft.values).length === 0} onClick={() => void markReady().catch(() => undefined)}>
             <CheckCircle2 /> {t("lab.ready")}
@@ -243,6 +266,22 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
           onConfirm={(reason) => correct.mutateAsync({ id, ...body, reason, version: r.version }).then(() => { toast.success(t("common.saved")); setCorrecting(false); })}
         />
       )}
+      {stopping && (
+        <ReasonDialog
+          title={t(stopping === "cancel" ? "lab.cancelTitle" : "lab.retakeTitle")}
+          description={t(stopping === "cancel" ? "lab.cancelHint" : "lab.retakeHint")}
+          confirmLabel={t(stopping === "cancel" ? "lab.cancelAnalysis" : "lab.retake")}
+          danger={stopping === "cancel"}
+          onClose={() => setStopping(null)}
+          onConfirm={(reason) =>
+            (stopping === "cancel" ? cancel : retake).mutateAsync({ id, reason, version: r.version }).then(() => {
+              toast.success(t(stopping === "cancel" ? "lab.cancelDone" : "lab.retakeDone"));
+              setStopping(null);
+              onClose();
+            })
+          }
+        />
+      )}
       {printing && <PrintPortal><LabResultDocument result={r} clinic={clinic.data} /></PrintPortal>}
     </>
   );
@@ -253,6 +292,74 @@ function Fact({ label, value, strong }: { label: string; value: string; strong?:
     <div className="min-w-0">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className={strong ? "truncate text-base font-semibold" : "truncate font-medium"}>{value}</div>
+    </div>
+  );
+}
+
+/**
+ * A form with several result columns (a smear from three points, titres): one text cell per row and column, the
+ * column's norm under it. No ↑/↓ flags: these results are written as the lab reads them.
+ */
+function CellsTable({
+  result,
+  values,
+  editable,
+  errors,
+  onChange,
+}: {
+  result: LabResult;
+  values: Record<string, RowValue>;
+  editable: boolean;
+  errors: Record<string, string>;
+  onChange: (rowId: string, v: RowValue | null) => void;
+}) {
+  const { t } = useTranslation();
+  const columns = result.columns;
+  const setCell = (rowId: string, columnId: string, text: string) => {
+    const cells = { ...(values[rowId]?.cells ?? {}) };
+    if (text) cells[columnId] = text;
+    else delete cells[columnId];
+    onChange(rowId, Object.keys(cells).length ? { cells } : null);
+  };
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <tr>
+            <th className="px-4 py-2">{t("lab.indicator")}</th>
+            {columns.map((c) => <th key={c.id} className="px-2 py-2">{c.name}</th>)}
+            <th className="px-4 py-2">{t("lab.unit")}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {result.rows.map(({ row }) => {
+            if (row.kind === "HEADER") return <tr key={row.id}><td colSpan={columns.length + 2} className="bg-muted/30 px-4 py-2 font-semibold">{row.name}</td></tr>;
+            const error = errors[`values.${row.id}`];
+            return (
+              <tr key={row.id} className="align-top">
+                <td className="px-4 py-2 font-medium">
+                  {row.name}
+                  {error && <p className="mt-1 text-xs font-medium text-danger">{error}</p>}
+                </td>
+                {columns.map((c) => (
+                  <td key={c.id} className="px-2 py-2">
+                    <Input
+                      aria-label={`${row.name} — ${c.name}`}
+                      disabled={!editable}
+                      value={values[row.id]?.cells?.[c.id] ?? ""}
+                      maxLength={200}
+                      onChange={(e) => setCell(row.id, c.id, e.target.value)}
+                      className="h-9 min-w-24"
+                    />
+                    {row.columnNorms?.[c.id] && <div className="mt-0.5 text-xs text-muted-foreground">{t("lab.norm")}: {row.columnNorms[c.id]}</div>}
+                  </td>
+                ))}
+                <td className="px-4 py-2 text-muted-foreground">{row.unit}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

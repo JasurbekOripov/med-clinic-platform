@@ -111,4 +111,32 @@ class ReportApiTest : IntegrationTest() {
         mockMvc.get("/api/v1/reports?from=2026-11-25&to=2024-11-25") { with(asStaff(admin)) }.andExpect { status { isBadRequest() } }
         mockMvc.get("/api/v1/reports/doctor-pay") { with(asStaff(admin)) }.andExpect { jsonPath("$.length()") { value(2) } }
     }
+
+    @Test
+    fun `the owner's dashboard shows today, the month, rankings, beds and operations`() {
+        val group = id(post("/api/v1/catalog/groups", """{"name":"Xizmatlar"}""", admin))
+        val uzi = id(post("/api/v1/catalog/services", """{"groupId":"$group","name":"UZI","price":120000}""", admin))
+        val bed = id(post("/api/v1/catalog/services", """{"groupId":"$group","name":"Palata — 1 kun","price":200000}""", admin))
+        post("/api/v1/inpatient/wards", """{"name":"1-palata","beds":4,"serviceId":"$bed"}""", admin).andExpect { status { isCreated() } }
+        val patient = id(post("/api/v1/patients", """{"lastName":"Karimov","firstName":"Aziz","gender":"MALE","birthDate":"1980-01-01","phone":"901234567"}""", reception))
+        pay(json(post("/api/v1/visits", """{"patientId":"$patient","services":[{"serviceId":"$uzi"}]}""", reception)), "CARD")
+
+        mockMvc.get("/api/v1/reports/dashboard") { with(asStaff(admin)) }.andExpect {
+            status { isOk() }
+            jsonPath("$.today") { value("2026-11-25") }
+            jsonPath("$.todayTotals.income") { value(120000) }
+            jsonPath("$.todayTotals.card") { value(120000) }
+            jsonPath("$.yesterdayIncome") { value(0) }
+            jsonPath("$.todayNewPatients") { value(1) }
+            jsonPath("$.monthTotals.income") { value(120000) }
+            jsonPath("$.last30Days.length()") { value(30) }
+            jsonPath("$.last30Days[29].income") { value(120000) }
+            jsonPath("$.topServices[0].name") { value("UZI") }
+            jsonPath("$.beds.total") { value(4) }
+            jsonPath("$.beds.occupied") { value(0) }
+            jsonPath("$.operations.planned") { value(0) }
+        }
+        mockMvc.get("/api/v1/reports/dashboard") { with(asStaff(cashier)) }.andExpect { status { isForbidden() } }
+    }
 }
+

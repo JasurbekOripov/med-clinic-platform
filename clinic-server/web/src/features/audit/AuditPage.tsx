@@ -58,7 +58,10 @@ export function AuditPage() {
                     >
                       <Td className="whitespace-nowrap">{formatDateTime(e.occurredAt)}</Td>
                       <Td>{e.actorName}</Td>
-                      <Td className="font-mono text-xs">{e.action}</Td>
+                      <Td>
+                        {t(`audit.actions.${e.action}`, { defaultValue: e.action })}
+                        <div className="font-mono text-xs text-muted-foreground">{e.action}</div>
+                      </Td>
                       <Td className="text-xs">{e.entityType}</Td>
                       <Td className="font-mono text-xs">{e.ip ?? "—"}</Td>
                     </Tr>

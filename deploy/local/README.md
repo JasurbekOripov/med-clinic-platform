@@ -8,6 +8,14 @@ docker compose -f deploy/local/docker-compose.yml up --build
 it with winget, starts it if needed), builds and starts everything, waits until both servers answer and opens them in
 the browser. `stop.bat` stops (data kept), `reset.bat` deletes all trial data.
 
+**Demo for a presentation:** double-click `deploy\windows\demo.bat` instead. It does the same and then fills a demo
+clinic through the API (`seed-demo.ps1`, data in `demo-data.json`, all people fictional): vendor clinic + licence,
+pairing, staff, prices with per-doctor consultations, discounts, an agent, queues, wards, lab sections/tubes/forms and
+today's patients — paid visits in the queue, lab work collected/in progress/ready, one visit waiting at the cashier.
+Every user's password is `Demo-2026` (`admin`, `reception`, `cashier`, `kardiolog`, `nevrolog`, `nurse`, `lab`; vendor
+`owner`). Running it again keeps the existing data; for a fresh demo run `reset.bat` first. Lab normal ranges in the demo
+are samples only. The same seed works on Linux/macOS: `pwsh deploy/windows/seed-demo.ps1` after `docker compose up`.
+
 The first build takes 5–10 minutes. Then:
 
 1. **Vendor Platform** – <http://localhost:8080>, sign in as `owner` / `Change-Me-Now-2026`, set your own password.

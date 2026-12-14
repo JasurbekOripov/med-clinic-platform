@@ -5,10 +5,19 @@ import org.springframework.transaction.annotation.Transactional
 import uz.medclinic.clinic.audit.api.AuditEvent
 import uz.medclinic.clinic.audit.api.AuditRecorder
 import uz.medclinic.clinic.catalog.api.CatalogQueries
+import uz.medclinic.clinic.catalog.api.LabPriceList
+import uz.medclinic.clinic.catalog.api.LabServiceInfo
+import uz.medclinic.clinic.lab.domain.FormColumn
 import uz.medclinic.clinic.lab.domain.FormRow
+import uz.medclinic.clinic.lab.domain.FormVersion
 import uz.medclinic.clinic.lab.domain.LabSectionRepository
 import uz.medclinic.clinic.lab.domain.LabTemplate
 import uz.medclinic.clinic.lab.domain.LabTemplateRepository
+import uz.medclinic.clinic.lab.domain.LabTubeTypeRepository
+import uz.medclinic.clinic.lab.domain.PriceMode
+import uz.medclinic.clinic.lab.domain.PricePlan
+import uz.medclinic.clinic.lab.domain.ServiceLink
+import uz.medclinic.clinic.lab.domain.ValidForm
 import uz.medclinic.common.Ids
 import uz.medclinic.platform.domain.DomainException
 import uz.medclinic.platform.domain.NotFoundException
@@ -22,7 +31,10 @@ import java.util.UUID
 class LabTemplateService(
     private val templates: LabTemplateRepository,
     private val sections: LabSectionRepository,
+    private val sectionService: LabSectionService,
+    private val tubes: LabTubeTypeRepository,
     private val catalog: CatalogQueries,
+    private val prices: LabPriceList,
     private val audit: AuditRecorder,
     private val clock: Clock,
 ) {
@@ -32,31 +44,78 @@ class LabTemplateService(
     @Transactional(readOnly = true)
     fun get(id: UUID): LabTemplate = templates.findById(id) ?: throw NotFoundException(ENTITY, id)
 
+    /** Name, price and on-sale flag of the services of [list], by service id. */
+    @Transactional(readOnly = true)
+    fun servicesOf(list: List<LabTemplate>): Map<UUID, LabServiceInfo> =
+        prices.find(list.flatMapTo(mutableSetOf()) { it.serviceIds }).associateBy { it.id }
+
     @Transactional
-    fun create(name: String?, sectionId: UUID?, serviceIds: Set<UUID>, rows: List<FormRow>, active: Boolean): LabTemplate {
-        val (cleanName, cleanRows) = LabTemplate.validated(name, rows)
+    fun create(
+        name: String?, sectionId: UUID?, tubeTypeId: UUID?, services: List<ServiceLink>, rows: List<FormRow>, columns: List<FormColumn>, active: Boolean,
+    ): LabTemplate {
+        val form = LabTemplate.validated(name, rows, columns)
         checkSection(sectionId, null)
-        checkServices(serviceIds, null)
+        checkTube(tubeTypeId, null)
+        val links = services.map { it.copy(priceRow = null) }
+        checkServices(links, form.rows, null)
         val now = clock.instant()
-        val template = LabTemplate(Ids.newId(), cleanName, sectionId, serviceIds, cleanRows, 1, Ids.newId(), active, now, now, null, 0)
+        val template = LabTemplate(
+            Ids.newId(), form.name, sectionId, tubeTypeId, links, form.rows, form.columns, null, 1, Ids.newId(), active, now, now, null, 0,
+        )
         templates.insert(template)
         audit.record(AuditEvent("lab_template.created", ENTITY, template.id, after = snapshot(template)))
         return template
     }
 
-    /** A change of the rows becomes a new version; results already entered keep theirs. */
+    /**
+     * A change of the rows or columns becomes a new version; results already entered keep theirs. A form the lab
+     * prices itself keeps its services in step (names, category, on sale); the services sent are then ignored.
+     */
     @Transactional
-    fun update(id: UUID, version: Int, name: String?, sectionId: UUID?, serviceIds: Set<UUID>, rows: List<FormRow>, active: Boolean): LabTemplate {
+    fun update(
+        id: UUID, version: Int, name: String?, sectionId: UUID?, tubeTypeId: UUID?, services: List<ServiceLink>, rows: List<FormRow>,
+        columns: List<FormColumn>, active: Boolean,
+    ): LabTemplate {
         val current = load(id, version)
-        val (cleanName, cleanRows) = LabTemplate.validated(name, rows)
+        val form = LabTemplate.validated(name, rows, columns)
         checkSection(sectionId, current)
-        checkServices(serviceIds, current)
-        val changedRows = cleanRows != current.rows
+        checkTube(tubeTypeId, current)
+        val links = when (val mode = current.priceMode) {
+            null -> services.map { it.copy(priceRow = null) }
+            else -> resync(mode, form, current.services, sectionId, active)
+        }
+        checkServices(links, form.rows, current)
+        val changedForm = form.rows != current.rows || form.columns != current.columns
         val updated = templates.update(
-            current.copy(name = cleanName, sectionId = sectionId, serviceIds = serviceIds, rows = cleanRows, active = active, updatedAt = clock.instant()),
-            changedRows, CurrentActor.get().actorId,
+            current.copy(
+                name = form.name, sectionId = sectionId, tubeTypeId = tubeTypeId, services = links, rows = form.rows, columns = form.columns,
+                active = active, updatedAt = clock.instant(),
+            ),
+            changedForm, CurrentActor.get().actorId,
         )
         audit.record(AuditEvent("lab_template.updated", ENTITY, id, before = snapshot(current), after = snapshot(updated)))
+        return updated
+    }
+
+    /**
+     * The lab prices the form (LAB_PRICES_MANAGE): the services are made in the section's category, or the existing
+     * ones renamed and repriced; a service no longer priced is taken off sale. Prices are audited by the price list.
+     */
+    @Transactional
+    fun setPrices(id: UUID, version: Int, mode: PriceMode?, formPrice: Long?, rowPrices: Map<UUID, Long>): LabTemplate {
+        val current = load(id, version)
+        if (mode == null) throw ValidationException("mode", "validation.not_null")
+        val group = categoryOf(current.sectionId)
+        val form = ValidForm(current.name, current.rows, current.columns)
+        val tests = PricePlan.of(mode, form, formPrice, rowPrices)
+        val links = tests.map { test ->
+            val reuse = current.services.firstOrNull { it.priceRow == test.priceRow && (test.priceRow != null || it.rowIds == null) }
+            ServiceLink(prices.saveService(reuse?.serviceId, group, test.name, test.price, current.active), test.rowIds, test.priceRow)
+        }
+        checkServices(links, current.rows, current)
+        (current.serviceIds - links.mapTo(mutableSetOf()) { it.serviceId }).forEach(prices::deactivate)
+        val updated = templates.update(current.copy(services = links, priceMode = mode, updatedAt = clock.instant()), false, CurrentActor.get().actorId)
+        audit.record(AuditEvent("lab_template.priced", ENTITY, id, before = snapshot(current), after = snapshot(updated)))
         return updated
     }
 
@@ -64,16 +123,37 @@ class LabTemplateService(
     fun delete(id: UUID, version: Int) {
         val current = load(id, version)
         val now = clock.instant()
+        // The lab's own services go off sale with the form; hand-linked ones are the Admin's to manage.
+        if (current.priceMode != null) current.serviceIds.forEach(prices::deactivate)
         templates.update(current.copy(deletedAt = now, updatedAt = now), false, CurrentActor.get().actorId)
         audit.record(AuditEvent("lab_template.deleted", ENTITY, id, before = snapshot(current)))
     }
 
-    /** Which form a paid service is filled in with (null: the service has no lab form). */
+    /** Which form a paid service is filled in with, and which of its rows (null: the service has no active lab form). */
     @Transactional(readOnly = true)
-    fun forService(serviceId: UUID): LabTemplate? = templates.findAll().firstOrNull { it.active && serviceId in it.serviceIds }
+    fun forService(serviceId: UUID): Pair<LabTemplate, ServiceLink>? =
+        templates.findAll().firstNotNullOfOrNull { t -> t.linkOf(serviceId)?.takeIf { t.active }?.let { t to it } }
 
     @Transactional(readOnly = true)
-    fun rowsOfVersion(versionId: UUID): List<FormRow> = templates.rowsOfVersion(versionId) ?: throw NotFoundException("lab_template_version", versionId)
+    fun formOfVersion(versionId: UUID): FormVersion = templates.formOfVersion(versionId) ?: throw NotFoundException("lab_template_version", versionId)
+
+    /** Renames, moves and switches on or off the services of a priced form after an edit; removed rows' services go off sale. */
+    private fun resync(mode: PriceMode, form: ValidForm, links: List<ServiceLink>, sectionId: UUID?, active: Boolean): List<ServiceLink> {
+        val group = categoryOf(sectionId)
+        val plan = PricePlan.resync(mode, form, links)
+        val price = prices.find(plan.kept.mapTo(mutableSetOf()) { it.link.serviceId }).associate { it.id to it.price }
+        val kept = plan.kept.map { k ->
+            k.link.copy(serviceId = prices.saveService(k.link.serviceId, group, k.name, price[k.link.serviceId] ?: 0, active))
+        }
+        plan.dropped.forEach(prices::deactivate)
+        return kept
+    }
+
+    /** A priced form is sold from its section's category, so it needs a section. */
+    private fun categoryOf(sectionId: UUID?): UUID {
+        val section = sectionId?.let(sections::findById) ?: throw ValidationException("sectionId", "lab.section_required")
+        return sectionService.categoryOf(section)
+    }
 
     /** A new choice must be a live, active section; keeping an existing (since deactivated) one is fine. */
     private fun checkSection(sectionId: UUID?, current: LabTemplate?) {
@@ -82,10 +162,19 @@ class LabTemplateService(
         if (section == null || !section.active) throw ValidationException("sectionId", "lab.unknown_section")
     }
 
-    private fun checkServices(serviceIds: Set<UUID>, current: LabTemplate?) {
-        if (serviceIds.size > 50) throw ValidationException("serviceIds", "validation.size", mapOf("max" to 50))
+    /** Like the section: a new choice must be a live, active tube type. */
+    private fun checkTube(tubeTypeId: UUID?, current: LabTemplate?) {
+        if (tubeTypeId == null || tubeTypeId == current?.tubeTypeId) return
+        val tube = tubes.findById(tubeTypeId)
+        if (tube == null || !tube.active) throw ValidationException("tubeTypeId", "lab.unknown_tube")
+    }
+
+    private fun checkServices(services: List<ServiceLink>, rows: List<FormRow>, current: LabTemplate?) {
+        if (services.size > MAX_SERVICES) throw ValidationException("services", "validation.size", mapOf("max" to MAX_SERVICES))
+        LabTemplate.checkLinks(services, rows)
+        val serviceIds = services.mapTo(mutableSetOf()) { it.serviceId }
         val added = serviceIds - current?.serviceIds.orEmpty()
-        if ((added - catalog.existingServices(added)).isNotEmpty()) throw ValidationException("serviceIds", "catalog.unknown_service")
+        if ((added - catalog.existingServices(added)).isNotEmpty()) throw ValidationException("services", "catalog.unknown_service")
         val taken = templates.findAll().firstOrNull { it.id != current?.id && it.serviceIds.any(serviceIds::contains) }
         if (taken != null) throw DomainException("lab.service_has_form", DomainException.Kind.CONFLICT, mapOf("form" to taken.name))
     }
@@ -97,10 +186,16 @@ class LabTemplateService(
     }
 
     private fun snapshot(t: LabTemplate) = mapOf(
-        "name" to t.name, "sectionId" to t.sectionId, "versionNo" to t.versionNo, "active" to t.active, "services" to t.serviceIds.map(UUID::toString).sorted(), "rows" to t.rows.size,
+        "name" to t.name, "sectionId" to t.sectionId, "tubeTypeId" to t.tubeTypeId, "versionNo" to t.versionNo, "active" to t.active,
+        "priceMode" to t.priceMode, "columns" to t.columns.size,
+        "services" to t.services.sortedBy { it.serviceId }.map { mapOf("serviceId" to it.serviceId.toString(), "rows" to it.rowIds?.size) },
+        "rows" to t.rows.size,
     )
 
     private companion object {
         const val ENTITY = "lab_template"
+
+        /** One shared form such as "Biokimyo" can hold every test the lab prices separately. */
+        const val MAX_SERVICES = 200
     }
 }

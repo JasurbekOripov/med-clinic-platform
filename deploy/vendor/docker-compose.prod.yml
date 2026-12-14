@@ -1,0 +1,73 @@
+# Vendor Platform in production. Reachable from this computer only (127.0.0.1): the Clinic Server on the same machine
+# (vendor URL http://localhost:8080) and the owner through a remote session; on a VPS, Caddy in front (README).
+#
+#   1. deploy/vendor/.env (never in git, chmod 600):  DB_PASSWORD=...  VENDOR_BOOTSTRAP_OWNER_PASSWORD=...
+#      LICENSE_SIGNING_KEY_ID=vk-2026-1
+#   2. deploy/vendor/keys/vendor-license.pem and .pem.pub (README step 3), readable by uid 10001 (the app user):
+#      chown 10001 keys/* && chmod 600 keys/vendor-license.pem
+#   3. docker compose -f deploy/vendor/docker-compose.prod.yml --env-file deploy/vendor/.env up -d --build
+#
+# Hardening (each checked with the real jar): production profile (Secure cookies, JSON logs, fail-fast key loading),
+# read-only root file system, no Linux capabilities, no privilege escalation, non-root user, memory cap, the database
+# without a published port, rotated logs (a full disk is the usual way a small server dies).
+name: medclinic-vendor
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: vendor
+      POSTGRES_USER: vendor
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vendor -d vendor"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    logging: *logging
+    restart: unless-stopped
+
+  app:
+    image: medclinic/vendor-platform:${VENDOR_VERSION:-local}
+    build:
+      context: ../..
+      dockerfile: deploy/vendor/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/vendor
+      DB_USER: vendor
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      LICENSE_SIGNING_KEY_ID: ${LICENSE_SIGNING_KEY_ID:?set LICENSE_SIGNING_KEY_ID in .env}
+      LICENSE_SIGNING_KEY_PATH: /app/keys/vendor-license.pem
+      VENDOR_BOOTSTRAP_OWNER_LOGIN: ${VENDOR_BOOTSTRAP_OWNER_LOGIN:-owner}
+      VENDOR_BOOTSTRAP_OWNER_PASSWORD: ${VENDOR_BOOTSTRAP_OWNER_PASSWORD:?set VENDOR_BOOTSTRAP_OWNER_PASSWORD in .env}
+    volumes:
+      - ./keys:/app/keys:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    logging: *logging
+    restart: unless-stopped
+
+volumes:
+  db-data:

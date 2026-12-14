@@ -4,7 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 import java.time.Duration
 
 /**
- * Nightly database backup. On a clinic server the installer sets [directory] to the second disk and [command] to the
+ * Nightly database backup, encrypted to the owner's public key (see BackupCrypto). On a clinic server the installer sets [directory] to the second disk and [command] to the
  * bundled `pg_dump` (ASSUMPTION until the M9 installer: the PostgreSQL client tools ship with the server install).
  */
 @ConfigurationProperties("clinic.backup")
@@ -18,4 +18,9 @@ data class BackupProperties(
     val timeout: Duration = Duration.ofHours(2),
     /** Old files beyond the retention period are deleted, but never the newest successful ones. */
     val keepAtLeast: Int = 3,
+    /**
+     * Optional second place for each encrypted file (a USB disk, a second physical disk or a network share), so one
+     * broken disk does not take the backups with it. Same retention as [directory].
+     */
+    val mirrorDirectory: String? = null,
 )

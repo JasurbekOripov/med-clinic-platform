@@ -45,7 +45,7 @@ export function VisitPaymentsDialog({ visit, onClose }: { visit: Visit; onClose:
                     <div className="font-semibold tabular-nums">{formatAmount(p.amount)}</div>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    {formatDateTime(p.createdAt)} · {t(`paymentMethod.${p.method}`)} · {p.slips.map((s) => s.label).join(", ") || "—"}
+                    {formatDateTime(p.createdAt)} · {p.method ? t(`paymentMethod.${p.method}`) : p.parts.map((x) => `${t(`paymentMethod.${x.method}`)} ${formatAmount(x.amount)}`).join(" + ")} · {p.slips.map((s) => s.label).join(", ") || "—"}
                   </div>
                   {p.corrections.map((c, i) => (
                     <div key={i} className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">
@@ -53,7 +53,7 @@ export function VisitPaymentsDialog({ visit, onClose }: { visit: Visit; onClose:
                     </div>
                   ))}
                   <div className="mt-2 flex flex-wrap justify-end gap-2">
-                    {can("PAYMENT_CORRECT") && (
+                    {can("PAYMENT_CORRECT") && p.method && (
                       <Button size="sm" variant="ghost" onClick={() => setChanging(p)}>
                         <ArrowRightLeft /> {t("cashier.changeMethodShort")}
                       </Button>
@@ -75,7 +75,7 @@ export function VisitPaymentsDialog({ visit, onClose }: { visit: Visit; onClose:
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose}>{t("common.close")}</Button>
         </DialogFooter>
-        {changing && <ChangeMethodDialog payment={changing} onClose={() => setChanging(null)} />}
+        {changing?.method && <ChangeMethodDialog payment={{ ...changing, method: changing.method }} onClose={() => setChanging(null)} />}
       </DialogContent>
     </Dialog>
   );

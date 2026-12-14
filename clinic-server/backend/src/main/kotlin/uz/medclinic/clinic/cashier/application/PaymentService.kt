@@ -8,6 +8,7 @@ import uz.medclinic.clinic.cashier.domain.MethodCorrection
 import uz.medclinic.clinic.cashier.domain.Payment
 import uz.medclinic.clinic.cashier.domain.PaymentLine
 import uz.medclinic.clinic.cashier.domain.PaymentMethod
+import uz.medclinic.clinic.cashier.domain.PaymentPart
 import uz.medclinic.clinic.cashier.domain.PaymentRepository
 import uz.medclinic.clinic.cashier.domain.Refund
 import uz.medclinic.clinic.cashier.domain.ShiftRepository
@@ -48,22 +49,24 @@ class PaymentService(
     /**
      * Takes money for the chosen unpaid services of one visit. [expectedAmount] is the total the cashier saw and
      * announced to the patient; if the visit changed meanwhile, nothing is charged (409 `payment.amount_changed`).
+     * [parts] splits it between cash, card and transfer; they must add up to the total.
      */
     @Transactional
-    fun pay(visitId: UUID, itemIds: Set<UUID>, method: PaymentMethod, expectedAmount: Long): Payment {
+    fun pay(visitId: UUID, itemIds: Set<UUID>, parts: List<PaymentPart>, expectedAmount: Long): Payment {
         if (itemIds.isEmpty()) throw ValidationException("itemIds", "validation.not_empty")
         // Money goes into the cashier's open shift; the row lock keeps a closing Z report from missing this payment.
         val shift = shifts.findOpen(CurrentActor.staffId())?.let { shifts.lock(it.id) }?.takeIf { it.status == ShiftStatus.OPEN }
             ?: throw DomainException("shift.not_open", DomainException.Kind.CONFLICT)
         val visit = visits.lockForPayment(visitId, itemIds)
         if (visit.total != expectedAmount) throw AmountChangedException(expectedAmount, visit.total)
+        val cleanParts = Payment.parts(parts, visit.total)
         val cashierId = CurrentActor.staffId()
         val cashierName = staff.find(cashierId)?.fullName ?: CurrentActor.get().actorName
         val now = clock.instant()
         val payment = payments.insert(
             Payment(
                 id = Ids.newId(), receiptNo = 0, visitId = visit.visitId, visitNo = visit.visitNo, patientId = visit.patientId,
-                method = method, cashierId = cashierId, cashierName = cashierName,
+                parts = cleanParts, cashierId = cashierId, cashierName = cashierName,
                 lines = visit.items.map { PaymentLine(it.id, it.serviceId, it.groupName, it.doctorId, it.serviceName, it.doctorName, it.price, it.discount, it.amount) },
                 createdAt = now,
                 shiftId = shift.id,
@@ -73,7 +76,7 @@ class PaymentService(
         audit.record(
             AuditEvent(
                 "payment.received", ENTITY, payment.id,
-                after = mapOf("receiptNo" to payment.receiptNo, "visitId" to visitId, "amount" to payment.amount, "method" to method, "items" to itemIds.size),
+                after = mapOf("receiptNo" to payment.receiptNo, "visitId" to visitId, "amount" to payment.amount, "parts" to cleanParts.associate { it.method.name to it.amount }, "items" to itemIds.size),
             ),
         )
         return payment
@@ -103,6 +106,8 @@ class PaymentService(
         val cleanReason = Refund.reason(reason)
         if (from == to) throw ValidationException("method", "payment.same_method")
         val payment = get(id)
+        // A split payment's parts were counted separately at the desk; changing one would need new amounts, not a new type.
+        if (payment.method == null) throw DomainException("payment.split_method_change", DomainException.Kind.CONFLICT)
         val shift = payment.shiftId?.let { shifts.lock(it) } ?: throw DomainException("payment.no_shift", DomainException.Kind.CONFLICT)
         if (shift.status != ShiftStatus.OPEN) throw DomainException("payment.shift_closed", DomainException.Kind.CONFLICT)
         val me = CurrentActor.staffId()

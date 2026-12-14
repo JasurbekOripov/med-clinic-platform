@@ -9,6 +9,7 @@ import uz.medclinic.clinic.lab.domain.Evaluator
 import uz.medclinic.clinic.lab.domain.Flag
 import uz.medclinic.clinic.lab.domain.FormRow
 import uz.medclinic.clinic.lab.domain.FormValidator
+import uz.medclinic.clinic.lab.domain.LabTemplate
 import uz.medclinic.clinic.lab.domain.PatientContext
 import uz.medclinic.clinic.lab.domain.PhysioState
 import uz.medclinic.clinic.lab.domain.RangeKind
@@ -102,4 +103,17 @@ class LabFormDomainTest {
         )
         assertThat(FormValidator.validate(listOf(FormRow(UUID.randomUUID(), RowKind.HEADER, "Section")))).extracting("code").contains("lab.form_empty")
     }
+
+    @Test
+    fun `only a text row keeps a written normal result`() {
+        val (_, rows) = LabTemplate.validated(
+            "Siydik",
+            listOf(
+                FormRow(UUID.randomUUID(), RowKind.TEXT, "Bakteriyalar", normalText = "  topilmadi "),
+                FormRow(UUID.randomUUID(), RowKind.NUMBER, "pH", normalText = "5-7", ranges = listOf(ReferenceRange(low = d("5"), high = d("7")))),
+            ),
+        )
+        assertThat(rows.map { it.normalText }).containsExactly("topilmadi", null)
+    }
 }
+

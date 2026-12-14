@@ -6,6 +6,7 @@ import uz.medclinic.clinic.cashier.domain.MethodCorrection
 import uz.medclinic.clinic.cashier.domain.Payment
 import uz.medclinic.clinic.cashier.domain.PaymentLine
 import uz.medclinic.clinic.cashier.domain.PaymentMethod
+import uz.medclinic.clinic.cashier.domain.PaymentPart
 import uz.medclinic.clinic.cashier.domain.PaymentRepository
 import uz.medclinic.clinic.shared.ClinicContext
 import uz.medclinic.platform.persistence.instant
@@ -30,9 +31,13 @@ class JdbcPaymentRepository(private val jdbc: JdbcClient, private val clinic: Cl
         )
             .param("id", payment.id).param("clinicId", identity.clinicId).param("branchId", identity.branchId)
             .param("visitId", payment.visitId).param("visitNo", payment.visitNo).param("patientId", payment.patientId)
-            .param("amount", payment.amount).param("method", payment.method.name).param("cashierId", payment.cashierId)
+            .param("amount", payment.amount).param("method", payment.storedMethod).param("cashierId", payment.cashierId)
             .param("cashierName", payment.cashierName).param("createdAt", payment.createdAt.toDb()).param("shiftId", payment.shiftId)
             .query(Long::class.java).single()
+        payment.parts.forEach { part ->
+            jdbc.sql("insert into payment_part (payment_id, method, amount) values (:p, :m, :a)")
+                .param("p", payment.id).param("m", part.method.name).param("a", part.amount).update()
+        }
         payment.lines.forEachIndexed { i, line ->
             jdbc.sql(
                 """
@@ -53,6 +58,8 @@ class JdbcPaymentRepository(private val jdbc: JdbcClient, private val clinic: Cl
         val rows = jdbc.sql("update payment set method = :to where id = :id and method = :from")
             .param("id", paymentId).param("from", correction.oldMethod.name).param("to", correction.newMethod.name).update()
         if (rows == 0) return false
+        jdbc.sql("update payment_part set method = :to where payment_id = :id and method = :from")
+            .param("id", paymentId).param("from", correction.oldMethod.name).param("to", correction.newMethod.name).update()
         jdbc.sql(
             """
             insert into payment_correction (id, payment_id, old_method, new_method, reason, by_id, by_name, created_at)
@@ -98,7 +105,16 @@ class JdbcPaymentRepository(private val jdbc: JdbcClient, private val clinic: Cl
                     rs.getString("reason"), rs.uuid("by_id"), rs.getString("by_name"), rs.instant("created_at"),
                 )
             }.list().groupBy({ it.first }, { it.second })
-        return headers.map { it.build(lines[it.id].orEmpty()).copy(corrections = corrections[it.id].orEmpty()) }
+        val parts = jdbc.sql("select * from payment_part where payment_id = any(:ids)")
+            .param("ids", headers.map { it.id }.toTypedArray())
+            .query { rs, _ -> rs.uuid("payment_id") to PaymentPart(PaymentMethod.valueOf(rs.getString("method")), rs.getLong("amount")) }
+            .list().groupBy({ it.first }, { it.second })
+        return headers.map {
+            it.build(lines[it.id].orEmpty()).copy(
+                parts = parts[it.id].orEmpty().sortedBy { p -> p.method.ordinal },
+                corrections = corrections[it.id].orEmpty(),
+            )
+        }
     }
 
     private fun header(rs: ResultSet, @Suppress("UNUSED_PARAMETER") row: Int): Header {
@@ -107,11 +123,10 @@ class JdbcPaymentRepository(private val jdbc: JdbcClient, private val clinic: Cl
         val visitId = rs.uuid("visit_id")
         val visitNo = rs.getLong("visit_no")
         val patientId = rs.uuid("patient_id")
-        val method = PaymentMethod.valueOf(rs.getString("method"))
         val cashierId = rs.uuid("cashier_id")
         val cashierName = rs.getString("cashier_name")
         val createdAt = rs.instant("created_at")
         val shiftId = rs.uuidOrNull("shift_id")
-        return Header(id) { lines -> Payment(id, receiptNo, visitId, visitNo, patientId, method, cashierId, cashierName, lines, createdAt, shiftId) }
+        return Header(id) { lines -> Payment(id, receiptNo, visitId, visitNo, patientId, emptyList(), cashierId, cashierName, lines, createdAt, shiftId) }
     }
 }

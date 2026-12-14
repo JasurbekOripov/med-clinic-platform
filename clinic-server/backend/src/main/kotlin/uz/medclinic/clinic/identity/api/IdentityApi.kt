@@ -20,6 +20,9 @@ data class CreatedStaff(val id: UUID, val login: String, val fullName: String, v
 
 data class StaffRef(val id: UUID, val fullName: String)
 
+/** One stretch of work: from registration or re-activation until deactivation (null = still working). */
+data class EmploymentPeriod(val staffId: UUID, val from: java.time.Instant, val to: java.time.Instant?)
+
 interface StaffDirectory {
     /**
      * Active staff of non-system roles who effectively hold [permission] (role plus personal grants minus denials),
@@ -28,8 +31,17 @@ interface StaffDirectory {
      */
     fun activeWith(permission: Permission): List<StaffRef>
 
+    /**
+     * Whether this person, active now, holds [permission] — the Admin included (unlike [activeWith]); the vendor's
+     * support account never counts. For checks made outside a request, e.g. before sending a report.
+     */
+    fun holds(staffId: UUID, permission: Permission): Boolean
+
     /** All active staff (e.g. who received cash from the drawer), sorted by name. */
     fun active(): List<StaffRef>
+
+    /** Work periods overlapping [from]..[to) of everyone except the vendor's account, for salary. */
+    fun employment(from: java.time.Instant, to: java.time.Instant): List<EmploymentPeriod>
 
     /** Any staff member (also deactivated ones), e.g. for the cashier's name on a receipt. */
     fun find(id: UUID): StaffRef?

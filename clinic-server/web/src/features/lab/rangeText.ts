@@ -32,12 +32,20 @@ export function parseRangeText(input: string): RangeValue {
   return { low: null, high: null, text: s.slice(0, 60) };
 }
 
+const comma = (n: number) => String(n).replace(".", ",");
+
 export function formatRangeText(r: Partial<RangeValue>): string {
   if (r.text) return r.text;
-  if (r.low != null && r.high != null) return `${r.low} - ${r.high}`;
-  if (r.high != null) return `≤ ${r.high}`;
-  if (r.low != null) return `≥ ${r.low}`;
+  if (r.low != null && r.high != null) return `${comma(r.low)} - ${comma(r.high)}`;
+  if (r.high != null) return `≤ ${comma(r.high)}`;
+  if (r.low != null) return `≥ ${comma(r.low)}`;
   return "";
+}
+
+/** Decimals a row's results are printed with: as many as its norms use (0,108–0,282 → 3), so 0,240 stays 0,240. */
+export function decimalsOf(ranges: Pick<ReferenceRange, "low" | "high">[]): number {
+  const places = (n: number | null | undefined) => (n == null ? 0 : (String(n).split(".")[1]?.length ?? 0));
+  return Math.min(4, Math.max(0, ...ranges.flatMap((r) => [places(r.low), places(r.high)])));
 }
 
 /** "Erkak.", "мужчины", "M" → men; "Ayol", "женщины", "F" → women; anything else → everyone. */
@@ -70,7 +78,7 @@ export function parsePastedRows(text: string): FormRow[] {
     const name = cells[0]!.slice(0, 200);
     if (!name) continue;
     if (cells.length === 1) {
-      rows.push({ id: uuid(), kind: "HEADER", name, unit: null, decimals: 0, options: [], normalPositive: false, ranges: [] });
+      rows.push({ id: uuid(), kind: "HEADER", name, unit: null, decimals: 0, options: [], normalPositive: false, ranges: [], columnNorms: {} });
       continue;
     }
     const unit = EMPTY.test(cells[1]!) ? null : cells[1]!.slice(0, 30);
@@ -84,7 +92,7 @@ export function parsePastedRows(text: string): FormRow[] {
       last.ranges.push(...range);
       continue;
     }
-    rows.push({ id: uuid(), kind: "NUMBER", name, unit, decimals: 0, options: [], normalPositive: false, ranges: range });
+    rows.push({ id: uuid(), kind: "NUMBER", name, unit, decimals: 0, options: [], normalPositive: false, ranges: range, columnNorms: {} });
   }
   return rows;
 }

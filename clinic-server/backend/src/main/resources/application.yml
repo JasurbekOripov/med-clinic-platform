@@ -25,7 +25,9 @@ spring:
 
 server:
   port: ${PORT:8081}
-  forward-headers-strategy: framework
+  # No proxy in front of the clinic server: X-Forwarded-* from a LAN computer must not change the client address
+  # (audit log, login limit per computer) or the scheme.
+  forward-headers-strategy: none
   shutdown: graceful
   error:
     include-stacktrace: never

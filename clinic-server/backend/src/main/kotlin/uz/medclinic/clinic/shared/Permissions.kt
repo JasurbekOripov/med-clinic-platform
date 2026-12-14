@@ -14,6 +14,7 @@ enum class Permission(val group: PermissionGroup) {
     AUDIT_VIEW(PermissionGroup.ADMINISTRATION),
     LICENSE_MANAGE(PermissionGroup.ADMINISTRATION),
     DATA_IMPORT(PermissionGroup.ADMINISTRATION),
+    STOCK_MANAGE(PermissionGroup.ADMINISTRATION),
 
     // Registration
     PATIENT_VIEW(PermissionGroup.REGISTRATION),
@@ -37,6 +38,7 @@ enum class Permission(val group: PermissionGroup) {
     AGENT_MANAGE(PermissionGroup.FINANCE),
     REPORTS_VIEW(PermissionGroup.FINANCE),
     PAYMENT_CORRECT(PermissionGroup.FINANCE),
+    SALARY_MANAGE(PermissionGroup.FINANCE),
 
     // Medical work
     MEDICAL_HISTORY_VIEW(PermissionGroup.MEDICAL),
@@ -44,8 +46,12 @@ enum class Permission(val group: PermissionGroup) {
     SERVICE_ORDER(PermissionGroup.MEDICAL),
     LAB_WORK(PermissionGroup.MEDICAL),
     LAB_TEMPLATES_MANAGE(PermissionGroup.MEDICAL),
+    SAMPLE_COLLECT(PermissionGroup.MEDICAL),
     INPATIENT_WORK(PermissionGroup.MEDICAL),
     OPERATIONS_WORK(PermissionGroup.MEDICAL),
+
+    /** Prices of lab tests only (services made from the lab's forms), not consultations or other services. */
+    LAB_PRICES_MANAGE(PermissionGroup.FINANCE),
 }
 
 enum class PermissionGroup { ADMINISTRATION, REGISTRATION, CASHIER, FINANCE, MEDICAL }
@@ -59,6 +65,7 @@ object Permissions {
     const val HAS_AUDIT_VIEW = "hasAuthority('AUDIT_VIEW')"
     const val HAS_LICENSE_MANAGE = "hasAuthority('LICENSE_MANAGE')"
     const val HAS_DATA_IMPORT = "hasAuthority('DATA_IMPORT')"
+    const val HAS_STOCK_MANAGE = "hasAuthority('STOCK_MANAGE')"
     const val HAS_PATIENT_VIEW = "hasAuthority('PATIENT_VIEW')"
     const val HAS_PATIENT_EDIT = "hasAuthority('PATIENT_EDIT')"
     const val HAS_PATIENT_DELETE = "hasAuthority('PATIENT_DELETE')"
@@ -71,6 +78,7 @@ object Permissions {
     const val HAS_PAYMENT_CORRECT = "hasAuthority('PAYMENT_CORRECT')"
     const val HAS_DEBT_VIEW = "hasAuthority('DEBT_VIEW')"
     const val HAS_REPORTS_VIEW = "hasAuthority('REPORTS_VIEW')"
+    const val HAS_SALARY_MANAGE = "hasAuthority('SALARY_MANAGE')"
 
     /** Reprinting receipts and room slips: the cashier, and Reception when the patient lost a slip. */
     const val HAS_RECEIPT_REPRINT = "hasAnyAuthority('PAYMENT_ACCEPT', 'VISIT_CREATE')"
@@ -95,7 +103,11 @@ object Permissions {
 
     const val HAS_LAB_TEMPLATES_MANAGE = "hasAuthority('LAB_TEMPLATES_MANAGE')"
     const val HAS_LAB_READ = "hasAnyAuthority('LAB_WORK', 'LAB_TEMPLATES_MANAGE')"
+
+    /** Lab test prices: the lab (owner's decision, 2026-12-12) and whoever manages the whole price list. */
+    const val HAS_LAB_PRICES = "hasAnyAuthority('LAB_PRICES_MANAGE', 'PRICE_LIST_MANAGE')"
     const val HAS_LAB_WORK = "hasAuthority('LAB_WORK')"
+    const val HAS_SAMPLE_COLLECT = "hasAuthority('SAMPLE_COLLECT')"
 
     /** Lab results: the lab, doctors and nurses (history), Reception printing ready results for the patient. */
     const val HAS_LAB_RESULT_READ = "hasAnyAuthority('LAB_WORK', 'CONSULTATION_WRITE', 'MEDICAL_HISTORY_VIEW', 'RESULTS_HANDOVER')"
@@ -105,6 +117,9 @@ object Permissions {
      * linking its result forms to services.
      */
     /** Ward board: Reception and cashiers (billing), doctors and nurses (care), the Admin (setup). */
+    const val HAS_OPERATIONS_READ = "hasAnyAuthority('OPERATIONS_WORK', 'VISIT_CREATE', 'SETTINGS_MANAGE')"
+    const val HAS_OPERATIONS_SCHEDULE = "hasAnyAuthority('OPERATIONS_WORK', 'VISIT_CREATE')"
+    const val HAS_OPERATIONS_WORK = "hasAuthority('OPERATIONS_WORK')"
     const val HAS_INPATIENT_READ = "hasAnyAuthority('VISIT_CREATE', 'PAYMENT_ACCEPT', 'CONSULTATION_WRITE', 'INPATIENT_WORK', 'SETTINGS_MANAGE')"
 
     const val HAS_CATALOG_READ = "hasAnyAuthority('PRICE_LIST_MANAGE', 'VISIT_CREATE', 'PAYMENT_ACCEPT', 'LAB_TEMPLATES_MANAGE')"

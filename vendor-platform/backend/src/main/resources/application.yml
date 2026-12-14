@@ -41,6 +41,8 @@ management:
 springdoc:
   api-docs:
     path: /v3/api-docs
+    # The vendor platform faces the internet: its API description is off unless explicitly enabled (dev, tests).
+    enabled: ${API_DOCS_ENABLED:false}
   swagger-ui:
     enabled: ${SWAGGER_UI_ENABLED:false}
 

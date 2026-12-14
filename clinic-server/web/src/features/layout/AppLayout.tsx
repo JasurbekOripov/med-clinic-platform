@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { AlertTriangle, BarChart3, BedDouble, ClipboardList, Contact, DatabaseBackup, FlaskConical, Handshake, ListOrdered, Tags, Wallet, FileSpreadsheet, Home, KeyRound, LogOut, Settings, ShieldCheck, UserRoundCog, Users } from "lucide-react";
+import { AlertTriangle, Banknote, BarChart3, BedDouble, Scissors, ClipboardList, Contact, DatabaseBackup, FlaskConical, Handshake, ListOrdered, Package, Tags, Wallet, FileSpreadsheet, Home, KeyRound, LogOut, Settings, ShieldCheck, UserRoundCog, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { EmptyState, Spinner } from "@medclinic/web-ui/components/Common";
@@ -23,11 +23,14 @@ export const NAV: NavItem[] = [
   { to: "/", label: "nav.home", icon: Home, hint: null, needs: [] },
   { to: "/patients", label: "nav.patients", icon: Contact, hint: "home.patientsHint", needs: ["PATIENT_VIEW"] },
   { to: "/queue", label: "nav.queue", icon: ListOrdered, hint: "home.queueHint", needs: [], any: QUEUE_READERS },
+  { to: "/operations", label: "nav.operations", icon: Scissors, hint: "home.operationsHint", needs: [], any: ["OPERATIONS_WORK", "VISIT_CREATE", "SETTINGS_MANAGE"] },
   { to: "/inpatient", label: "nav.inpatient", icon: BedDouble, hint: "home.inpatientHint", needs: [], any: ["VISIT_CREATE", "PAYMENT_ACCEPT", "CONSULTATION_WRITE", "INPATIENT_WORK", "SETTINGS_MANAGE"] },
-  { to: "/lab", label: "nav.lab", icon: FlaskConical, hint: "home.labHint", needs: [], any: ["LAB_WORK", "LAB_TEMPLATES_MANAGE"] },
+  { to: "/lab", label: "nav.lab", icon: FlaskConical, hint: "home.labHint", needs: [], any: ["LAB_WORK", "LAB_TEMPLATES_MANAGE", "SAMPLE_COLLECT"] },
   { to: "/cashier", label: "nav.cashier", icon: Wallet, hint: "home.cashierHint", needs: ["PAYMENT_ACCEPT"] },
   { to: "/reports", label: "nav.reports", icon: BarChart3, hint: "home.reportsHint", needs: ["REPORTS_VIEW"] },
+  { to: "/salary", label: "nav.salary", icon: Banknote, hint: "home.salaryHint", needs: ["SALARY_MANAGE"] },
   { to: "/prices", label: "nav.priceList", icon: Tags, hint: "home.priceListHint", needs: ["PRICE_LIST_MANAGE"] },
+  { to: "/stock", label: "nav.stock", icon: Package, hint: "home.stockHint", needs: ["STOCK_MANAGE"] },
   { to: "/agents", label: "nav.agents", icon: Handshake, hint: "home.agentsHint", needs: ["AGENT_MANAGE"] },
   { to: "/staff", label: "nav.staff", icon: Users, hint: "home.staffHint", needs: ["STAFF_VIEW"] },
   { to: "/roles", label: "nav.roles", icon: UserRoundCog, hint: "home.rolesHint", needs: ["STAFF_VIEW"] },
@@ -54,10 +57,11 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-surface/70 md:flex">
-        <div className="px-5 py-5">
+        <div className="shrink-0 px-5 py-5">
           <ClinicBrand />
         </div>
-        <nav className="flex flex-1 flex-col gap-1 px-3">
+        {/* Admin sees 19 items: more than a 768 px laptop screen holds, so the list scrolls inside the sticky sidebar. */}
+        <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-3 pb-3">
           {items.map((item) => (
             <NavLink
               key={item.to}
@@ -65,7 +69,7 @@ export function AppLayout() {
               end={item.to === "/"}
               className={({ isActive }) =>
                 cn(
-                  "flex items-center gap-3 rounded-lg px-3.5 py-3 text-[15px] font-medium transition-colors",
+                  "flex shrink-0 items-center gap-3 rounded-lg px-3.5 py-2.5 text-[15px] font-medium transition-colors",
                   isActive ? "bg-primary/12 text-primary" : "text-foreground/85 hover:bg-muted",
                 )
               }
@@ -75,14 +79,14 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="px-6 py-3 text-[11px] text-muted-foreground" title={t("common.version")}>{t("common.versionValue", { build: __APP_BUILD__ })}</div>
+        <div className="shrink-0 border-t border-border px-6 py-3 text-[11px] text-muted-foreground" title={t("common.version")}>{t("common.versionValue", { build: __APP_BUILD__ })}</div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
           <div className="flex h-16 items-center gap-3 px-4 md:px-8">
-            <ClinicBrand className="md:hidden" />
-            <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <ClinicBrand className="min-w-0 md:hidden" />
+            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
               <div className="hidden text-right text-sm leading-tight sm:block">
                 <div className="font-medium">{me.fullName}</div>
                 <div className="text-xs text-muted-foreground">

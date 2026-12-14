@@ -19,7 +19,10 @@
     "lab": "Laboratoriya",
     "backups": "Zaxira nusxa",
     "inpatient": "Statsionar",
-    "reports": "Hisobotlar"
+    "reports": "Hisobotlar",
+    "operations": "Operatsiyalar",
+    "stock": "Ombor",
+    "salary": "Ish haqi"
   },
   "common": {
     "save": "Saqlash",
@@ -81,7 +84,25 @@
     "labHint": "Tahlil shakllari va natijalar",
     "backupsHint": "Maʼlumotlarning har kungi zaxira nusxasi",
     "inpatientHint": "Palatalar, yotgan bemorlar va koʻrsatmalar",
-    "reportsHint": "Tushum, shifokorlar haqi va agentlar"
+    "reportsHint": "Tushum, shifokorlar haqi va agentlar",
+    "operationsHint": "Operatsiyalar jadvali va bayonnomalar",
+    "stockHint": "Sarf materiallari: kirim, chiqim, qoldiq",
+    "salaryHint": "Oylik, ulush, bonus, avans va jarimalar",
+    "dash": {
+      "todayIncome": "Bugungi tushum",
+      "vsYesterday": "kecha: {{amount}}",
+      "byMethod": "Bugun toʻlov turlari",
+      "patients": "Bugungi tashriflar",
+      "newPatients": "yangi bemorlar: {{count}}",
+      "beds": "band joylar",
+      "operations": "bugungi operatsiyalar",
+      "month": "Shu oy tushumi",
+      "monthNet": "sof: {{amount}} · tashriflar: {{visits}}",
+      "chart": "Soʻnggi 30 kun tushumi",
+      "topDoctors": "Shu oy: shifokorlar (tushum)",
+      "topServices": "Shu oy: xizmatlar (tushum)",
+      "none": "Hali maʼlumot yoʻq"
+    }
   },
   "auth": {
     "title": "Tizimga kirish",
@@ -211,7 +232,8 @@
     "DOCTOR": "Shifokor",
     "LAB": "Laborant",
     "NURSE": "Hamshira",
-    "VENDOR_SUPPORT": "Vendor yordami"
+    "VENDOR_SUPPORT": "Vendor yordami",
+    "SURGEON": "Jarroh"
   },
   "permissionGroup": {
     "ADMINISTRATION": "Boshqaruv",
@@ -249,9 +271,13 @@
     "LAB_TEMPLATES_MANAGE": "Laboratoriya shakllari",
     "INPATIENT_WORK": "Statsionar",
     "OPERATIONS_WORK": "Operatsiyalar",
+    "STOCK_MANAGE": "Ombor (sarf materiallari)",
+    "SALARY_MANAGE": "Ish haqi",
     "PATIENT_DELETE": "Bemorni oʻchirish",
     "AGENT_MANAGE": "Agentlar",
-    "PAYMENT_CORRECT": "Toʻlov turini tuzatish"
+    "PAYMENT_CORRECT": "Toʻlov turini tuzatish",
+    "SAMPLE_COLLECT": "Namuna olish (qon olish)",
+    "LAB_PRICES_MANAGE": "Laboratoriya narxlari"
   },
   "settings": {
     "title": "Sozlamalar",
@@ -316,9 +342,184 @@
     "before": "Oldin",
     "after": "Keyin",
     "empty": "Yozuvlar yoʻq",
-    "filterAction": "Amal (masalan, staff.created)",
+    "filterAction": "Amal kodi (masalan, staff.created)",
     "filterEntity": "Obyekt turi",
-    "ip": "IP"
+    "ip": "IP",
+    "actions": {
+      "auth": {
+        "login_succeeded": "Tizimga kirdi",
+        "login_failed": "Kirish muvaffaqiyatsiz",
+        "logout": "Tizimdan chiqdi"
+      },
+      "installation": {
+        "paired": "Server ulandi"
+      },
+      "license": {
+        "installed": "Litsenziya oʻrnatildi",
+        "revoked_by_vendor": "Litsenziya bekor qilindi"
+      },
+      "settings": {
+        "initialised": "Sozlamalar yaratildi",
+        "updated": "Sozlamalar oʻzgartirildi",
+        "logo_changed": "Logotip oʻzgartirildi",
+        "logo_removed": "Logotip oʻchirildi"
+      },
+      "role": {
+        "created": "Rol yaratildi",
+        "updated": "Rol oʻzgartirildi",
+        "deleted": "Rol oʻchirildi"
+      },
+      "staff": {
+        "created": "Xodim qoʻshildi",
+        "updated": "Xodim oʻzgartirildi",
+        "deactivated": "Xodim faolsizlantirildi",
+        "activated": "Xodim faollashtirildi",
+        "password_reset": "Parol tiklandi",
+        "password_changed": "Parol oʻzgartirildi",
+        "signature_changed": "Imzo oʻzgartirildi",
+        "signature_removed": "Imzo oʻchirildi"
+      },
+      "patient": {
+        "created": "Bemor qoʻshildi",
+        "updated": "Bemor maʼlumoti oʻzgartirildi",
+        "deleted": "Bemor oʻchirildi",
+        "viewed": "Bemor kartasi koʻrildi"
+      },
+      "service_group": {
+        "created": "Xizmat guruhi yaratildi",
+        "updated": "Xizmat guruhi oʻzgartirildi",
+        "deleted": "Xizmat guruhi oʻchirildi"
+      },
+      "service": {
+        "created": "Xizmat qoʻshildi",
+        "updated": "Xizmat oʻzgartirildi",
+        "deleted": "Xizmat oʻchirildi"
+      },
+      "discount_type": {
+        "created": "Chegirma turi yaratildi",
+        "updated": "Chegirma turi oʻzgartirildi",
+        "deleted": "Chegirma turi oʻchirildi"
+      },
+      "agent": {
+        "created": "Agent qoʻshildi",
+        "updated": "Agent oʻzgartirildi",
+        "deleted": "Agent oʻchirildi"
+      },
+      "queue": {
+        "created": "Navbat yaratildi",
+        "updated": "Navbat oʻzgartirildi",
+        "deleted": "Navbat oʻchirildi"
+      },
+      "ticket": {
+        "done": "Bemor qabul qilindi",
+        "reopened": "Navbat qayta ochildi"
+      },
+      "visit": {
+        "created": "Tashrif ochildi",
+        "updated": "Tashrif oʻzgartirildi",
+        "service_added": "Tashrifga xizmat qoʻshildi",
+        "service_cancelled": "Xizmat bekor qilindi",
+        "service_refunded": "Xizmat uchun pul qaytarildi",
+        "services_paid": "Xizmatlar toʻlandi",
+        "services_allowed_unpaid": "Toʻlovsiz ruxsat berildi"
+      },
+      "payment": {
+        "received": "Toʻlov qabul qilindi",
+        "reprinted": "Chek qayta chop etildi",
+        "method_changed": "Toʻlov usuli oʻzgartirildi"
+      },
+      "shift": {
+        "opened": "Smena ochildi",
+        "closed": "Smena yopildi",
+        "expense": "Kassadan xarajat"
+      },
+      "refund": {
+        "approved": "Qaytarish tasdiqlandi",
+        "paid_out": "Qaytarish puli berildi"
+      },
+      "conclusion": {
+        "written": "Xulosa yozildi",
+        "edited": "Xulosa tahrirlandi",
+        "note_added": "Xulosaga izoh qoʻshildi"
+      },
+      "lab_template": {
+        "created": "Tahlil shabloni yaratildi",
+        "updated": "Tahlil shabloni oʻzgartirildi",
+        "deleted": "Tahlil shabloni oʻchirildi"
+      },
+      "lab_section": {
+        "created": "Laboratoriya boʻlimi yaratildi",
+        "updated": "Laboratoriya boʻlimi oʻzgartirildi",
+        "deleted": "Laboratoriya boʻlimi oʻchirildi"
+      },
+      "lab_result": {
+        "ready": "Tahlil natijasi tayyor",
+        "corrected": "Tahlil natijasi tuzatildi",
+        "collected": "Namuna olindi",
+        "collection_undone": "Namuna olish bekor qilindi"
+      },
+      "ward": {
+        "created": "Palata yaratildi",
+        "updated": "Palata oʻzgartirildi"
+      },
+      "stay": {
+        "admitted": "Statsionarga yotqizildi",
+        "days_added": "Yotoq kunlari qoʻshildi",
+        "discharged": "Statsionardan chiqarildi",
+        "note_added": "Statsionar yozuvi qoʻshildi"
+      },
+      "operation": {
+        "planned": "Operatsiya rejalashtirildi",
+        "replanned": "Operatsiya vaqti oʻzgartirildi",
+        "done": "Operatsiya oʻtkazildi",
+        "protocol_edited": "Operatsiya bayonnomasi tahrirlandi",
+        "cancelled": "Operatsiya bekor qilindi"
+      },
+      "operating_room": {
+        "created": "Operatsiya xonasi yaratildi",
+        "updated": "Operatsiya xonasi oʻzgartirildi",
+        "deleted": "Operatsiya xonasi oʻchirildi"
+      },
+      "backup": {
+        "requested": "Zaxira nusxa soʻraldi",
+        "settings_updated": "Zaxira sozlamalari oʻzgartirildi",
+        "key_created": "Tiklash kaliti yaratildi",
+        "key_replaced": "Tiklash kaliti almashtirildi",
+        "key_checked": "Tiklash kaliti tekshirildi"
+      },
+      "telegram": {
+        "token_set": "Telegram bot ulandi",
+        "token_removed": "Telegram bot uzildi",
+        "schedule": "Telegram hisobot vaqti oʻzgartirildi",
+        "linked": "Telegram akkaunt bogʻlandi",
+        "unlinked": "Telegram akkaunt uzildi"
+      },
+      "import": {
+        "committed": "Excel import bajarildi"
+      },
+      "salary": {
+        "updated": "Ish haqi oʻzgartirildi",
+        "adjustment_added": "Bonus/avans/jarima qoʻshildi",
+        "adjustment_removed": "Bonus/avans/jarima oʻchirildi"
+      },
+      "doctor_pay_rule": {
+        "saved": "Xizmatlardan ulush belgilandi",
+        "removed": "Xizmatlardan ulush olib tashlandi"
+      },
+      "stock": {
+        "item_created": "Omborga mahsulot qoʻshildi",
+        "item_updated": "Ombordagi mahsulot oʻzgartirildi",
+        "item_deleted": "Ombordagi mahsulot oʻchirildi",
+        "in": "Omborga kirim",
+        "out": "Ombordan chiqim",
+        "count": "Ombor sanogʻi"
+      },
+      "lab_tube_type": {
+        "created": "Probirka turi yaratildi",
+        "updated": "Probirka turi oʻzgartirildi",
+        "deleted": "Probirka turi oʻchirildi"
+      }
+    }
   },
   "time": {
     "seconds": "{{count}} soniya",
@@ -472,7 +673,11 @@
       "amount_changed": "Tashrif oʻzgargan, summa endi boshqa. Roʻyxat yangilandi — qayta tekshiring.",
       "same_method": "Boshqa toʻlov turini tanlang",
       "shift_closed": "Kassir smenasi yopilgan: Z-hisobot chop etilgan, toʻlovni endi oʻzgartirib boʻlmaydi",
-      "no_shift": "Bu toʻlov smenaga bogʻlanmagan, oʻzgartirib boʻlmaydi"
+      "no_shift": "Bu toʻlov smenaga bogʻlanmagan, oʻzgartirib boʻlmaydi",
+      "parts_sum": "Qismlar yigʻindisi ({{sum}}) toʻlov summasiga ({{total}}) teng emas",
+      "parts_duplicate": "Har bir toʻlov turi bir marta",
+      "parts_positive": "Har bir qism noldan katta boʻlsin",
+      "split_method_change": "Boʻlib toʻlangan toʻlovning turini oʻzgartirib boʻlmaydi"
     },
     "queue": {
       "prefix_taken": "Bu harf band",
@@ -513,7 +718,21 @@
       "value_invalid": "Notoʻgʻri qiymat",
       "section_exists": "Bunday nomli boʻlim bor",
       "section_in_use": "Boʻlimda {{count}} ta shakl bor (masalan, “{{form}}”). Avval shakllarni boshqa boʻlimga oʻtkazing.",
-      "unknown_section": "Boʻlim topilmadi yoki faol emas"
+      "unknown_section": "Boʻlim topilmadi yoki faol emas",
+      "service_twice": "Xizmat ikki marta tanlangan",
+      "service_row_missing": "Shaklda bunday koʻrsatkich yoʻq",
+      "tube_exists": "Bunday nomli probirka bor",
+      "tube_in_use": "Probirka {{count}} ta shaklda tanlangan (masalan, “{{form}}”). Avval shakllarni oʻzgartiring.",
+      "unknown_tube": "Probirka topilmadi yoki faol emas",
+      "sample_in_work": "Laboratoriya bu namuna bilan ishlay boshlagan, bekor qilib boʻlmaydi",
+      "section_required": "Narx qoʻyish uchun boʻlimni tanlang",
+      "header_empty": "Bu sarlavha ostida koʻrsatkich yoʻq",
+      "price_name_twice": "Bir xil nomli ikki tahlil: nomini oʻzgartiring",
+      "columns_count": "Ustunlar {{min}} tadan {{max}} tagacha boʻlsin",
+      "columns_text_only": "Ustunli shaklda faqat matnli qatorlar va sarlavhalar boʻladi",
+      "unknown_column": "Bunday ustun yoʻq",
+      "column_twice": "Ustun nomlari takrorlanmoqda",
+      "result_cancelled": "Tahlil bekor qilingan"
     },
     "shift": {
       "not_open": "Smena ochilmagan. Avval smenani oching.",
@@ -525,7 +744,10 @@
       "already_exists": "Bu xizmat uchun qaytarish bor"
     },
     "backup": {
-      "already_running": "Zaxiralash allaqachon ketmoqda"
+      "already_running": "Zaxiralash allaqachon ketmoqda",
+      "no_key": "Tiklash kaliti yaratilmagan — nusxa olinmadi",
+      "key_exists": "Kalit allaqachon yaratilgan",
+      "wrong_key": "Bu joriy tiklash kaliti emas"
     },
     "stay": {
       "already_admitted": "Bemor allaqachon statsionarda",
@@ -538,6 +760,40 @@
       "unknown_bed": "Bunday karavot yoʻq",
       "name_taken": "Bunday nomli palata bor",
       "beds_occupied": "Band karavotlarni olib tashlab boʻlmaydi"
+    },
+    "operation": {
+      "room_busy": "Xona band: “{{procedure}}” shu vaqtga rejalashtirilgan",
+      "room_exists": "Bunday nomli xona bor",
+      "room_in_use": "Xonada {{count}} ta rejalashtirilgan operatsiya bor",
+      "unknown_room": "Xona topilmadi yoki faol emas",
+      "unknown_staff": "Xodim topilmadi",
+      "unknown_patient": "Bemor topilmadi",
+      "patient_fixed": "Rejalashtirilgan operatsiyada bemorni oʻzgartirib boʻlmaydi",
+      "not_planned": "Operatsiya allaqachon bajarilgan yoki bekor qilingan",
+      "not_done": "Operatsiya hali bajarilmagan",
+      "not_author": "Bayonnomani faqat jarroh tuzatadi",
+      "locked": "Bayonnomani faqat yozilgan kuni tuzatish mumkin",
+      "end_before_start": "Tugash vaqti boshlanishdan oldin",
+      "in_future": "Tugash vaqti kelajakda"
+    },
+    "telegram": {
+      "unauthorized": "Token notoʻgʻri — @BotFather bergan tokenni tekshiring",
+      "unreachable": "Telegram bilan aloqa yoʻq (internet?)",
+      "blocked": "Foydalanuvchi botni bloklagan",
+      "failed": "Telegram soʻrovni rad etdi",
+      "bad_token": "Token formati notoʻgʻri",
+      "not_configured": "Avval botni ulang",
+      "not_yours": "Faqat oʻzingizni uzishingiz mumkin"
+    },
+    "stock": {
+      "item_exists": "Bunday nomli mahsulot bor",
+      "not_enough": "Omborda yetarli emas: {{balance}} qoldi",
+      "not_empty": "Omborda qoldiq bor. Avval sanoq bilan 0 qiling yoki nofaol qiling",
+      "item_inactive": "Mahsulot nofaol: avval faollashtiring"
+    },
+    "salary": {
+      "month_closed": "Bu oy yopilgan: faqat joriy va oʻtgan oyni oʻzgartirish mumkin",
+      "unknown_staff": "Xodim topilmadi"
     }
   },
   "gender": {
@@ -630,6 +886,103 @@
     "confirmDelete": "“{{name}}” agentini oʻchirasizmi?",
     "deleteHint": "Oldingi tashriflardagi maʼlumotlar saqlanib qoladi."
   },
+  "stock": {
+    "title": "Ombor",
+    "subtitle": "Sarf materiallari: nima keldi, nima ketdi va nimasi kam qoldi.",
+    "new": "Yangi mahsulot",
+    "edit": "Mahsulotni tahrirlash",
+    "empty": "Hali mahsulot yoʻq. «Yangi mahsulot» tugmasi bilan qoʻshing.",
+    "nothingFound": "Hech narsa topilmadi",
+    "search": "Nomi boʻyicha qidirish",
+    "lowOnly": "Faqat kam qolganlar",
+    "low": "Kam qoldi",
+    "minShort": "Eng kami: {{qty}} {{unit}}",
+    "name": "Nomi",
+    "nameHint": "Masalan: Shprits 5 ml, Bint 7×14, Qoʻlqop (M)",
+    "unit": "Oʻlchov birligi",
+    "unitPresets": "dona,quti,qadoq,ml,l,g,kg,juft,rulon,flakon,ampula",
+    "minQty": "Eng kam miqdor",
+    "minHint": "Qoldiq shu miqdorga tushsa, «Kam qoldi» belgisi chiqadi",
+    "activeLabel": "Faol (kirim va chiqim qilish mumkin)",
+    "confirmDelete": "“{{name}}” mahsulotini oʻchirasizmi?",
+    "deleteHint": "Faqat qoldigʻi 0 boʻlgan mahsulot oʻchiriladi. Tarix saqlanib qoladi.",
+    "count": "Sanoq (qoldiqni tekshirish)",
+    "history": "Tarix",
+    "historyOf": "Tarix: {{name}}",
+    "noMoves": "Hali harakat yoʻq",
+    "kind": {
+      "IN": "Kirim",
+      "OUT": "Chiqim",
+      "COUNT": "Sanoq"
+    },
+    "moveTitle": {
+      "IN": "Kirim: {{name}}",
+      "OUT": "Chiqim: {{name}}",
+      "COUNT": "Sanoq: {{name}}"
+    },
+    "qtyLabel": {
+      "IN": "Nechta keldi",
+      "OUT": "Nechta berildi",
+      "COUNT": "Javonda nechta bor"
+    },
+    "noteLabel": {
+      "IN": "Kimdan / hujjat",
+      "OUT": "Kimga yoki qayerga",
+      "COUNT": "Izoh"
+    },
+    "noteHint": {
+      "IN": "Masalan: Medfarm, faktura №15",
+      "OUT": "Masalan: Muolaja xonasi, hamshira Karimova",
+      "COUNT": "Masalan: Oylik sanoq, singan 2 ta"
+    },
+    "unitPrice": "Bittasining narxi",
+    "nowOnShelf": "Hozir omborda",
+    "after": "Saqlangandan keyin: {{qty}} {{unit}}",
+    "notEnoughHint": "Yetarli emas: omborda {{balance}} {{unit}} bor",
+    "when": "Sana",
+    "what": "Harakat",
+    "qty": "Miqdor",
+    "balance": "Qoldiq",
+    "note": "Izoh",
+    "by": "Kim",
+    "priceEach": "bittasi {{price}} soʻm"
+  },
+  "salary": {
+    "title": "Ish haqi",
+    "subtitle": "Har bir xodimga qatʼiy oylik; xohlasangiz xizmatlardan ulush ham qoʻshiladi. Bonus qoʻshiladi, avans va jarima ayriladi.",
+    "month": "Oy",
+    "closed": "Bu oy yopilgan: koʻrish mumkin, oʻzgartirib boʻlmaydi.",
+    "staff": "Xodim",
+    "monthly": "Oylik",
+    "share": "Ulush",
+    "total": "Toʻlanadi",
+    "sum": "Jami",
+    "kind": {
+      "BONUS": "Bonus",
+      "ADVANCE": "Avans",
+      "FINE": "Jarima"
+    },
+    "empty": "Hali hech kimga ish haqi belgilanmagan. Xodimni bosing.",
+    "showAll": "Ish haqi belgilanmagan xodimlarni ham koʻrsatish ({{count}})",
+    "servicesCount": "{{count}} ta xizmat",
+    "perServiceShort": "har biri {{amount}}",
+    "monthlyLabel": "Kelishilgan oylik",
+    "monthlyHint": "Oy uchun kelishilgan summa. Ishlagan kunlar uchun toʻlanadi: roʻyxatdan oʻtgan kundan, faolsizlantirilgan kungacha.",
+    "addShare": "Xizmatlardan ulush qoʻshish (foiz yoki har xizmat uchun)",
+    "shareKind": "Ulush turi",
+    "percentOption": "Foiz (%)",
+    "perServiceOption": "Har xizmat uchun summa",
+    "percent": "Foiz",
+    "perService": "Har bir xizmat uchun",
+    "savePay": "Oylikni saqlash",
+    "adjustmentsOf": "{{month}} oyi: bonus, avans, jarima",
+    "noAdjustments": "Bu oyda yoʻq",
+    "adjustmentKind": "Turi",
+    "amount": "Summa",
+    "note": "Izoh",
+    "add": "Qoʻshish",
+    "daysWorked": "{{days}}/{{of}} kun · {{amount}} dan"
+  },
   "paymentMethod": {
     "CASH": "Naqd",
     "CARD": "Karta",
@@ -675,7 +1028,11 @@
     "unpaid": "Qoldiq",
     "reasonCode": {
       "STAY_DISCHARGED": "statsionardan chiqarildi"
-    }
+    },
+    "categories": "Toifalar",
+    "servicesCount": "{{count}} ta",
+    "checkTitle": "Tashrif №{{no}} cheki",
+    "printCheck": "Chek"
   },
   "cashier": {
     "title": "Kassa",
@@ -700,7 +1057,12 @@
     "newMethod": "Yangi toʻlov turi",
     "changeReason": "Sababi",
     "changeMethodConfirm": "Oʻzgartirish",
-    "methodChanged": "{{from}} → {{to}}: {{by}}, {{at}}"
+    "methodChanged": "{{from}} → {{to}}: {{by}}, {{at}}",
+    "split": "Boʻlib",
+    "restMethod": "Qolgan qismi",
+    "splitHint": "Naqd qism toʻlovdan kam boʻlishi va noldan katta boʻlishi kerak",
+    "paidDone": "Toʻlandi: {{amount}} soʻm",
+    "printReceipt": "Chek chiqarish"
   },
   "receipt": {
     "number": "Chek №",
@@ -710,7 +1072,11 @@
     "total": "JAMI",
     "method": "Toʻlov",
     "cashier": "Kassir",
-    "copy": "NUSXA"
+    "copy": "NUSXA",
+    "registration": "ROʻYXATGA OLISH CHEKI",
+    "alreadyPaid": "toʻlangan",
+    "toPay": "TOʻLANADI",
+    "cashierSign": "Kassir imzosi: ____________"
   },
   "queues": {
     "title": "Navbat",
@@ -797,13 +1163,13 @@
     "rowKind": "Qator turi",
     "kind": {
       "NUMBER": "Raqam",
-      "CHOICE": "Tanlov",
+      "CHOICE": "Roʻyxatdan tanlash",
       "POS_NEG": "Musbat / manfiy",
       "TEXT": "Matn",
       "HEADER": "Sarlavha"
     },
     "rowName": "Koʻrsatkich nomi",
-    "headerPlaceholder": "Boʻlim sarlavhasi",
+    "headerPlaceholder": "Sarlavha (masalan: Jigar koʻrsatkichlari)",
     "unit": "Birlik",
     "decimals": "Kasr xonalari",
     "moveUp": "Yuqoriga",
@@ -860,8 +1226,17 @@
     "status": {
       "WAITING": "Kutilmoqda",
       "DRAFT": "Jarayonda",
-      "READY": "Tayyor"
+      "READY": "Tayyor",
+      "CANCELLED": "Bekor qilingan"
     },
+    "stage": {
+      "ALL": "Hammasi",
+      "NEW": "Yangi (namuna olinmagan)",
+      "COLLECTED": "Namuna olingan",
+      "READY": "Natija tayyor",
+      "CANCELLED": "Bekor qilingan"
+    },
+    "stageEmpty": "Bu guruhda tahlillar yoʻq",
     "indicator": "Koʻrsatkich",
     "result": "Natija",
     "norm": "Meʼyor",
@@ -899,7 +1274,7 @@
     "pasteAdd": "{{count}} ta qatorni qoʻshish",
     "refForHint": "Boʻsh qoldirilgan maydonlar — hammaga. Bemorga eng aniq mos meʼyor tanlanadi.",
     "criticalHint": "Bu xavfli chegara (meʼyor emas): undan chiqsa natija qizil bilan belgilanadi",
-    "textHint": "Natija erkin matn bilan yoziladi",
+    "textHint": "Laborant natijani erkin matn bilan yozadi; bu yerda meʼyor matni (chop etiladi).",
     "section": "Boʻlim (kategoriya)",
     "sections": "Boʻlimlar",
     "sectionsSubtitle": "Laboratoriya boʻlimlari: IXLA, IFA, biokimyo va h.k. Har bir tahlil shakli bitta boʻlimga tegishli; ishlar roʻyxatini boʻlim boʻyicha koʻrish mumkin, natijada boʻlim nomi chop etiladi.",
@@ -914,7 +1289,117 @@
     "resultType": "Natija turi",
     "ageSex": "Yoshi, jinsi",
     "orderedAt": "Tahlil sanasi",
-    "readyAt": "Natija sanasi"
+    "readyAt": "Natija sanasi",
+    "options": "Javob variantlari",
+    "optionsPlaceholder": "Vergul bilan: Sariq, Qizil, Jigarrang",
+    "normalAnswerPick": "Meʼyordagi javobni bosing",
+    "patientName": "Bemorning F.I.Sh.",
+    "birthAndSex": "Tugʻilgan sana / jinsi",
+    "from": "dan",
+    "to": "gacha",
+    "normalTextLabel": "Meʼyordagi natija",
+    "normalTextPlaceholder": "Masalan: topilmadi",
+    "presets": "Tayyor roʻyxat",
+    "isNormal": "meʼyor",
+    "choiceHint": "Laborant natijani shu roʻyxatdan tanlaydi; belgilanmagan javob meʼyordan tashqari deb belgilanadi.",
+    "typesHelp": "Natija turi: Raqam — son va meʼyor (dan–gacha) · Roʻyxatdan tanlash — oldindan yozilgan javoblar · Musbat / manfiy · Matn — erkin yoziladi · Sarlavha — bir guruh koʻrsatkichlar ustidagi nom.",
+    "presetPlus": "manfiy / + / ++ / +++",
+    "presetFound": "topilmadi / topildi",
+    "presetClear": "tiniq / loyqa",
+    "autoLink": "Nomi boʻyicha bogʻlash",
+    "autoLinkHint": "Har bir koʻrsatkichni xuddi shu nomli xizmatga bogʻlaydi (ALT → “ALT” xizmati)",
+    "autoLinked": "{{count}} ta xizmat bogʻlandi",
+    "autoLinkedNone": "Koʻrsatkichlar bilan bir xil nomli boʻsh xizmat topilmadi",
+    "findService": "Xizmatni qidirish",
+    "wholeForm": "Butun shakl",
+    "someRows": "Faqat tanlangan koʻrsatkichlar",
+    "noRowsChosen": "Koʻrsatkich tanlanmagan",
+    "servicesHint": "Alohida narxli tahlil (ALT) oʻz koʻrsatkichini toʻldiradi; bir tashrifda toʻlangan bir shakldagi tahlillar bitta natija va bitta varaq boʻladi.",
+    "moreServices": "yana {{count}} ta",
+    "collection": "Namuna olish",
+    "collectionSubtitle": "Toʻlangan tahlillar probirka boʻyicha guruhlangan: bemor qonni bir marta topshiradi. Probirka olingach “Olindi”ni bosing.",
+    "nothingToCollect": "Hozircha namuna olinadigan bemor yoʻq",
+    "toCollect": "Olish kerak: {{count}}",
+    "collectedToday": "Bugun olindi: {{count}}",
+    "collectAll": "Hammasi olindi ({{count}})",
+    "noTube": "Probirka belgilanmagan",
+    "undoCollect": "Bekor qilish (xato bosilgan)",
+    "collected": "Olindi",
+    "tubes": "Probirkalar",
+    "tubesSubtitle": "Laboratoriya ishlatadigan probirka va idishlar. Har bir tahlil shakliga bittasini tanlang — bir xil probirkadagi tahlillar bitta namunadan qilinadi.",
+    "tubeName": "Probirka nomi",
+    "tubePlaceholder": "Masalan: Zardob (sariq qopqoq)",
+    "newTube": "Probirka qoʻshish",
+    "noTubes": "Hali probirkalar yoʻq",
+    "confirmDeleteTube": "“{{name}}” probirkasini oʻchirasizmi?",
+    "tubeColor": "Qopqoq rangi",
+    "tube": "Probirka (idish)",
+    "tubeHint": "Bir tashrifdagi bir xil probirkali tahlillar namuna olishda birga koʻrsatiladi",
+    "noTubesHint": "Probirkalarni “Probirkalar” boʻlimida qoʻshing",
+    "notCollected": "Namuna olinmagan",
+    "collectedAt": "Namuna olingan",
+    "tubeColors": {
+      "RED": "Qizil",
+      "GOLD": "Toʻq sariq",
+      "YELLOW": "Sariq",
+      "LAVENDER": "Binafsha",
+      "LIGHT_BLUE": "Havorang",
+      "GREEN": "Yashil",
+      "GRAY": "Kulrang",
+      "PINK": "Pushti",
+      "BLACK": "Qora",
+      "WHITE": "Oq"
+    },
+    "cancelledToday": "Bekor qilingan: {{count}}",
+    "reasonLabel": "Sabab",
+    "cancelledNote": "Bekor qilingan: {{date}} · {{by}}",
+    "retakeNote": "Namuna qayta olinishi kerak ({{date}})",
+    "cancelAnalysis": "Bekor qilish",
+    "retake": "Qayta namuna",
+    "cancelTitle": "Tahlilni bekor qilish",
+    "cancelHint": "Laboratoriya bu tahlilni bajarmaydi. Sababini yozing — u ish roʻyxatida va bemor tarixida koʻrinadi. Pulni qaytarish kassa orqali.",
+    "retakeTitle": "Namunani qayta olish",
+    "retakeHint": "Namuna yaroqsiz boʻlsa sababini yozing. Kiritilgan qiymatlar oʻchadi, tahlil “namuna olinmagan”ga qaytadi va sababni hamshira koʻradi.",
+    "cancelDone": "Tahlil bekor qilindi",
+    "retakeDone": "Namuna qayta olishga yuborildi",
+    "retakeBadge": "Qayta namuna",
+    "retakeNeeded": "Qayta olish: {{reason}}",
+    "price": "Narx",
+    "pricing": "Narx va qabulxona",
+    "priceMode": {
+      "FORM": "Butun shakl — bitta narx",
+      "ROWS": "Har bir koʻrsatkich — oʻz narxi",
+      "LINKS": "Narxlar roʻyxatidan bogʻlash"
+    },
+    "formPrice": "Shakl narxi",
+    "formPriceHint": "Qabulxona shaklni bitta tahlil sifatida tanlaydi",
+    "rowPricesHint": "Narxni jadvaldagi “Narx” ustunida kiriting: koʻrsatkichga yoki sarlavhaga (ostidagi hammasi). Narxsiz qator alohida sotilmaydi. Jami: {{total}} soʻm",
+    "categoryHint": "Qabulxona bu tahlillarni “{{section}}” toifasida koʻradi",
+    "needSection": "Narx qoʻyish uchun boʻlimni tanlang: boʻlim — qabulxonadagi toifa",
+    "noPriceRight": "Narxlarni oʻzgartirish huquqingiz yoʻq",
+    "columnsToggle": "Bir nechta natija ustuni",
+    "columnsHint": "Masalan, mazok: Uretra / Vagina / Servikal yoki titrlar 1:50 … 1:600. Har bir qatorda har ustun uchun natija va meʼyor.",
+    "column": "Ustun",
+    "addColumn": "Ustun qoʻshish",
+    "normIn": "{{column}} meʼyori",
+    "history": "Tarix",
+    "historySubtitle": "Oldingi tahlillar: kun yoki bemor boʻyicha.",
+    "historyByDay": "Kun boʻyicha",
+    "historyByPatient": "Bemor boʻyicha",
+    "historyDate": "Sana",
+    "prevDay": "Oldingi kun",
+    "nextDay": "Keyingi kun",
+    "historyEmpty": "Tahlillar topilmadi",
+    "historyCount": "Tahlillar: {{count}}",
+    "defaultTextLabel": "Odatiy natija (oʻzi yoziladi)",
+    "defaultTextPlaceholder": "Masalan: abs",
+    "labelsTitle": "Probirka yorliqlari: {{count}}",
+    "labelsHint": "Har boʻlim va probirka uchun alohida shtrix-kod. Qayta chop etilsa, raqam oʻzgarmaydi.",
+    "printLabels": "Yorliq chop etish",
+    "scanLabel": "Shtrix-kodni skanerlang yoki raqamini yozing",
+    "scanNotFound": "№{{no}} shtrix-kod boʻyicha tahlil topilmadi",
+    "scanFound": "Shtrix-kod №{{no}}",
+    "sampleNo": "Namuna №{{no}}"
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",
@@ -982,7 +1467,7 @@
   },
   "backup": {
     "title": "Zaxira nusxa",
-    "subtitle": "Butun maʼlumotlar bazasi har kecha 02:30 da serverning diskiga saqlanadi.",
+    "subtitle": "Butun maʼlumotlar bazasi har kecha 02:30 da shifrlangan holda serverning diskiga saqlanadi.",
     "runNow": "Hozir zaxiralash",
     "running": "Zaxiralanmoqda…",
     "started": "Zaxiralash boshlandi",
@@ -1006,9 +1491,46 @@
       "SCHEDULED": "Avtomatik",
       "MANUAL": "Qoʻlda"
     },
-    "restoreNote": "Nusxadan tiklash barcha joriy maʼlumotlarni almashtiradi, shuning uchun uni vendor bajaradi. Nusxalarni vaqti-vaqti bilan boshqa diskka yoki USB ga ham koʻchiring.",
+    "restoreNote": "Nusxadan tiklash barcha joriy maʼlumotlarni almashtiradi, shuning uchun uni vendor tiklash kaliti bilan bajaradi. Haftada bir marta nusxani USB ga koʻchirib, USB ni serverdan uzib saqlang.",
     "staleBanner": "Maʼlumotlarning zaxira nusxasi 36 soatdan beri olinmagan.",
-    "open": "Koʻrish"
+    "open": "Koʻrish",
+    "mirror": "Ikkinchi nusxa",
+    "noMirror": "Ikkinchi disk/USB sozlanmagan: disk buzilsa, nusxalar ham yoʻqoladi. Oʻrnatuvchiga murojaat qiling.",
+    "mirrorStatus": {
+      "OK": "Ikkinchi diskka koʻchirildi",
+      "FAILED": "Ikkinchi diskka koʻchirilmadi"
+    },
+    "key": {
+      "protected": "Nusxalar shifrlangan: ularni faqat tiklash kaliti ochadi",
+      "fingerprint": "Kalit belgisi",
+      "check": "Kalitni tekshirish",
+      "checkHint": "Qogʻozdagi kalitni kiriting — u nusxalarni ochishini tekshiramiz. Kalit saqlanmaydi.",
+      "checkNow": "Tekshirish",
+      "replace": "Kalitni almashtirish",
+      "replaceHint": "Joriy kalitni kiriting. Yangi kalit beriladi; eski nusxalar eski kalit bilan ochiladi, shuning uchun eski kalitni ham saqlab qoʻying.",
+      "replaceNow": "Almashtirish",
+      "enter": "Tiklash kaliti",
+      "matches": "Toʻgʻri: bu kalit nusxalarni ochadi",
+      "noMatch": "Mos emas: bu kalit nusxalarni ochmaydi (yoki xato yozilgan)",
+      "missing": "Tiklash kaliti yaratilmagan — zaxira nusxalar olinmayapti!",
+      "missingHint": "Nusxalar faqat egasining kaliti bilan shifrlanadi. Kalitni hozir yarating va chop eting.",
+      "create": "Tiklash kalitini yaratish",
+      "createNow": "Yaratish va koʻrsatish",
+      "rule1": "Kalit faqat bir marta koʻrsatiladi. Uni chop eting va serverdan uzoqda (seyf, egasining uyi) saqlang.",
+      "rule2": "Kalit serverda saqlanmaydi: server buzib kirilsa ham, nusxalarni hech kim oʻqiy olmaydi.",
+      "rule3": "Kalit yoʻqolsa, nusxalardan tiklab boʻlmaydi. Ikki nusxa chop etib, ikki joyda saqlang.",
+      "yourKey": "Sizning tiklash kalitingiz",
+      "onlyOnce": "Bu kalit faqat hozir koʻrsatiladi va boshqa hech qachon koʻrsatilmaydi.",
+      "print": "Chop etish",
+      "savedConfirm": "Men kalitni chop etdim (yoki yozib oldim) va serverdan uzoqda xavfsiz joyga qoʻydim",
+      "sheetTitle": "Zaxira nusxalarni tiklash kaliti",
+      "sheetIntro": "Klinika maʼlumotlarining zaxira nusxalari faqat shu kalit bilan ochiladi.",
+      "sheet1": "Bu qogʻozni seyfda yoki serverdan uzoqda saqlang. Rasmga olmang, telefon yoki kompyuterda saqlamang.",
+      "sheet2": "Kalitni faqat maʼlumotlarni tiklash kerak boʻlganda vendorga bering.",
+      "sheet3": "Kalit yoʻqolsa, nusxalardan tiklab boʻlmaydi — darhol yangi kalit yarating.",
+      "sheet4": "Kalit almashtirilsa, eski nusxalar eski kalit bilan ochiladi: eski qogʻozni ham saqlang.",
+      "sheetDate": "Yaratilgan sana: {{date}}"
+    }
   },
   "inpatient": {
     "title": "Statsionar",
@@ -1108,5 +1630,86 @@
     "paidVisits": "Toʻlangan tashriflar",
     "owed": "Toʻlanishi kerak",
     "agentsTotal": "Agentlarga jami: {{amount}} soʻm"
+  },
+  "operations": {
+    "title": "Operatsiyalar",
+    "subtitle": "Kun boʻyicha operatsiyalar, xonalar boʻyicha. Toʻlov oddiy xizmat kabi kassada.",
+    "schedule": "Jadval",
+    "rooms": "Operatsion xonalar",
+    "roomsSubtitle": "Operatsion xonalar roʻyxati. Bir xonada bir vaqtda bitta operatsiya rejalashtiriladi.",
+    "newRoom": "Xona qoʻshish",
+    "roomPlaceholder": "Masalan: 1-operatsion",
+    "noRooms": "Hali xonalar yoʻq",
+    "confirmDeleteRoom": "“{{name}}” xonasini oʻchirasizmi?",
+    "plan": "Operatsiyani rejalashtirish",
+    "edit": "Operatsiyani oʻzgartirish",
+    "patient": "Bemor",
+    "procedure": "Operatsiya nomi",
+    "procedurePlaceholder": "Masalan: Laparoskopik xolesistektomiya",
+    "date": "Sana",
+    "time": "Vaqt",
+    "duration": "Davomiyligi (daq.)",
+    "room": "Xona",
+    "surgeon": "Jarroh",
+    "assistants": "Assistentlar",
+    "assistantsPlaceholder": "Ismlar, vergul bilan",
+    "anesthesiologist": "Anesteziolog",
+    "anesthesia": "Anesteziya",
+    "note": "Izoh",
+    "when": "Rejalashtirilgan vaqt",
+    "actual": "Haqiqiy vaqt",
+    "cancelReason": "Bekor qilish sababi",
+    "protocol": "Operatsiya bayonnomasi",
+    "protocolTitle": "Operatsiya bayonnomasi",
+    "protocolHint": "Operatsiya qanday oʻtgani, topilmalar, bajarilgan ishlar, asoratlar, tavsiyalar.",
+    "markDone": "Bajarildi",
+    "editProtocol": "Bayonnomani tuzatish",
+    "cancel": "Bekor qilish",
+    "cancelTitle": "Operatsiyani bekor qilish",
+    "startedAt": "Boshlandi",
+    "endedAt": "Tugadi",
+    "endDay": "Tugagan sana",
+    "noRoom": "Xona belgilanmagan",
+    "none": "Bu kunga operatsiyalar yoʻq",
+    "prevDay": "Oldingi kun",
+    "nextDay": "Keyingi kun",
+    "status": {
+      "PLANNED": "Rejalashtirilgan",
+      "DONE": "Bajarildi",
+      "CANCELLED": "Bekor qilingan"
+    },
+    "anesthesiaKind": {
+      "GENERAL": "Umumiy (narkoz)",
+      "SPINAL": "Spinal",
+      "EPIDURAL": "Epidural",
+      "LOCAL": "Mahalliy",
+      "SEDATION": "Sedatsiya",
+      "NONE": "Anesteziyasiz"
+    }
+  },
+  "telegram": {
+    "title": "Telegram hisobotlari",
+    "subtitle": "Har kuni belgilangan vaqtda Telegramga kunlik hisobot. Faqat umumiy summalar yuboriladi.",
+    "bot": "Bot",
+    "notConfigured": "ulanmagan",
+    "tokenHint": "Telegramda @BotFather orqali bot yarating (/newbot) va bergan tokenni shu yerga qoʻying. Token shifrlangan holda saqlanadi va qayta koʻrsatilmaydi.",
+    "token": "Bot tokeni",
+    "connect": "Ulash",
+    "dailyTime": "Kunlik hisobot vaqti",
+    "dailyOn": "Har kuni yuborish",
+    "sendNow": "Hozir yuborish",
+    "sent": "{{count}} kishiga yuborildi",
+    "disconnect": "Botni uzish",
+    "lastOk": "Oxirgi aloqa: {{at}}",
+    "myLink": "Mening Telegramim",
+    "link": "Telegramni ulash",
+    "linkSteps": "Botni oching va “Start” tugmasini bosing — ulanadi.",
+    "openBot": "@{{bot}} ni ochish",
+    "orSend": "yoki botga yuboring:",
+    "codeValid": "Kod {{at}} gacha amal qiladi va bir marta ishlatiladi.",
+    "recipients": "Hisobot oladiganlar",
+    "you": "siz",
+    "unlink": "Uzish",
+    "privacy": "Bemorlarning ismlari va maʼlumotlari Telegramga yuborilmaydi — faqat tushum, toʻlov turlari, qaytarish, chiqim, tashriflar soni va eng koʻp tushum keltirgan xizmatlar."
   }
 }

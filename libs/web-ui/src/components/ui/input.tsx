@@ -23,7 +23,9 @@ Textarea.displayName = "Textarea";
  */
 export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
   ({ className, ...props }, ref) => (
-    <div className="relative">
+    // A select given a fixed width ("w-44") gets a wrapper of the same width, so the chevron sits inside it, not at the
+    // far edge of the parent.
+    <div className={cn("relative", /(^|\s)w-(?!full\b)/.test(className ?? "") && "w-fit max-w-full")}>
       <select ref={ref} className={cn(fieldClass, "h-10 cursor-pointer appearance-none pr-9", className)} {...props} />
       <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
     </div>

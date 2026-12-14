@@ -1,7 +1,9 @@
 # Vendor Platform — V1 design
 
 The vendor's own control plane: tenants (clinics, branches), licenses, Clinic Server pairing and health
-monitoring. Runs on the vendor VPS (Linux + Docker Compose). **Never stores patient data.**
+monitoring. First phase: a Windows service on the first clinic's server, reachable from that computer only
+(`MedClinicVendor-Setup.exe`, no Docker); later the vendor VPS (Linux + Docker Compose). See `deploy/vendor/README.md`.
+**Never stores patient data.**
 
 V1 scope: staff auth · clinics · branches · licenses · pairing · heartbeat + server dashboard · audit · 4 UI languages.
 Out of scope (extension points only): owner metrics, Telegram, releases/updates, backup storage, VPN.
@@ -247,10 +249,14 @@ clinics/branches are excluded.
 - Login and pairing throttles are in memory: correct for one instance; move to the DB/Redis before scaling out.
 - Events `ClinicDeleted`/`BranchDeleted` (tenancy) revoke licenses and devices synchronously in the same transaction;
   `AlertOpened`/`AlertResolved` (monitoring) have no listeners yet (future notifications module).
-- Run/deploy: see `deploy/vendor/README.md`.
+- Run/deploy: see `deploy/vendor/README.md` (Windows service installer, or Docker Compose on a VPS).
+- The license signing key is made by `SigningKeyGenerator` (in the jar, run by the Windows installer through Spring
+  Boot's `PropertiesLauncher`): Ed25519 PEM pair plus `keyring-line.txt` for Clinic Server builds; it never overwrites.
 
 ## 9. Configuration (env)
 
 `DB_URL`, `DB_USER`, `DB_PASSWORD` · `LICENSE_SIGNING_KEY_PATH`, `LICENSE_SIGNING_KEY_ID`,
 `LICENSE_SIGNING_GENERATE_IF_MISSING` (dev only) · `MONITORING_OFFLINE_AFTER` (10m) ·
 `PAIRING_CODE_TTL` (24h) · `VENDOR_BOOTSTRAP_OWNER_LOGIN/PASSWORD` · `SESSION_COOKIE_SECURE`.
+The Windows installer sets the same settings as Spring properties in `C:\ProgramData\MedClinicVendor\config\vendor.properties`
+(plus `server.address=127.0.0.1`).

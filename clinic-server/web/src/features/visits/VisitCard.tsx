@@ -1,4 +1,4 @@
-import { FilePen, HandHeart, Handshake, Percent, Plus, Receipt, Undo2, XCircle } from "lucide-react";
+import { FilePen, HandHeart, Handshake, Percent, Plus, Printer, Receipt, Undo2, XCircle } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import { usePermissions } from "@/features/auth/permissions";
 import { VisitPaymentsDialog } from "@/features/cashier/VisitPaymentsDialog";
 import { OrderServicesDialog } from "./OrderServicesDialog";
 import { ReasonDialog } from "./ReasonDialog";
+import { VisitCheckDialog } from "./VisitCheckDialog";
 
 const STATUS_TONE: Record<VisitItemStatus, BadgeTone> = { UNPAID: "amber", PAID: "green", CANCELLED: "gray", REFUNDED: "red" };
 
@@ -31,6 +32,7 @@ export function VisitCard({ visit, conclusions }: { visit: Visit; conclusions?: 
   const [cancelling, setCancelling] = React.useState<VisitItem | null>(null);
   const [allowing, setAllowing] = React.useState(false);
   const [receipts, setReceipts] = React.useState(false);
+  const [check, setCheck] = React.useState<Visit | null>(null);
   const [refunding, setRefunding] = React.useState<VisitItem | null>(null);
   const approveRefund = useApproveRefund();
   const unpaid = visit.items.filter((i) => i.status === "UNPAID");
@@ -52,6 +54,11 @@ export function VisitCard({ visit, conclusions }: { visit: Visit; conclusions?: 
         {can("VISIT_CREATE") && (
           <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
             <Plus /> {t("visits.addService")}
+          </Button>
+        )}
+        {can("VISIT_CREATE") && (
+          <Button size="sm" variant="ghost" onClick={() => setCheck(visit)}>
+            <Printer /> {t("visits.printCheck")}
           </Button>
         )}
         {visit.paid > 0 && (can("PAYMENT_ACCEPT") || can("VISIT_CREATE")) && (
@@ -128,7 +135,8 @@ export function VisitCard({ visit, conclusions }: { visit: Visit; conclusions?: 
         />
       )}
       {receipts && <VisitPaymentsDialog visit={visit} onClose={() => setReceipts(false)} />}
-      {adding && <OrderServicesDialog patientId={visit.patientId} visit={visit} onClose={() => setAdding(false)} />}
+      {adding && <OrderServicesDialog patientId={visit.patientId} visit={visit} onSaved={setCheck} onClose={() => setAdding(false)} />}
+      {check && <VisitCheckDialog visit={check} onClose={() => setCheck(null)} />}
       {cancelling && (
         <ReasonDialog
           title={t("visits.confirmCancel", { name: cancelling.serviceName })}

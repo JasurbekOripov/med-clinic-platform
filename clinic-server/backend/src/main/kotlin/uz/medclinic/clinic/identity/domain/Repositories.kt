@@ -30,7 +30,11 @@ interface StaffRepository {
     fun countActiveWithTemplate(template: RoleTemplate): Long
     fun idsWithRole(roleId: UUID): List<UUID>
     fun activeWith(permission: Permission): List<Pair<UUID, String>>
+
+    /** Whether this active person holds [permission] now (Admin: everything; the vendor's support account: never here). */
+    fun holds(staffId: UUID, permission: Permission): Boolean
     fun activeAll(): List<Pair<UUID, String>>
+    fun employment(from: java.time.Instant, to: java.time.Instant): List<uz.medclinic.clinic.identity.api.EmploymentPeriod>
 
     /** Serialises concurrent changes to Admin accounts (last-Admin rule) inside the current transaction. */
     fun lockAdmins()

@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.RestController
 import uz.medclinic.clinic.cashier.api.DayMoney
+import uz.medclinic.clinic.reports.application.Dashboard
+import uz.medclinic.clinic.reports.application.DashboardService
 import uz.medclinic.clinic.cashier.api.MoneyTotals
 import uz.medclinic.clinic.cashier.api.ServiceIncome
 import uz.medclinic.clinic.reports.application.Period
@@ -59,7 +61,7 @@ data class PayRuleRequest(val kind: PayKind?, val value: Long?)
 /** The Admin's money control (`REPORTS_VIEW`); doctors' pay rules are changed with `PRICE_LIST_MANAGE`. */
 @RestController
 @RequestMapping("/api/v1/reports")
-class ReportController(private val reports: ReportService) {
+class ReportController(private val reports: ReportService, private val dashboards: DashboardService) {
     @GetMapping
     @PreAuthorize(Permissions.HAS_REPORTS_VIEW)
     fun report(
@@ -74,6 +76,11 @@ class ReportController(private val reports: ReportService) {
             r.agents,
         )
     }
+
+    /** The owner's dashboard (home page). */
+    @GetMapping("/dashboard")
+    @PreAuthorize(Permissions.HAS_REPORTS_VIEW)
+    fun dashboard(): Dashboard = dashboards.dashboard()
 
     @GetMapping("/export")
     @PreAuthorize(Permissions.HAS_REPORTS_VIEW)

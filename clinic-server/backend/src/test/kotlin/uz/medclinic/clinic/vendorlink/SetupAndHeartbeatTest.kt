@@ -98,7 +98,7 @@ class SetupAndHeartbeatTest : IntegrationTest() {
         val sent = vendor.calls.first { it.path.endsWith("/heartbeats") }
         assertThat(sent.authorization).isEqualTo("Bearer dvt1_test")
         assertThat(body(sent.body).path("installedLicenseId").asString()).isEqualTo(license1.licenseId.toString())
-        mockMvc.get("/api/v1/license/status").andExpect { jsonPath("$.maxUsers") { value(99) } }
+        mockMvc.get("/api/v1/license/status") { with(asStaff(createStaff())) }.andExpect { jsonPath("$.maxUsers") { value(99) } }
     }
 
     @Test

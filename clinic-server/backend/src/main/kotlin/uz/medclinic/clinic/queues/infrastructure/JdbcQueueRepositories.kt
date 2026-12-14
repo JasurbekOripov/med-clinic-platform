@@ -129,11 +129,15 @@ class JdbcTicketRepository(private val jdbc: JdbcClient, private val clinic: Cli
             .param("queueId", ticket.queueId).param("day", ticket.day).param("number", ticket.number)
             .param("visitId", ticket.visitId).param("patientId", ticket.patientId).param("paymentId", ticket.paymentId)
             .param("status", ticket.status.name).param("createdAt", ticket.createdAt.toDb()).update()
-        ticket.items.forEach {
+        addItems(ticket.id, ticket.items)
+    }
+
+    override fun addItems(ticketId: UUID, items: List<TicketItem>) {
+        items.forEach {
             jdbc.sql(
-                "insert into ticket_item (ticket_id, visit_item_id, service_name, doctor_name, amount) values (:ticket, :item, :service, :doctor, :amount)",
-            ).param("ticket", ticket.id).param("item", it.visitItemId).param("service", it.serviceName)
-                .param("doctor", it.doctorName).param("amount", it.amount).update()
+                "insert into ticket_item (ticket_id, visit_item_id, service_name, doctor_name, amount, paid) values (:ticket, :item, :service, :doctor, :amount, :paid)",
+            ).param("ticket", ticketId).param("item", it.visitItemId).param("service", it.serviceName)
+                .param("doctor", it.doctorName).param("amount", it.amount).param("paid", it.paid).update()
         }
     }
 
@@ -141,11 +145,33 @@ class JdbcTicketRepository(private val jdbc: JdbcClient, private val clinic: Cli
 
     override fun findByQueue(queueId: UUID, day: LocalDate): List<Ticket> =
         withItems(
-            jdbc.sql("select * from ticket where queue_id = :queueId and day = :day order by number")
+            jdbc.sql("select * from ticket where queue_id = :queueId and day = :day and status in ('WAITING', 'DONE') order by number")
                 .param("queueId", queueId).param("day", day).query(::map).list(),
         )
 
     override fun findByPayment(paymentId: UUID): List<Ticket> = load("payment_id = :p", paymentId)
+
+    override fun findByVisit(visitId: UUID): List<Ticket> = load("visit_id = :p", visitId)
+
+    override fun findByItems(itemIds: Collection<UUID>): List<Ticket> =
+        if (itemIds.isEmpty()) emptyList()
+        else withItems(
+            jdbc.sql("select * from ticket where id in (select ticket_id from ticket_item where visit_item_id = any(:ids)) order by created_at, id")
+                .param("ids", itemIds.toTypedArray()).query(::map).list(),
+        )
+
+    override fun removeItems(itemIds: Collection<UUID>) {
+        if (itemIds.isNotEmpty()) jdbc.sql("delete from ticket_item where visit_item_id = any(:ids)").param("ids", itemIds.toTypedArray()).update()
+    }
+
+    override fun markItemsPaid(itemIds: Collection<UUID>) {
+        if (itemIds.isNotEmpty()) jdbc.sql("update ticket_item set paid = true where visit_item_id = any(:ids)").param("ids", itemIds.toTypedArray()).update()
+    }
+
+    override fun setState(id: UUID, status: TicketStatus, paymentId: UUID?) {
+        jdbc.sql("update ticket set status = :status, payment_id = coalesce(payment_id, :paymentId) where id = :id")
+            .param("id", id).param("status", status.name).param("paymentId", paymentId).update()
+    }
 
     override fun update(ticket: Ticket): Ticket {
         val rows = jdbc.sql(
@@ -162,7 +188,7 @@ class JdbcTicketRepository(private val jdbc: JdbcClient, private val clinic: Cli
         if (tickets.isEmpty()) return tickets
         val items = jdbc.sql("select * from ticket_item where ticket_id = any(:ids) order by service_name")
             .param("ids", tickets.map { it.id }.toTypedArray())
-            .query { rs, _ -> rs.uuid("ticket_id") to TicketItem(rs.uuid("visit_item_id"), rs.getString("service_name"), rs.getString("doctor_name"), rs.getLong("amount")) }
+            .query { rs, _ -> rs.uuid("ticket_id") to TicketItem(rs.uuid("visit_item_id"), rs.getString("service_name"), rs.getString("doctor_name"), rs.getLong("amount"), rs.getBoolean("paid")) }
             .list().groupBy({ it.first }, { it.second })
         return tickets.map { it.copy(items = items[it.id].orEmpty()) }
     }
@@ -174,7 +200,7 @@ class JdbcTicketRepository(private val jdbc: JdbcClient, private val clinic: Cli
         number = rs.getInt("number"),
         visitId = rs.uuid("visit_id"),
         patientId = rs.uuid("patient_id"),
-        paymentId = rs.uuid("payment_id"),
+        paymentId = rs.uuidOrNull("payment_id"),
         items = emptyList(),
         status = TicketStatus.valueOf(rs.getString("status")),
         createdAt = rs.instant("created_at"),

@@ -1,65 +1,84 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, http, query, readCookie } from "@medclinic/web-ui/api/client";
 import type {
+  AdjustmentKind,
   Agent,
   AgentRequest,
   AuditEntry,
-  PayKind,
-  PayRule,
-  Report,
-  Stay,
-  Ward,
-  WardBoard,
   BackupStatus,
-  Debt,
-  Refund,
-  Shift,
-  ShiftSummary,
-  LabResult,
-  LabTemplate,
-  LabSection,
-  Prescription,
-  RecentPrescription,
-  LabSectionRequest,
-  LabWorkItem,
-  PhysioState,
-  RowValue,
-  LabTemplateRequest,
+  CollectionVisit,
   Conclusion,
   ConclusionTemplate,
   CreateVisitRequest,
-  Payment,
-  PaymentMethod,
-  PrintSettings,
-  Queue,
-  QueueRequest,
-  Ticket,
-  UnpaidVisit,
-  Visit,
+  Dashboard,
+  Debt,
   DiscountType,
   DiscountTypeRequest,
   Doctor,
+  DuplicateCandidate,
+  ImportPreview,
+  ImportResult,
+  LabPricesRequest,
+  LabResult,
+  LabSection,
+  LabSectionRequest,
+  LabTemplate,
+  LabTemplateRequest,
+  LabTubeType,
+  LabTubeTypeRequest,
+  LabWorkItem,
+  LicenseStatus,
+  Me,
+  OperatingRoom,
+  Operation,
+  OperationRequest,
+  Page,
+  Patient,
+  PatientRequest,
+  PayKind,
+  PayRule,
+  Payment,
+  PaymentMethod,
+  Payroll,
+  PermissionGroup,
+  PhysioState,
+  Prescription,
+  PrintSettings,
+  PublicSettings,
+  Queue,
+  QueueRequest,
+  RecentPrescription,
+  Refund,
+  Report,
+  Role,
+  RowValue,
+  SampleLabel,
   ServiceGroup,
   ServiceItem,
   ServiceRequest,
-  DuplicateCandidate,
-  Patient,
-  PatientRequest,
-  ImportPreview,
-  ImportResult,
-  LicenseStatus,
-  Me,
-  Page,
-  PermissionGroup,
-  PublicSettings,
-  Role,
   Settings,
   SettingsRequest,
   SetupStatus,
+  Shift,
+  ShiftSummary,
   Staff,
+  StaffRef,
   StaffRequest,
   StaffWithPassword,
+  Stay,
+  StockItem,
+  StockItemRequest,
+  StockMove,
+  StockMoveRequest,
+  TelegramLink,
+  TelegramStatus,
+  Ticket,
+  TicketSlip,
+  UnpaidVisit,
   VendorLink,
+  Visit,
+  Ward,
+  WardBoard,
 } from "./types";
 
 export const keys = {
@@ -80,6 +99,8 @@ export const keys = {
   doctors: ["catalog", "doctors"] as const,
   discounts: ["catalog", "discounts"] as const,
   agents: ["agents"] as const,
+  stock: ["stock"] as const,
+  stockMoves: (itemId: string) => ["stock", "moves", itemId] as const,
   patientVisits: (patientId: string) => ["visits", "patient", patientId] as const,
   unpaid: (page: number) => ["cashier", "unpaid", page] as const,
   printSettings: ["settings", "print"] as const,
@@ -88,6 +109,7 @@ export const keys = {
   conclusionTemplates: ["conclusion-templates"] as const,
   labTemplates: ["lab", "templates"] as const,
   labSections: ["lab", "sections"] as const,
+  labTubes: ["lab", "tubes"] as const,
   tickets: (queueId: string) => ["queues", "tickets", queueId] as const,
 };
 
@@ -391,15 +413,16 @@ export function useDiscountTypes() {
 }
 
 /** Create/update/delete for one reference list; every change refreshes the queries under [prefix]. */
-function useCatalogMutation<B, R>(path: string, prefix: string = "catalog") {
+function useCatalogMutation<B, R>(path: string, prefix: string = "catalog", alsoPrefix?: string) {
   const invalidate = useInvalidate();
+  const refresh = () => invalidate([prefix], ...(alsoPrefix ? [[alsoPrefix]] : []));
   const save = useMutation({
     mutationFn: ({ id, body }: { id?: string; body: B }) => (id ? http.put<R>(`${path}/${id}`, body) : http.post<R>(path, body)),
-    onSuccess: () => invalidate([prefix]),
+    onSuccess: refresh,
   });
   const remove = useMutation({
     mutationFn: ({ id, version }: { id: string; version: number }) => http.delete(`${path}/${id}${query({ version })}`),
-    onSuccess: () => invalidate([prefix]),
+    onSuccess: refresh,
   });
   return { save, remove };
 }
@@ -416,6 +439,26 @@ export function useAgents() {
 }
 
 export const useAgentMutations = () => useCatalogMutation<AgentRequest, Agent>("/api/v1/agents", "agents");
+
+// ---------- stock (consumables) ----------
+
+export function useStock() {
+  return useQuery({ queryKey: keys.stock, queryFn: () => http.get<StockItem[]>("/api/v1/stock") });
+}
+
+export function useStockMoves(itemId: string) {
+  return useQuery({ queryKey: keys.stockMoves(itemId), queryFn: () => http.get<StockMove[]>(`/api/v1/stock/${itemId}/moves`) });
+}
+
+export const useStockItemMutations = () => useCatalogMutation<StockItemRequest, StockItem>("/api/v1/stock", "stock");
+
+export function useStockMove() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: StockMoveRequest }) => http.post<StockItem>(`/api/v1/stock/${id}/moves`, body),
+    onSuccess: () => invalidate(["stock"]),
+  });
+}
 
 // ---------- visits ----------
 
@@ -470,7 +513,7 @@ export function useUnpaidVisits(page: number) {
 export function usePay() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (body: { visitId: string; itemIds: string[]; method: PaymentMethod; amount: number }) =>
+    mutationFn: (body: { visitId: string; itemIds: string[]; method?: PaymentMethod; parts?: { method: PaymentMethod; amount: number }[]; amount: number }) =>
       http.post<Payment>("/api/v1/cashier/payments", body),
     // A rejected payment (amount changed, already paid) also means the screen is stale. Not awaited: the caller gets
     // the payment immediately, even though the refreshed list no longer contains the paid visit.
@@ -563,6 +606,11 @@ export function useConclusionTemplates() {
 export const useConclusionTemplateMutations = () =>
   useCatalogMutation<{ name: string; body: string; version?: number }, ConclusionTemplate>("/api/v1/conclusions/templates", "conclusion-templates");
 
+/** Queue numbers of a visit (every room, paid or not), printed on the registration check. */
+export function useVisitSlips(visitId: string) {
+  return useQuery({ queryKey: ["visits", visitId, "slips"], queryFn: () => http.get<TicketSlip[]>(`/api/v1/queues/visits/${visitId}/slips`) });
+}
+
 /** Records the reprint on the server (audited) and returns the payment to print as a copy. */
 export function useReprint() {
   return useMutation({ mutationFn: (id: string) => http.post<Payment>(`/api/v1/cashier/payments/${id}/reprint`) });
@@ -584,16 +632,59 @@ export function useLabTemplates() {
   return useQuery({ queryKey: keys.labTemplates, queryFn: () => http.get<LabTemplate[]>("/api/v1/lab/templates") });
 }
 
-export const useLabTemplateMutations = () => useCatalogMutation<LabTemplateRequest, LabTemplate>("/api/v1/lab/templates", "lab");
+// A priced form keeps its services in step, so the price list (Reception's categories) changes with it.
+export const useLabTemplateMutations = () => useCatalogMutation<LabTemplateRequest, LabTemplate>("/api/v1/lab/templates", "lab", "catalog");
+
+/** The lab prices a form: one price for the whole form or a price per row or heading. */
+export function useLabPrices() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: LabPricesRequest }) => http.put<LabTemplate>(`/api/v1/lab/templates/${id}/prices`, body),
+    onSuccess: () => invalidate(["lab"], ["catalog"]),
+  });
+}
 
 export function useLabSections() {
   return useQuery({ queryKey: keys.labSections, queryFn: () => http.get<LabSection[]>("/api/v1/lab/sections") });
 }
 
-export const useLabSectionMutations = () => useCatalogMutation<LabSectionRequest, LabSection>("/api/v1/lab/sections", "lab");
+// A section is also a category of the price list.
+export const useLabSectionMutations = () => useCatalogMutation<LabSectionRequest, LabSection>("/api/v1/lab/sections", "lab", "catalog");
+
+export function useLabTubes() {
+  return useQuery({ queryKey: keys.labTubes, queryFn: () => http.get<LabTubeType[]>("/api/v1/lab/tubes") });
+}
+
+export const useLabTubeMutations = () => useCatalogMutation<LabTubeTypeRequest, LabTubeType>("/api/v1/lab/tubes", "lab");
+
+/** The collection point: patients still to give samples, by tube. Refreshes by itself like the work list. */
+export function useCollection() {
+  return useQuery({ queryKey: ["lab", "collection"], queryFn: () => http.get<CollectionVisit[]>("/api/v1/lab/collection"), refetchInterval: 15_000 });
+}
+
+export function useCollectionActions() {
+  const invalidate = useInvalidate();
+  const done = () => invalidate(["lab"]);
+  return {
+    collect: useMutation({ mutationFn: (resultIds: string[]) => http.post<CollectionVisit[]>("/api/v1/lab/collection", { resultIds }), onSuccess: done }),
+    undo: useMutation({ mutationFn: (resultIds: string[]) => http.post<CollectionVisit[]>("/api/v1/lab/collection/undo", { resultIds }), onSuccess: done }),
+    /** Tube labels; the first print gives the numbers, so the work list refreshes to show them. */
+    labels: useMutation({ mutationFn: (resultIds: string[]) => http.post<SampleLabel[]>("/api/v1/lab/collection/labels", { resultIds }), onSuccess: done }),
+  };
+}
 
 export function useLabWork() {
   return useQuery({ queryKey: ["lab", "work"], queryFn: () => http.get<LabWorkItem[]>("/api/v1/lab/work"), refetchInterval: 15_000 });
+}
+
+/** The lab's history: everything that arrived on [date] (yyyy-MM-dd, Tashkent), every result of one patient, or a scanned label. */
+export function useLabHistory(params: { date?: string; patientId?: string; sampleNo?: number }, enabled = true) {
+  return useQuery({
+    queryKey: ["lab", "history", params.date ?? null, params.patientId ?? null, params.sampleNo ?? null],
+    enabled,
+    queryFn: () => http.get<LabWorkItem[]>(`/api/v1/lab/history${query(params)}`),
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** One result; [state] previews the norms for another physiological state before it is saved. */
@@ -622,6 +713,16 @@ export function useLabResultActions() {
     save: useMutation({ mutationFn: ({ id, ...b }: ResultBody & { id: string }) => http.put<LabResult>(`/api/v1/lab/results/${id}`, b), onSuccess: done }),
     ready: useMutation({ mutationFn: ({ id, version }: { id: string; version: number }) => http.post<LabResult>(`/api/v1/lab/results/${id}/ready`, { version }), onSuccess: done }),
     correct: useMutation({ mutationFn: ({ id, ...b }: ResultBody & { id: string }) => http.post<LabResult>(`/api/v1/lab/results/${id}/correct`, b), onSuccess: done }),
+    /** The lab will not do this analysis; the reason is required and shown. */
+    cancel: useMutation({
+      mutationFn: ({ id, ...b }: { id: string; reason: string; version: number }) => http.post<LabResult>(`/api/v1/lab/results/${id}/cancel`, b),
+      onSuccess: done,
+    }),
+    /** The sample cannot be used: back to "sample to take", with the reason for whoever takes the new one. */
+    retake: useMutation({
+      mutationFn: ({ id, ...b }: { id: string; reason: string; version: number }) => http.post<LabResult>(`/api/v1/lab/results/${id}/retake`, b),
+      onSuccess: done,
+    }),
   };
 }
 
@@ -687,9 +788,15 @@ export async function fetchShift(id: string): Promise<Shift> {
 // ---------- backups ----------
 
 export function useBackups() {
+  const client = useQueryClient();
   return useQuery({
     queryKey: ["backups"],
-    queryFn: () => http.get<BackupStatus>("/api/v1/backups"),
+    queryFn: async () => {
+      const status = await http.get<BackupStatus>("/api/v1/backups");
+      // Keep the warning banner in step with the page as soon as a backup finishes.
+      client.setQueryData(["backups", "health"], { stale: status.stale });
+      return status;
+    },
     // While a backup runs, follow it closely.
     refetchInterval: (q) => (q.state.data?.running ? 2_000 : 60_000),
   });
@@ -705,6 +812,19 @@ export function useBackupActions() {
   return {
     run: useMutation({ mutationFn: () => http.post<{ id: string }>("/api/v1/backups/run"), onSuccess: () => invalidate(["backups"]) }),
     retention: useMutation({ mutationFn: (retentionDays: number) => http.put<BackupStatus>("/api/v1/backups/settings", { retentionDays }), onSuccess: () => invalidate(["backups"]) }),
+  };
+}
+
+/** The owner's recovery key: created and replaced once, shown once; checking stores nothing. */
+export function useRecoveryKeyActions() {
+  const invalidate = useInvalidate();
+  return {
+    create: useMutation({ mutationFn: () => http.post<{ recoveryKey: string }>("/api/v1/backups/key"), onSuccess: () => invalidate(["backups"]) }),
+    replace: useMutation({
+      mutationFn: (recoveryKey: string) => http.post<{ recoveryKey: string }>("/api/v1/backups/key/replace", { recoveryKey }),
+      onSuccess: () => invalidate(["backups"]),
+    }),
+    check: useMutation({ mutationFn: (recoveryKey: string) => http.post<{ matches: boolean }>("/api/v1/backups/key/check", { recoveryKey }) }),
   };
 }
 
@@ -756,6 +876,31 @@ export function useReport(from: string, to: string) {
   return useQuery({ queryKey: ["reports", from, to], queryFn: () => http.get<Report>(`/api/v1/reports${query({ from, to })}`), placeholderData: keepPreviousData });
 }
 
+// ---------- salary ----------
+
+/** [month] `YYYY-MM`, or undefined for the server's current month. */
+export function usePayroll(month: string | undefined) {
+  return useQuery({ queryKey: ["payroll", month ?? "current"], queryFn: () => http.get<Payroll>(`/api/v1/payroll${query({ month })}`), placeholderData: keepPreviousData });
+}
+
+export function usePayrollActions() {
+  const invalidate = useInvalidate();
+  // Pay rules are shared with the doctors' report.
+  const done = () => invalidate(["payroll"], ["reports"]);
+  return {
+    setPay: useMutation({
+      mutationFn: ({ staffId, ...body }: { staffId: string; monthly: number; shareKind?: PayKind; shareValue?: number }) =>
+        http.put<void>(`/api/v1/payroll/staff/${staffId}`, body),
+      onSuccess: done,
+    }),
+    add: useMutation({
+      mutationFn: (body: { staffId: string; month: string; kind: AdjustmentKind; amount: number; note?: string }) => http.post("/api/v1/payroll/adjustments", body),
+      onSuccess: done,
+    }),
+    remove: useMutation({ mutationFn: (id: string) => http.delete(`/api/v1/payroll/adjustments/${id}`), onSuccess: done }),
+  };
+}
+
 export function usePayRules() {
   return useQuery({ queryKey: ["reports", "pay-rules"], queryFn: () => http.get<PayRule[]>("/api/v1/reports/doctor-pay") });
 }
@@ -769,4 +914,78 @@ export function usePayRuleActions() {
     }),
     remove: useMutation({ mutationFn: (staffId: string) => http.delete(`/api/v1/reports/doctor-pay/${staffId}`), onSuccess: () => invalidate(["reports"]) }),
   };
+}
+
+// ---------- operations ----------
+
+export function useOperations(from: string, to: string) {
+  return useQuery({
+    queryKey: ["operations", "list", from, to],
+    queryFn: () => http.get<Operation[]>(`/api/v1/operations${query({ from, to })}`),
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+  });
+}
+
+export function usePatientOperations(patientId: string, enabled: boolean) {
+  return useQuery({ queryKey: ["operations", "patient", patientId], queryFn: () => http.get<Operation[]>(`/api/v1/operations${query({ patientId })}`), enabled });
+}
+
+export function useOperationRooms() {
+  return useQuery({ queryKey: ["operations", "rooms"], queryFn: () => http.get<OperatingRoom[]>("/api/v1/operations/rooms") });
+}
+
+export const useOperationRoomMutations = () =>
+  useCatalogMutation<{ name: string; active: boolean; version?: number }, OperatingRoom>("/api/v1/operations/rooms", "operations");
+
+export function useOperationStaff(enabled: boolean) {
+  return useQuery({ queryKey: ["operations", "staff"], queryFn: () => http.get<StaffRef[]>("/api/v1/operations/staff"), enabled, staleTime: 5 * 60_000 });
+}
+
+export function useOperationActions() {
+  const invalidate = useInvalidate();
+  const done = () => invalidate(["operations"]);
+  return {
+    save: useMutation({
+      mutationFn: ({ id, body }: { id?: string; body: OperationRequest }) =>
+        id ? http.put<Operation>(`/api/v1/operations/${id}`, body) : http.post<Operation>("/api/v1/operations", body),
+      onSuccess: done,
+    }),
+    complete: useMutation({
+      mutationFn: ({ id, ...body }: { id: string; startedAt: string; endedAt: string; protocol: string; version: number }) =>
+        http.post<Operation>(`/api/v1/operations/${id}/done`, body),
+      onSuccess: done,
+    }),
+    protocol: useMutation({
+      mutationFn: ({ id, ...body }: { id: string; protocol: string; version: number }) => http.put<Operation>(`/api/v1/operations/${id}/protocol`, body),
+      onSuccess: done,
+    }),
+    cancel: useMutation({
+      mutationFn: ({ id, ...body }: { id: string; reason: string; version: number }) => http.post<Operation>(`/api/v1/operations/${id}/cancel`, body),
+      onSuccess: done,
+    }),
+  };
+}
+
+// ---------- Telegram report bot ----------
+
+export function useTelegram(enabled: boolean) {
+  return useQuery({ queryKey: ["reports", "telegram"], queryFn: () => http.get<TelegramStatus>("/api/v1/reports/telegram"), enabled });
+}
+
+export function useTelegramActions() {
+  const invalidate = useInvalidate();
+  const done = () => invalidate(["reports", "telegram"]);
+  return {
+    setToken: useMutation({ mutationFn: (token: string) => http.put<void>("/api/v1/reports/telegram/token", { token }), onSuccess: done }),
+    removeToken: useMutation({ mutationFn: () => http.delete("/api/v1/reports/telegram/token"), onSuccess: done }),
+    schedule: useMutation({ mutationFn: (body: { enabled: boolean; dailyTime: string }) => http.put<void>("/api/v1/reports/telegram/schedule", body), onSuccess: done }),
+    linkCode: useMutation({ mutationFn: (language: string) => http.post<TelegramLink>("/api/v1/reports/telegram/link-code", { language }) }),
+    unlink: useMutation({ mutationFn: (id: string) => http.delete(`/api/v1/reports/telegram/recipients/${id}`), onSuccess: done }),
+    sendNow: useMutation({ mutationFn: () => http.post<{ sent: number }>("/api/v1/reports/telegram/send-now") }),
+  };
+}
+
+export function useDashboard(enabled: boolean) {
+  return useQuery({ queryKey: ["reports", "dashboard"], queryFn: () => http.get<Dashboard>("/api/v1/reports/dashboard"), enabled, refetchInterval: 60_000 });
 }

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { Card } from "@medclinic/web-ui/components/ui/card";
 import { usePermissions } from "@/features/auth/permissions";
 import { canOpen, NAV } from "@/features/layout/AppLayout";
+import { OwnerDashboard } from "./OwnerDashboard";
 
 /** A warm start page: greeting by time of day (Tashkent) and big tiles for what this person can do. */
 export function HomePage() {
@@ -20,6 +21,7 @@ export function HomePage() {
         <h1 className="text-3xl font-semibold tracking-tight">{t(greeting, { name: firstName })}</h1>
         <p className="mt-1 text-lg text-muted-foreground">{t("home.subtitle")}</p>
       </div>
+      {can("REPORTS_VIEW") && <OwnerDashboard />}
       {tiles.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {tiles.map((tile) => (

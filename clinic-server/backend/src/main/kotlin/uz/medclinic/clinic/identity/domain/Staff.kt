@@ -62,8 +62,12 @@ object StaffLogin {
     }
 }
 
+/**
+ * Owner's decision (2026-12): staff passwords may be as short as 4 characters. The clinic server is reachable only on
+ * the clinic's own network, and repeated wrong passwords are throttled at login.
+ */
 object PasswordPolicy {
-    const val MIN_LENGTH = 8
+    const val MIN_LENGTH = 4
     const val MAX_BYTES = 72
 
     fun validate(password: String, field: String = "password") {

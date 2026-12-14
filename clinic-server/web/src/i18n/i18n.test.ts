@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { describe, expect, it } from "vitest";
 import ru from "./locales/ru.json";
 import uzCyrl from "./locales/uz-Cyrl.json";
@@ -38,10 +39,20 @@ describe("clinic locales", () => {
       "STAFF_VIEW", "STAFF_MANAGE", "ROLE_MANAGE", "SETTINGS_MANAGE", "AUDIT_VIEW", "LICENSE_MANAGE", "DATA_IMPORT", "PATIENT_VIEW",
       "PATIENT_EDIT", "VISIT_CREATE", "VISIT_EDIT_UNPAID", "QUEUE_MANAGE", "RESULTS_HANDOVER", "PAYMENT_ACCEPT", "SHIFT_MANAGE", "DEBT_VIEW",
       "REFUND", "PAID_SERVICE_CANCEL", "EMERGENCY_ALLOW", "PRICE_LIST_MANAGE", "REPORTS_VIEW", "MEDICAL_HISTORY_VIEW", "CONSULTATION_WRITE",
-      "SERVICE_ORDER", "LAB_WORK", "LAB_TEMPLATES_MANAGE", "INPATIENT_WORK", "OPERATIONS_WORK",
+      "SERVICE_ORDER", "LAB_WORK", "LAB_TEMPLATES_MANAGE", "SAMPLE_COLLECT", "INPATIENT_WORK", "OPERATIONS_WORK", "STOCK_MANAGE", "SALARY_MANAGE",
     ];
     expect(permissions.filter((p) => !(`permission.${p}` in reference))).toEqual([]);
     for (const r of ["ADMIN", "RECEPTION", "CASHIER", "DOCTOR", "LAB", "NURSE", "VENDOR_SUPPORT"]) expect(reference[`roleTemplate.${r}`]).toBeTruthy();
+  });
+
+  it("has every key the screens ask for by name", () => {
+    // Literal t("a.b") calls only; computed keys (t(`lab.status.${s}`)) are covered by their own tests.
+    const sources = import.meta.glob("../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    expect(Object.keys(sources).length).toBeGreaterThan(50);
+    const missing = Object.entries(sources).flatMap(([file, text]) =>
+      [...text.matchAll(/\bt\(\s*"([\w.]+)"/g)].map((m) => m[1]!).filter((k) => !(k in reference) && !(`${k}_one` in reference)).map((k) => `${file}: ${k}`),
+    );
+    expect(missing).toEqual([]);
   });
 
   it("writes Uzbek oʻ/gʻ with U+02BB", () => {

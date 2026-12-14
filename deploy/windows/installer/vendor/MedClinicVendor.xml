@@ -1,0 +1,28 @@
+<!--
+  WinSW service definition for the Vendor Platform (Java app). Lives next to MedClinicVendor.exe (WinSW renamed).
+  @DATA@ is replaced by install-vendor.ps1 with the data folder (C:\ProgramData\MedClinicVendor); %BASE% is this folder.
+  Settings and secrets are NOT here: they are in @DATA@\config\vendor.properties (readable by the service account only).
+  The app listens on 127.0.0.1 only (server.address in that file): nothing of it is reachable from the network.
+  Smaller heap than the Clinic Server: a handful of vendor staff, and both apps share the server's memory.
+-->
+<service>
+  <id>MedClinicVendor</id>
+  <name>MedClinic Vendor Platform</name>
+  <description>MedClinic vendor console: clinics, licenses, device pairing and monitoring (this computer only).</description>
+  <executable>%BASE%\jre\bin\java.exe</executable>
+  <arguments>-Xms128m -Xmx512m -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8 -Duser.timezone=UTC "-Djava.io.tmpdir=@DATA@\tmp" -jar "%BASE%\app\vendor-platform.jar" "--spring.config.additional-location=file:@DATA_URL@/config/vendor.properties"</arguments>
+  <workingdirectory>@DATA@</workingdirectory>
+  <startmode>Automatic</startmode>
+  <depend>MedClinicVendorDB</depend>
+  <stoptimeout>60 sec</stoptimeout>
+  <!-- Recovery actions are also set by install-vendor.ps1 (Set-RestartOnFailure): the service account cannot set them itself. -->
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <logpath>@DATA@\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>10</keepFiles>
+  </log>
+</service>

@@ -42,7 +42,7 @@ class LabResultApiTest : IntegrationTest() {
         xray = id(post("/api/v1/catalog/services", """{"groupId":"$group","name":"Rentgen","price":80000}""", admin))
         post(
             "/api/v1/lab/templates",
-            """{"name":"Qon tahlili","serviceIds":["$blood"],"rows":[
+            """{"name":"Qon tahlili","services":[{"serviceId":"$blood"}],"rows":[
                 {"id":"$number","kind":"NUMBER","name":"Test X","unit":"g/L","decimals":0,
                  "ranges":[{"low":100,"high":200},{"sex":"FEMALE","state":"PREGNANCY_T2","low":105,"high":140},{"kind":"CRITICAL","low":60,"high":250}]},
                 {"id":"$colour","kind":"CHOICE","name":"Rangi","options":[{"label":"Sariq","normal":true},{"label":"Qizil","normal":false}]},
@@ -70,6 +70,8 @@ class LabResultApiTest : IntegrationTest() {
         post("/api/v1/cashier/payments", """{"visitId":"${v.path("id").asString()}","itemIds":[$items],"method":"CASH","amount":${v.path("total").asLong()}}""", cashier)
             .andExpect { status { isCreated() } }
     }
+
+    private fun JsonNode.strings(f: (JsonNode) -> JsonNode): List<String> = (0 until size()).map { f(this[it]).asString() }
 
     private fun work(): JsonNode = json(mockMvc.get("/api/v1/lab/work") { with(asStaff(lab)) })
 
@@ -155,7 +157,7 @@ class LabResultApiTest : IntegrationTest() {
         val formId = form.path("id").asString()
         mockMvc.put("/api/v1/lab/templates/$formId") {
             with(asStaff(lab)); contentType = MediaType.APPLICATION_JSON
-            content = """{"name":"Qon tahlili","sectionId":"$ixla","serviceIds":["$blood"],"rows":${form.path("rows")},"version":${form.path("version").asInt()}}"""
+            content = """{"name":"Qon tahlili","sectionId":"$ixla","services":[{"serviceId":"$blood"}],"rows":${form.path("rows")},"version":${form.path("version").asInt()}}"""
         }.andExpect { status { isOk() }; jsonPath("$.sectionId") { value(ixla) } }
 
         payAll(visit(blood))
@@ -167,5 +169,54 @@ class LabResultApiTest : IntegrationTest() {
         // A section with forms cannot be deleted; the lab moves the forms first.
         mockMvc.delete("/api/v1/lab/sections/$ixla?version=0") { with(asStaff(lab)) }.andExpect { jsonPath("$.code") { value("lab.section_in_use") } }
     }
-}
 
+    @Test
+    fun `services of one visit that share a form are one result with only their rows, a later payment joins it`() {
+        val group = id(post("/api/v1/catalog/groups", """{"name":"Biokimyo"}""", admin))
+        val (alt, ast, glu) = listOf("ALT", "AST", "Glyukoza").map { id(post("/api/v1/catalog/services", """{"groupId":"$group","name":"$it","price":30000}""", admin)) }
+        val head = "00000000-0000-7000-8000-000000000010"
+        val (altRow, astRow, gluRow) = listOf("11", "12", "13").map { "00000000-0000-7000-8000-0000000000$it" }
+        val rows = """[{"id":"$head","kind":"HEADER","name":"Jigar"},{"id":"$altRow","kind":"NUMBER","name":"ALT","unit":"U/L"},
+            {"id":"$astRow","kind":"NUMBER","name":"AST","unit":"U/L"},{"id":"$gluRow","kind":"NUMBER","name":"Glyukoza","unit":"mmol/L"}]"""
+        // A heading cannot be a service's row.
+        post("/api/v1/lab/templates", """{"name":"Biokimyo","services":[{"serviceId":"$alt","rowIds":["$head"]}],"rows":$rows}""", lab).andExpect {
+            jsonPath("$.fieldErrors[0].field") { value("services[0].rowIds") }
+            jsonPath("$.fieldErrors[0].code") { value("lab.service_row_missing") }
+        }
+        post(
+            "/api/v1/lab/templates",
+            """{"name":"Biokimyo","services":[{"serviceId":"$alt","rowIds":["$altRow"]},{"serviceId":"$ast","rowIds":["$astRow"]},
+                {"serviceId":"$glu","rowIds":["$gluRow"]}],"rows":$rows}""",
+            lab,
+        ).andExpect { status { isCreated() } }
+
+        // ALT and AST paid together: one job, the heading and their two rows, not glucose.
+        val v = visit(alt, ast, glu)
+        val items = (0 until 3).map { v.path("items")[it].path("id").asString() }
+        post("/api/v1/cashier/payments", """{"visitId":"${v.path("id").asString()}","itemIds":["${items[0]}","${items[1]}"],"method":"CASH","amount":60000}""", cashier)
+            .andExpect { status { isCreated() } }
+        val job = work().also { assertThat(it.size()).isEqualTo(1) }[0]
+        assertThat(job.path("serviceName").asString()).isEqualTo("ALT, AST")
+        val id = job.path("id").asString()
+        val v0 = job.path("version").asInt()
+        val result = json(mockMvc.get("/api/v1/lab/results/$id") { with(asStaff(lab)) })
+        assertThat(result.path("rows").strings { it.path("row").path("name") }).containsExactly("Jigar", "ALT", "AST")
+        save(id, v0, """{"$gluRow":{"number":5}}""", state = "NONE").andExpect { jsonPath("$.fieldErrors[0].code") { value("lab.unknown_row") } }
+        save(id, v0, """{"$altRow":{"number":20}}""", state = "NONE").andExpect { status { isOk() } }
+
+        // Glucose paid later joins the same job; the open entry screen's version is now stale.
+        post("/api/v1/cashier/payments", """{"visitId":"${v.path("id").asString()}","itemIds":["${items[2]}"],"method":"CASH","amount":30000}""", cashier)
+            .andExpect { status { isCreated() } }
+        assertThat(work()[0].path("services").strings { it }).containsExactly("ALT", "AST", "Glyukoza")
+        save(id, v0 + 1, """{"$altRow":{"number":21}}""", state = "NONE").andExpect { status { isConflict() } }
+        save(id, v0 + 2, """{"$altRow":{"number":21},"$astRow":{"number":30},"$gluRow":{"number":5}}""", state = "NONE").andExpect {
+            jsonPath("$.rows.length()") { value(4) }
+        }
+        post("/api/v1/lab/results/$id/ready", """{"version":${v0 + 3}}""", lab).andExpect { status { isOk() } }
+
+        // After "ready" a newly paid test of the same form starts a new job.
+        val next = visit(alt)
+        payAll(next)
+        assertThat(work().strings { it.path("status") }).containsExactly("WAITING", "READY")
+    }
+}

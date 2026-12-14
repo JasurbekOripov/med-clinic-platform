@@ -12,25 +12,37 @@ import { useLabSections, useLabTemplateMutations, useLabTemplates, useServices }
 import type { LabTemplate } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 import { Segmented } from "@medclinic/web-ui/components/Common";
-import { copyOf, LabFormEditor } from "./LabFormEditor";
+import { copyOf, type FormDraft, LabFormEditor } from "./LabFormEditor";
+import { Collection } from "./Collection";
+import { History, type HistoryFilter, initialHistory } from "./History";
 import { LabSections } from "./LabSections";
+import { LabTubes } from "./LabTubes";
 import { ResultEntry } from "./ResultEntry";
 import { WorkList } from "./WorkList";
 
-type Editing = { template?: LabTemplate; initial?: Pick<LabTemplate, "name" | "rows" | "serviceIds" | "sectionId"> };
+const MAX_BADGES = 8;
+
+type Editing = { template?: LabTemplate; initial?: FormDraft };
 
 /** Laboratory: the work list of paid tests (lab workers) and the result forms (who manages them). */
 export function LabPage() {
   const { t } = useTranslation();
   const { can } = usePermissions();
   const work = can("LAB_WORK");
-  const [tab, setTab] = React.useState<"work" | "forms" | "sections">(work ? "work" : "forms");
+  const collects = can("SAMPLE_COLLECT");
+  const [tab, setTab] = React.useState<"work" | "history" | "collect" | "forms" | "sections" | "tubes">(work ? "work" : collects ? "collect" : "forms");
   const [openResult, setOpenResult] = React.useState<string | null>(null);
+  const [history, setHistory] = React.useState<HistoryFilter>(initialHistory);
   if (openResult) return <ResultEntry id={openResult} onClose={() => setOpenResult(null)} />;
   const tabs = [
-    ...(work ? [{ value: "work" as const, label: t("lab.work") }] : []),
+    ...(work ? [{ value: "work" as const, label: t("lab.work") }, { value: "history" as const, label: t("lab.history") }] : []),
+    ...(collects ? [{ value: "collect" as const, label: t("lab.collection") }] : []),
     ...(can("LAB_TEMPLATES_MANAGE")
-      ? [{ value: "forms" as const, label: t("lab.forms") }, { value: "sections" as const, label: t("lab.sections") }]
+      ? [
+          { value: "forms" as const, label: t("lab.forms") },
+          { value: "sections" as const, label: t("lab.sections") },
+          { value: "tubes" as const, label: t("lab.tubes") },
+        ]
       : []),
   ];
   return (
@@ -41,8 +53,17 @@ export function LabPage() {
           <PageHeader title={t("lab.work")} subtitle={t("lab.workSubtitle")} />
           <WorkList onOpen={setOpenResult} />
         </>
+      ) : tab === "history" ? (
+        <>
+          <PageHeader title={t("lab.history")} subtitle={t("lab.historySubtitle")} />
+          <History filter={history} onChange={setHistory} onOpen={setOpenResult} />
+        </>
+      ) : tab === "collect" ? (
+        <Collection />
       ) : tab === "sections" ? (
         <LabSections />
+      ) : tab === "tubes" ? (
+        <LabTubes />
       ) : (
         <LabForms />
       )}
@@ -107,10 +128,14 @@ function LabForms() {
                 )}
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {x.serviceIds.length === 0 ? (
+                {x.services.length === 0 ? (
                   <span className="text-xs text-amber-700">{t("lab.noServicesLinked")}</span>
                 ) : (
-                  x.serviceIds.map((id) => <Badge key={id} tone="gray">{serviceName.get(id) ?? "—"}</Badge>)
+                  <>
+                    {/* A shared form can hold dozens of tests: the first few, then how many more. */}
+                    {x.services.slice(0, MAX_BADGES).map((l) => <Badge key={l.serviceId} tone="gray">{serviceName.get(l.serviceId) ?? "—"}</Badge>)}
+                    {x.services.length > MAX_BADGES && <Badge tone="gray">{t("lab.moreServices", { count: x.services.length - MAX_BADGES })}</Badge>}
+                  </>
                 )}
               </div>
             </Card>

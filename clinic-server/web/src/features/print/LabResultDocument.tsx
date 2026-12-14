@@ -1,65 +1,79 @@
 import { useTranslation } from "react-i18next";
-import { formatDateTime } from "@medclinic/web-ui/lib/format";
+import { formatDate, formatDateTime } from "@medclinic/web-ui/lib/format";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import type { LabResult, PrintSettings } from "@/api/types";
 import { flagMark, formatValue, isAbnormal, isCritical } from "@/features/lab/flags";
-import { refLabel } from "@/features/lab/refLabel";
-import { A4Page, DocumentTitle, LetterheadHeader, PatientBox, SignatureFooter } from "./Letterhead";
+import { allNorms } from "@/features/lab/refLabel";
+import { ageOn } from "@/features/patients/age";
+import { A4Page, LetterheadHeader, SignatureFooter } from "./Letterhead";
 
-/** A4 lab result: values outside the norm in bold with ↑/↓, critical values double-marked, the norm chosen for this patient. */
+/**
+ * A4 lab result in the layout clinics already use: patient table (name, birth date and sex, test and result dates),
+ * the test title, then indicator · result · norm · unit. The norm column lists every group's norm ("Erkak 130–160;
+ * Ayol 120–140"); the flag (↑/↓, bold) is computed against the norm that applies to this patient.
+ */
 export function LabResultDocument({ result, clinic }: { result: LabResult; clinic: PrintSettings | undefined }) {
   const { t } = useTranslation();
-  // "Whom for" only when some norm is for a group (men, children...); a column of blanks is noise on paper.
-  const showWho = result.rows.some((r) => r.row.kind === "NUMBER" && refLabel(r.normalRange, t) !== "");
-  const cols = showWho ? 5 : 4;
+  const p = result.patient;
   const state = result.state !== "NONE" ? (result.state === "CUSTOM" ? result.customState ?? "" : t(`lab.stateName.${result.state}`)) : null;
+  const facts: [string, string][] = [
+    [t("lab.patientName"), p?.fullName ?? "—"],
+    [t("lab.birthAndSex"), p ? `${formatDate(p.birthDate)} (${t("patients.age", { count: ageOn(p.birthDate) })}) / ${t(`gender.${p.gender}`)}` : "—"],
+    [t("patients.card"), p ? String(p.cardNo) : "—"],
+    [t("lab.orderedAt"), formatDateTime(result.createdAt)],
+    // When the sample was taken stays on record (entry screen, audit) but is not printed (owner's decision, 2026-12-12).
+    [t("lab.readyAt"), result.readyAt ? formatDateTime(result.readyAt) : "—"],
+    // The lab section (IFA, IXLA...) is internal to the lab and doctors: it is not printed for the patient.
+    ...(state ? [[t("lab.state"), state] as [string, string]] : []),
+  ];
   return (
     <A4Page>
       <LetterheadHeader clinic={clinic} />
-      <DocumentTitle
-        title={result.templateName ?? result.serviceName}
-        subtitle={result.sectionName ? `${t("lab.section")}: ${result.sectionName}` : undefined}
-      />
-      {result.patient && (
-        <PatientBox
-          patient={result.patient}
-          facts={[
-            { label: t("lab.orderedAt"), value: formatDateTime(result.createdAt) },
-            { label: t("lab.readyAt"), value: result.readyAt ? formatDateTime(result.readyAt) : "—" },
-          ]}
-          extra={state ? { label: t("lab.state"), value: state } : undefined}
-        />
-      )}
-      <table className="mt-5 w-full border-collapse font-sans text-[10.5pt]">
+      <table className="mt-5 w-full border-collapse font-sans text-[10pt]">
+        <tbody>
+          {facts.map(([label, value], i) => (
+            <tr key={label}>
+              <th className="w-48 border border-neutral-500 bg-neutral-100 px-2 py-1 text-left font-semibold">{label}</th>
+              <td className={cn("border border-neutral-500 px-2 py-1", i === 0 && "font-bold")}>{value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <h1 className="mt-5 text-center font-sans text-[13pt] font-bold uppercase tracking-wide">
+        {result.templateName ?? result.serviceName} <span className="font-semibold">({t("lab.results")})</span>
+      </h1>
+      {result.columns.length > 0 ? (
+        <CellsTable result={result} />
+      ) : (
+      <table className="mt-3 w-full border-collapse font-sans text-[10pt]">
         <thead>
-          <tr className="border-b-2 border-black text-left text-[9pt] uppercase tracking-wide">
-            <th className="py-1.5 pr-3">{t("lab.indicator")}</th>
-            <th className="py-1.5 pr-3 text-right">{t("lab.result")}</th>
-            <th className="py-1.5 pr-3">{t("lab.unit")}</th>
-            {showWho && <th className="py-1.5 pr-3">{t("lab.refFor")}</th>}
-            <th className="py-1.5">{t("lab.norm")}</th>
+          <tr className="bg-neutral-200 text-[9.5pt]">
+            <th className="border border-neutral-500 px-2 py-1.5 text-left">{t("lab.indicator")}</th>
+            <th className="w-32 border border-neutral-500 px-2 py-1.5 text-center">{t("lab.result")}</th>
+            <th className="border border-neutral-500 px-2 py-1.5 text-center">{t("lab.norm")}</th>
+            <th className="w-24 border border-neutral-500 px-2 py-1.5 text-center">{t("lab.unit")}</th>
           </tr>
         </thead>
         <tbody>
-          {result.rows.map(({ row, value, flag, norm, normalRange }) =>
+          {result.rows.map(({ row, value, flag }) =>
             row.kind === "HEADER" ? (
               <tr key={row.id}>
-                <td colSpan={cols} className="pb-1 pt-3 text-[10pt] font-bold uppercase tracking-wide">{row.name}</td>
+                <td colSpan={4} className="border border-neutral-500 bg-neutral-50 px-2 py-1 font-bold uppercase tracking-wide">{row.name}</td>
               </tr>
             ) : (
-              <tr key={row.id} className="border-b border-neutral-300 align-top">
-                <td className="py-1.5 pr-3">{row.name}</td>
-                <td className={cn("whitespace-pre-line py-1.5 pr-3 text-right tabular-nums", isAbnormal(flag) && "font-bold", isCritical(flag) && "underline")}>
+              <tr key={row.id} className="break-inside-avoid align-top">
+                <td className="border border-neutral-500 px-2 py-1 font-semibold">{row.name}</td>
+                <td className={cn("whitespace-pre-line border border-neutral-500 px-2 py-1 text-center tabular-nums", isAbnormal(flag) && "font-bold", isCritical(flag) && "underline")}>
                   {display(value, row.kind, row.decimals, t)} {flagMark(flag)}
                 </td>
-                <td className="py-1.5 pr-3">{row.unit}</td>
-                {showWho && <td className="py-1.5 pr-3">{row.kind === "NUMBER" ? refLabel(normalRange, t) : ""}</td>}
-                <td className="py-1.5">{row.kind === "POS_NEG" ? t(row.normalPositive ? "lab.positive" : "lab.negative") : norm ?? ""}</td>
+                <td className="border border-neutral-500 px-2 py-1 text-center">{allNorms(row, t)}</td>
+                <td className="border border-neutral-500 px-2 py-1 text-center">{row.unit}</td>
               </tr>
             ),
           )}
         </tbody>
       </table>
+      )}
       {result.comment && <p className="mt-4 whitespace-pre-line"><span className="font-sans text-[10pt] font-bold">{t("lab.comment")}: </span>{result.comment}</p>}
       {result.correctedAt && (
         <p className="mt-3 font-sans text-[9pt] text-neutral-700">{t("lab.correctedNote", { date: formatDateTime(result.correctedAt), reason: result.correctionReason })}</p>
@@ -77,4 +91,44 @@ function display(value: LabResult["rows"][number]["value"], kind: string, decima
   if (kind === "CHOICE") return value.choice ?? "—";
   if (kind === "POS_NEG" && value.positive != null) return t(value.positive ? "lab.positive" : "lab.negative");
   return value.text ?? "—";
+}
+
+/**
+ * A form with several result columns (a smear from three points, titres): indicator · one column each · unit. A
+ * column's norm, when the lab wrote one, is printed small under the value.
+ */
+function CellsTable({ result }: { result: LabResult }) {
+  const { t } = useTranslation();
+  const columns = result.columns;
+  return (
+    <table className="mt-3 w-full border-collapse font-sans text-[10pt]">
+      <thead>
+        <tr className="bg-neutral-200 text-[9.5pt]">
+          <th className="border border-neutral-500 px-2 py-1.5 text-left">{t("lab.indicator")}</th>
+          {columns.map((c) => <th key={c.id} className="border border-neutral-500 px-2 py-1.5 text-center">{c.name}</th>)}
+          <th className="w-20 border border-neutral-500 px-2 py-1.5 text-center">{t("lab.unit")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {result.rows.map(({ row, value }) =>
+          row.kind === "HEADER" ? (
+            <tr key={row.id}>
+              <td colSpan={columns.length + 2} className="border border-neutral-500 bg-neutral-50 px-2 py-1 font-bold uppercase tracking-wide">{row.name}</td>
+            </tr>
+          ) : (
+            <tr key={row.id} className="break-inside-avoid align-top">
+              <td className="border border-neutral-500 px-2 py-1 font-semibold">{row.name}</td>
+              {columns.map((c) => (
+                <td key={c.id} className="border border-neutral-500 px-2 py-1 text-center">
+                  {value?.cells?.[c.id] ?? "—"}
+                  {row.columnNorms?.[c.id] && <div className="text-[8pt] text-neutral-600">{t("lab.norm")}: {row.columnNorms[c.id]}</div>}
+                </td>
+              ))}
+              <td className="border border-neutral-500 px-2 py-1 text-center">{row.unit}</td>
+            </tr>
+          ),
+        )}
+      </tbody>
+    </table>
+  );
 }

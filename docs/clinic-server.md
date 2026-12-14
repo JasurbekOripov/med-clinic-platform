@@ -11,11 +11,11 @@ Status: **M1 implemented** (see §7); **M2 implemented** (see §8); M3 doctor's 
 | Topic | Decision |
 |---|---|
 | Where it runs | One server PC per clinic (per branch later), on-premise. Not cloud. |
-| OS | Windows 10/11 only (Windows 7 is not supported: no current Chrome, no Java 21). |
+| OS | 64-bit Windows Server 2016 or newer, or Windows 10/11 (the installer is tested on Windows Server 2022). Windows 7 is not supported: no current Chrome, no Java 21. |
 | Hardware | 4+ cores, 16 GB RAM, 2 SSDs, UPS. Network and electricity assumed stable. |
 | Staff PCs | Nothing installed except a desktop shortcut; current Chrome/Edge. Print Agent only on PCs with printers. |
 | Address | Fixed IP via DHCP reservation on the router; shortcut `https://<ip>`. |
-| Install | One `setup.exe` (Inno Setup): bundled PostgreSQL + Java runtime + app as Windows services that start on boot; asks for the vendor pairing code and creates the first Admin. *ASSUMPTION to verify at M9: redistribution terms of the PostgreSQL Windows binaries and WinSW.* |
+| Install | One `setup.exe` (Inno Setup) with bundled PostgreSQL 17, Java 21 and the app as Windows services that start with Windows — see §22. The clinic's first Admin and the vendor pairing happen afterwards in the browser (first-run setup). |
 | Internet | Expected to be available; used only for the Vendor Platform (license, heartbeat, updates, later metrics and encrypted backups). The clinic keeps working if it drops. |
 | Updates | Vendor publishes a release → the clinic server downloads it (signed), installs at night with a pre-update backup and automatic rollback on failure → staff refresh Chrome. |
 | Vendor Platform | Runs in the cloud (or on one chosen server). Holds clinics, licenses, server health only — **never patient or clinic business data**. |
@@ -159,16 +159,110 @@ Rows can be pasted from Excel (name, unit, whom for, norm; one-cell lines become
 Result entry and the printout show the same columns; the chosen norm comes from the server (`normalRange`). Typed
 digits are never rounded away when printed.
 
+Printed result (2026-12, after the owner's sample form): a patient table (name, birth date / sex, card, test and
+result dates), the test title, then indicator · result · norm · unit; the norm column lists every group's
+norm ("Erkak 130–160; Ayol 120–140"), numbers are printed with a decimal comma, and a row keeps at least as many
+decimals as its norms use. "Tanlov" answers are typed in one line and the normal ones are clicked. The lab section is
+not printed (owner's decision, 2026-12-12: it is for the lab and doctors only), nor is the sample-taken time (kept on
+record and on the entry screen). The clinic's address and phone come from
+Sozlamalar and print in the letterhead only when filled in.
+
+A4 printouts (all of them) use a zero page margin so Chrome/Edge print no header or footer (page address such as
+"localhost:8081", date, title); the document keeps 15 mm margins itself, repeated on every page (owner's request,
+2026-12-12). Older browsers or Firefox may still print them: untick "Headers and footers" in the print dialog.
+
+Work list stages (owner's request, 2026-12-12): tabs above the list — **Hammasi**, **Yangi** (sample not taken),
+**Namuna olingan** (sample taken or values being entered, not ready) and **Natija tayyor** — with counts, combined with
+the section filter. Derived on the client from `status` and `collectedAt` (`features/lab/workStage.ts`).
+
+Result types in the form editor (2026-12, following common LIS practice: numeric with low/high limits, a value
+list with answers marked normal, free text with a written normal result): **Raqam** — norm as two fields, from and to
+(per group: sex, age, state); **Roʻyxatdan tanlash** — the lab writes the answers once (one per line, or a ready list
+such as "manfiy / + / ++ / +++") and ticks the normal one(s); unticked answers are flagged; **Musbat / manfiy**;
+**Matn** — free text with a "normal result" text (`FormRow.normalText`) printed in the norm column; **Sarlavha**.
+
+Staff passwords (owner's decision, 2026-12): at least 4 characters on the clinic server (LAN only, login throttled);
+the internet-facing Vendor Platform keeps 8.
+
 Lab sections (2026-12): the lab creates its own sections (IXLA, IFA, Gematologiya, ...) under Laboratoriya → Boʻlimlar
 (`LAB_TEMPLATES_MANAGE`); each form belongs to at most one section. The work list filters by section (each lab PC
-remembers its choice), the forms list is grouped by section, and the section is printed under the result title. A
+remembers its choice), and the forms list is grouped by section; the section is not printed on the result. A
 section that still holds forms cannot be deleted (`lab.section_in_use`); switching it off keeps existing forms.
+
+One form, many services (owner's decision, 2026-12, after reviewing the lab's price list where every analyte — ALT, AST,
+glucose — is priced on its own but filled in on one shared form): a linked service fills either the whole form (a
+panel such as a complete blood count) or only chosen rows (ALT → the ALT row of "Biokimyo"). "Link by name" links every
+row to the free service with the same name (Latin/Cyrillic look-alikes match). Paid services of **one visit** that use
+the same form become **one result**: one line on the work list, only the ordered rows (each under its heading), one
+printed page. A service paid later in the same visit joins that result while it is not ready (the entry screen must
+reload: version conflict); after "Tayyor", or when the form changed since values were first saved, a new result
+starts. Rows removed from a form never hide an ordered test: with none of its rows left, the whole form is shown.
+Headings are "Sarlavha" rows; "Boʻlim" is only the lab section (IXLA, IFA...).
+
+Tubes and sample collection (owner's decision, 2026-12: "the patient gives blood once"): the lab names its own tube
+types under Laboratoriya → Probirkalar (name + cap colour; the colour is only a visual aid, no medical defaults) and
+picks one per form. **Namuna olish** (`SAMPLE_COLLECT`, Lab and Nurse role templates; V34 adds it to existing Lab and
+Nurse roles) lists each paid patient with the open tests grouped by tube — ALT, AST and glucose in one serum tube, the
+blood count in another — so one needle fills every tube. "Olindi" marks every test in the tube (time and person,
+audited); "Hammasi olindi" does the whole visit; a mistake can be undone while the lab has not started (`lab.sample_in_work`).
+A test paid after its tube was taken needs a tube of its own and is listed again. The work list marks tests whose
+sample is not taken, without blocking them: when the lab draws the sample itself, entering values marks it taken. The
+entry screen shows when the sample was taken and by whom; the printed result does not (owner's request, 2026-12-12).
+
+Tube labels (owner's request, 2026-12-13: "a little paper on the tube: surname, first letter of the name, a barcode unique
+per category"; changed the same day to match the owner's current lab system): "Olindi" / "Hammasi olindi" opens the labels
+of the tubes just taken, Enter prints; the tag button on a taken tube reprints. **One number per physical tube**: per visit
+and tube type, taken together (`lab_result.sample_no`, V37, sequence from 100001, never reused); forms without a tube type
+are numbered per section, since nothing says they share a container. A tube that serves several sections prints one
+label per section, all with the same number: a serum tube for Biokimyo and IFA gets two labels with one barcode, so the
+nurse never sticks two different numbers on one tube. A number once given never changes: a reprint shows the same one;
+a retake clears it for that result, so the new tube gets a new number while the other sections stay on the old tube.
+Label, as the owner's current labels: the first name in full, large; Code 128 barcode (26 mm wide, centred, so scanners
+get their blank margin) with the number under it; **section** (bold, the only difference between the labels of one tube)
+· tube, date and time taken; the patient as surname and initials ("Amonov A. K.") and the card number. No material line (owner's choice). Numbers are on
+the work list too. The lab scans a label (or types the number) on the work list: one analysis opens, a tube shared by
+several forms or sections lists them (`GET /api/v1/lab/history?sampleNo=`).
+ASSUMPTION: 40 x 25 mm thermal labels, 203 dpi (checked: the barcode decodes at that resolution); the label printer and
+its size are not known yet; its driver needs the same paper size. Printing goes through the browser dialog until the
+Print Agent exists.
+
+Lab categories and prices (owner's decision, 2026-12-12: "reception sees Bioximiya, clicks it and sees ALT, AST"; the
+lab sets its own prices): every lab section is also a price-list group of the same name (V35 links existing sections,
+reusing a same-name group). The lab prices its forms itself in the form editor with `LAB_PRICES_MANAGE` (new; in the
+Lab role template, V35 adds it to existing Lab roles; the Admin can take it away; `PRICE_LIST_MANAGE` also works), per
+form: **Butun shakl** — one service and price for the whole form (a blood count), or **Har koʻrsatkich** — a price per
+row (ALT, AST...; a price on a heading prices the rows under it). The services are created, renamed and switched off
+by the server in the section's group (`catalog.api.LabPriceList`, audited as by the lab), so nobody makes a separate
+service to link. Forms linked by hand before stay as they were until the lab prices them. Ordering on Reception
+shows the categories as an accordion: a click opens the category's services in place, a second click closes it (owner's
+request, 2026-12-12); typing searches everything.
+
+Forms with columns (2026-12-12, from the lab's blanks): a form may have 2–8 columns (smear from 3 points: Uretra /
+Vagina / Servikal; titres 1:50 … 1:600; Zimnitsky). Such a form has only heading and text rows; each text row has a
+norm per column and is filled cell by cell, and printed as a table.
+
+Default result (owner's request, 2026-12-12: smear results are "abs" unless something is found): a text row may have a
+default (`FormRow.defaultText`, up to 200 characters). A new analysis (status WAITING, also after a retake) opens with
+it in every empty cell; the lab changes only what it found. Once values are saved, the lab's own text is kept.
+
+History (owner's request, 2026-12-12: "a result from 6 months ago"): Laboratoriya → **Tarix** (`LAB_WORK`) finds results
+by the day they arrived (calendar, ◀ ▶) or by patient, any status (`GET /api/v1/lab/history?date=` or `?patientId=`);
+the day or patient stays chosen after opening a result.
+
+Cancel and retake (owner's request, 2026-12-12): the lab (`LAB_WORK`) can **cancel** an open analysis or send it to
+**retake** (new sample), each with a reason (required, up to 500 characters, audited). A cancelled result is closed:
+it shows on the work list for that day with the reason and cannot be edited (`lab.result_cancelled`); the payment is
+not changed (a refund is a cashier action). A retake clears the values and the sample time, so the tube appears
+again under Namuna olish with the reason; the reason stays on the result.
+
+The clinic's own Word blanks were turned into 19 draft forms (outside the program, in a script the clinic runs with
+its own login); the program still ships no medical defaults.
 
 | Module | Contents |
 |---|---|
-| `lab` | result forms (`LAB_TEMPLATES_MANAGE`, now in the Lab role template): rows of kind header / number / choice / positive-negative / text; number rows carry reference ranges qualified by sex, age (days, months, years; upper bound exclusive) and physiological state (pregnancy trimester, cycle phase, postmenopause, custom label), kind normal or critical (partitioning as in CLSI EP28 / HL7 FHIR `ObservationDefinition.qualifiedInterval`). The most specific matching range is used; critical limits are checked first; with no matching range the value is printed without a norm, never guessed. Changing rows stores a new version (results keep theirs). A price-list service has at most one form. Audited. |
+| `lab` | result forms (`LAB_TEMPLATES_MANAGE`, now in the Lab role template): rows of kind header / number / choice / positive-negative / text; number rows carry reference ranges qualified by sex, age (days, months, years; upper bound exclusive) and physiological state (pregnancy trimester, cycle phase, postmenopause, custom label), kind normal or critical (partitioning as in CLSI EP28 / HL7 FHIR `ObservationDefinition.qualifiedInterval`). The most specific matching range is used; critical limits are checked first; with no matching range the value is printed without a norm, never guessed. Changing rows stores a new version (results keep theirs). A price-list service has at most one form, which it fills whole or in chosen rows; one result per form and visit. Audited. |
 
-Results: paid (or Admin-allowed, `VisitItemsAllowed`) services with a form appear on the lab work list in the same
+Results: paid (or Admin-allowed, `VisitItemsAllowed`) services with a form appear on the lab work list (merged per form and visit) in the same
 transaction. The lab (`LAB_WORK`) saves values validated against the form version, picks the patient's state when the
 form has state ranges (norms preview for that state), and presses "Tayyor"; afterwards corrections need a reason, are
 audited and printed. Norms and flags are computed on the server; the entry screen marks ↑ ↓ live with the bounds the
@@ -193,6 +287,13 @@ expenses (recipient = a staff member or anyone else, mandatory comment, amount).
 
 Every action is in the audit log with who, when and where (computer address and browser).
 
+Split payment (2026-12): one payment can be paid partly in cash and the rest by card or transfer (`payment_part`, V25;
+`payment.method` = `MIXED`). Shift X/Z totals, period reports and the expected cash in the drawer add up the parts; the
+receipt lists each part. Changing the type afterwards is only offered for single-method payments.
+On screen ("Boʻlib", owner's clarification 2026-12-12: "100k = 50k cash + 50k card", never a part left owed): the cash part
+is typed, the rest's method is chosen with buttons (Karta / Oʻtkazma) next to its amount, the total shows the split
+("Naqd 50 000 + Karta 100 000") before and after accepting. Doctors and the lab see a service only once fully paid.
+
 Payment method correction (2026-12): the Admin (`PAYMENT_CORRECT`) changes a payment's method with a reason while
 the cashier's shift is still open (the Z report of a closed shift was counted and signed, so it stays as printed).
 Shift and period totals follow the payment's current method; every change is kept in `payment_correction`, shown
@@ -203,13 +304,40 @@ under the receipt in "Cheklar" and audited. Changing the *amount* of a taken pay
 | Topic | As built |
 |---|---|
 | Schedule | every night at 02:30 Asia/Tashkent (`clinic.backup.cron`), plus "Hozir zaxiralash" (Admin, audited) |
-| Tool | PostgreSQL's `pg_dump --format=custom --no-owner --no-privileges`; the password goes through `PGPASSWORD`, never the command line. **The tool must be the same major version as the server or newer** (a v16 `pg_dump` refuses a v17 server), so the installer ships it from the same PostgreSQL build. *ASSUMPTION until M9: path set by the installer (`clinic.backup.command`).* |
-| Where | `clinic.backup.directory` — on clinic servers the second SSD. Files `medclinic-YYYYMMDD-HHmmss.dump`; written as `.part` and renamed only on success; SHA-256 stored. |
+| Tool | PostgreSQL's `pg_dump --format=custom --no-owner --no-privileges`; the password goes through `PGPASSWORD`, never the command line. **The tool must be the same major version as the server or newer** (a v16 `pg_dump` refuses a v17 server), so the installer ships it from the same PostgreSQL build. The installer sets `clinic.backup.command` to its own bundled `pg_dump.exe`. |
+| Where | `clinic.backup.directory` — on clinic servers the second SSD. Files `medclinic-YYYYMMDD-HHmmss.dump.enc` (encrypted, §13a); written as `.part` and renamed only on success; SHA-256 stored. |
+| Second copy | optional `clinic.backup.mirror-directory` (env `CLINIC_BACKUP_MIRROR_DIRECTORY`): a USB disk, second physical disk or network share. Each encrypted file is copied there with the same retention; the outcome is shown per run. |
 | Retention | Admin setting (3–365 days, default 30); the newest 3 files are always kept. |
 | Monitoring | history of runs (status, size, error); the Admin sees a banner when there is no successful backup for 36 hours. |
-| Offsite | encrypted copy to the Vendor Platform comes with M8. Until then: copy the folder to a USB drive regularly. |
+| Offline copy | the Vendor Platform runs on the same server for now, so an "offsite" upload would add nothing. Once a week staff copy the newest file to a USB disk that is then **unplugged** — the only protection against ransomware that deletes everything the server can reach. |
 
-**Restore (vendor only — replaces all current data):** stop the Clinic Server service; then
+### 13a. Backup encryption (2026-12)
+
+Goal: a backup is useless to anyone who steals it **or takes over the clinic server or the platform**.
+
+- Public-key encryption: the server stores only a public key (`backup_settings.public_key`) and can encrypt, never
+  decrypt. The private key is the owner's **recovery key** (`MCRK-` + 55 letters, with a typo checksum), shown once
+  to the Admin on the Backups page, printed on an A4 sheet and kept away from the server. It is never stored, logged
+  or audited (only its fingerprint is).
+- Construction (standard parts only): X25519 with a fresh key per file → HKDF-SHA256 → AES-256-GCM over 1 MiB chunks
+  with a counter nonce and a last-chunk flag (STREAM). A file cannot be read, changed, reordered or cut short without
+  detection. `pg_dump` writes to stdout and is encrypted on the fly: the plain dump never touches a disk.
+- No key, no backup: until the key is created every run fails with `backup.no_key` and the page shows a red card.
+- Replacing the key needs the current recovery key, so someone inside the Admin account cannot switch future backups
+  to a key of their own. A **lost** key is replaced only on the server itself:
+  `update backup_settings set public_key = null, key_created_at = null;` (psql), then create a new key in the UI.
+  Backups made with the lost key stay unreadable.
+- "Kalitni tekshirish" lets the owner confirm the paper key opens the backups (nothing stored; audited as checked).
+- The web app never serves backup files; the backup folder, mirror folder and pg_dump path are server config only.
+- Limits (honest): whoever controls the server already sees the live database; encryption protects the backups
+  themselves (stolen disk/USB, copied folder, leaked mirror). Deleting backups is countered only by the unplugged USB.
+
+**Decrypt (vendor, any PC with Java 21+):**
+`java -cp clinic-server.jar -Dloader.main=uz.medclinic.clinic.backup.application.BackupDecryptKt org.springframework.boot.loader.launch.PropertiesLauncher medclinic-….dump.enc medclinic-….dump`
+— asks for the recovery key on the console, writes the plain dump, refuses a wrong key or a damaged file. Verified with
+a real PostgreSQL 17 `pg_dump` → encrypt → decrypt → `pg_restore --list`.
+
+**Restore (vendor only — replaces all current data):** decrypt as above, stop the Clinic Server service; then
 `createdb -U <user> clinic_restored` and `pg_restore -U <user> --no-owner -d clinic_restored medclinic-….dump`; check it;
 then rename databases (or point `DB_URL` at the restored one) and start the service. Verified with PostgreSQL 17: a dump
 made with the program's arguments restores into an empty database with the data intact.
@@ -244,3 +372,123 @@ Admin per doctor); agents are not paid through the system, but the report **calc
 | Doctor pay | `PERCENT` of the amount the patient paid (after discount, rounded half up) or `FIXED` UZS per paid service; edited from the doctors tab (`PRICE_LIST_MANAGE`), audited. A doctor without a rule shows "not set" and earns 0. |
 | Excel | `GET /api/v1/reports/export` — the same figures, one sheet per table, headers in the user's language. |
 | Access | `REPORTS_VIEW` (Admin by default). Reports read only paid lines stored with the payment (service, group, doctor), so later price-list edits do not change past reports. |
+
+## 16. Operations (2026-12)
+
+Owner's request: the clinic has an operating theatre; at least plan and record operations.
+
+| Part | As built |
+|---|---|
+| Operating rooms | Admin (`SETTINGS_MANAGE`): add, rename, switch off; a room with planned operations ahead cannot be deleted. |
+| Plan | Reception (`VISIT_CREATE`) or a surgeon (`OPERATIONS_WORK`): patient, procedure, date/time and length, room, surgeon, assistants (names), anesthesiologist, anesthesia type, note. One operation at a time per room (overlaps refused, `operation.room_busy`). |
+| Close | The surgeon (`OPERATIONS_WORK`) marks it done with the actual start/end and the protocol; the protocol can be corrected on the same day by the surgeon; afterwards it is a record. Cancelling needs a reason. Everything is audited. |
+| Print | A4 protocol on the letterhead with the surgeon's signature. |
+| Roles | New role template **Jarroh / Surgeon** = doctor + `OPERATIONS_WORK` (new clinics; existing ones can add the permission to a role). |
+| Payment | Unchanged: Reception orders the operation's price-list service and the cashier takes the money. |
+
+## 17. Telegram reports (2026-12)
+
+The Admin connects the clinic's own bot (token from @BotFather; checked with Telegram, stored AES-GCM encrypted with
+the local secret key, never shown or logged again). Anyone with `REPORTS_VIEW` links their own Telegram with a
+one-time code (15 minutes, `/start CODE`); access is re-checked before every message (deactivated or demoted staff stop
+receiving). A daily summary goes out at the chosen time (default 21:00 Tashkent, sent late if the server was off);
+`/bugun`, `/kecha`, `/oy` answer on demand. Private chats only.
+
+Privacy: only totals leave the clinic (income by method, discounts, refunds, expenses, net, visit/patient counts, top
+5 services) — never patient names or data. Network: the clinic server needs outbound HTTPS to `api.telegram.org`
+(short polling every 5 s; no inbound port). Exception to "no user-facing text in the backend": bot messages have no
+screen of ours to translate codes, so they live in `resources/telegram/<lang>.properties` (uz-Latn, uz-Cyrl, ru).
+
+## 18. Security review (2026-12)
+
+Checked across both apps:
+
+| Area | State |
+|---|---|
+| Permissions | Every endpoint checks a permission (method or controller level); public ones are login/CSRF/me, the login-page settings and logo, first-run setup (refused once done), device API (device credential) and pairing claim (rate-limited). |
+| Data scoping | Doctors see only paid services, their own and room queues; lab work only for the lab; reports only with `REPORTS_VIEW`. |
+| SQL | All values are bound parameters; dynamic SQL uses fixed fragments only. |
+| XSS / browser | React escaping, no raw HTML; CSP `default-src 'self'`, `frame-ancestors 'none'`, same-origin referrer; uploads accept PNG/JPEG by content only (no SVG). |
+| Sessions | CSRF (SPA mode), HttpOnly cookies (Secure in production), idle + absolute timeouts, screen lock on shared PCs. |
+| Passwords | Delegating encoder (bcrypt); clinic min 4 (owner's decision), vendor min 8; login lock after 5 failures per login / 20 per IP for 15 min. |
+| Secrets | Vendor device token and Telegram token AES-GCM encrypted with a local key file; never logged; errors return codes only, no stack traces or messages. |
+| Logs | No patient data or secrets in log lines. |
+| Fixed now | Vendor API description (`/v3/api-docs`) was public on the internet-facing platform → off unless enabled; clinic license status showed clinic name, plan and user limit before sign-in → state only. |
+
+Handled by the installer (§22): HTTPS on the clinic LAN (the clinic's own name-constrained CA, trusted once per staff PC);
+PostgreSQL listening on localhost only; Windows firewall allowing the web ports from the local subnet only; the app
+running as LocalService. Done in the app: encrypted nightly backups with an offline recovery key (§13a);
+client addresses from the connection only (`forward-headers-strategy: none`: no proxy in front, so a LAN computer
+cannot fake `X-Forwarded-For` to dodge the per-computer login limit or change the audit log). Still open: the secret
+key file protected with DPAPI on top of the NTFS ACL; short passwords → keep the lockout, consider alerting the Admin (Telegram) on repeated lockouts;
+dependency updates.
+
+## 19. Owner dashboard (2026-12)
+
+For `REPORTS_VIEW`, the home page starts with: today's income (with % against yesterday), today by payment type,
+today's visits and new patients, occupied beds, today's operations; the month's income and net with a 30-day income
+bar chart; the month's top 5 doctors and services by income. Refreshes every minute. Data: `GET /api/v1/reports/dashboard`
+(reports module, using the cashier, inpatient and operations `api` interfaces).
+
+
+## 20. Stock (consumables)
+
+Kept deliberately simple: one list of items (name, unit, minimum), each with a balance that only movements change.
+
+- **Kirim (in)**: quantity, optional unit price and "from whom / invoice".
+- **Chiqim (out)**: quantity and, required, "to whom or where" (room, nurse). It never goes below zero (`stock.not_enough` with the balance left).
+- **Sanoq (count)**: the quantity found on the shelf becomes the balance; the history stores the difference with a required reason.
+- An item at or below its minimum is marked "Kam qoldi" (low), and the list can be filtered to low items only.
+- Only an empty item can be deleted (`stock.not_empty`); an inactive item takes counts only. Names are unique per branch (`stock.item_exists`).
+- Every change writes an audit row; each item keeps its last 200 movements with who and when.
+- Permission `STOCK_MANAGE` (Admin by default; give it to a nurse or storekeeper role as needed). Patient data is not involved.
+- Not included on purpose: automatic write-off per service, suppliers directory, batches/expiry dates. ASSUMPTION: add them only when the clinic asks.
+
+## 21. Salary (2026-12)
+
+- **Fixed monthly pay is the default**: each person has one agreed monthly amount ("Kelishilgan oylik"), 0 until the
+  Admin sets it.
+- **Paid for the days worked**: the month's fixed pay = agreed × days worked ÷ days in the month (half up), counted
+  from the registration date and stopping on deactivation; re-activation starts a new period. Employment periods are
+  kept in `staff_employment` by a trigger on `staff`, so they cannot drift from the staff record. The sheet shows
+  "days/days in month" under the amount when it is not a full month.
+- **Resigned staff are deactivated, never deleted**: a database trigger refuses `DELETE` on `staff` and
+  `staff_employment`, so their name stays on visits, payments, audit and salary history.
+- **Optional share of services**, ticked per person: a percentage of what patients paid for their services, or a sum per
+  paid service. It is the same pay rule the doctors' report uses (`doctor_pay_rule`), so both always agree; refunded
+  services do not count.
+- **Per month**: bonuses (+), advances (−, already paid out) and fines (−). Advances and fines need a note. Entries
+  are soft-deleted and audited with who/when.
+- **Sheet**: Pay = fixed (for the days worked) + share + bonuses − advances − fines; a negative total is shown as it is. Rows: all active
+  staff (the vendor's account never), plus anyone who worked part of that month or still has money in it. Excel export in the
+  Admin's language with a total row.
+- **Months**: only the current and the previous month can be changed; older months are history; future months do not
+  exist. The month comes from the server's clock, not the PC's.
+- **Permission** `SALARY_MANAGE` (Admin by default) for reading and changing: pay is private.
+- Shows only the agreed amounts: no tax/INPS withholding. Advances are not taken from the cash drawer automatically
+  (the cashier records the cash expense as today).
+- ASSUMPTION (ask the clinic): days are calendar days, so days off (e.g. Sundays) are paid.
+
+## 22. Windows installer (2026-12)
+
+Staff computers install nothing: the server serves the web app; staff open its address in Chrome/Edge. The installer is
+only for the one server computer.
+
+| Topic | As built |
+|---|---|
+| Build | `deploy/windows/installer/build.ps1` on Windows (CI: `.github/workflows/windows-installer.yml`) → `MedClinicServer-Setup-<version>.exe`. Third-party parts are pinned with SHA-256 in `components.psd1`: Temurin JRE 21, PostgreSQL 17 binaries (bin/lib/share only), WinSW 2.12. A release build refuses an empty license keyring (`-AllowNoLicenseKeys` only for test builds). |
+| Folders | Programs in `C:\Program Files\MedClinic` (`server\`, `pgsql\`); data in `C:\ProgramData\MedClinic` (`pgdata\`, `config\`, `data\`, `backups\`, `logs\`, `pre-update\`). |
+| Services | `MedClinicDB` (PostgreSQL, NetworkService, `listen_addresses = localhost`, port 5432 or the next free one) and `MedClinicServer` (the app via WinSW, LocalService, restarts on failure, depends on the database). Both start automatically. |
+| Power cut / crash | Both services start with Windows (no sign-in needed). Windows restarts either service after a crash (10 s, 30 s, then every 60 s; `Set-RestartOnFailure`, set by the installer as Administrator). PostgreSQL replays its log after an unclean stop; committed work is kept, an unfinished click is not. CI kills the app (back in ~22 s) and the database with its service process (back in ~15 s, crash recovery in the PostgreSQL log, data kept). Not covered: if only the PostgreSQL main process dies, its service (pg_ctl) reports a normal stop and Windows does not restart it (rare; a reboot or starting "MedClinicDB" fixes it). The machine itself must switch on when power returns: BIOS/UEFI "Restore on AC power loss" = On (name varies by maker), plus a UPS so most cuts never reach the server. |
+| Database | Created with `--locale-provider=icu --icu-locale=und` (UTF-8): Cyrillic/Latin lower-casing and sorting work the same on every Windows language. Random passwords; the app's password is in `config\clinic.properties`, the superuser's in `config\db-admin.properties` (Administrators only). |
+| Permissions | Data folder: SYSTEM and Administrators; the app account may read `config` and write `data`, `backups`, `logs`; only the database account may write `pgdata`. Accounts are set by SID, so Russian/Uzbek Windows works. |
+| Network | **https** on 443 (else 8443), address `https://<server-ip>`; plain http (80, or the port an existing install used) only redirects to it (`clinic.tls.http-redirect-port`, `HttpsRedirectConfig`). Firewall rule allows the local subnet only. A desktop shortcut on the server; the finish page lists the addresses for staff PCs. A new install gets https; an existing one keeps what it had until setup.exe runs with `/HTTPS=on` (or `/HTTPS=off` to go back to http). |
+| HTTPS certificate | `scripts\tls.ps1`. The server makes its own CA (LocalMachine\My, key not exportable, 10 years, **name constraints: only `localhost` and private addresses 10/8, 172.16/12, 192.168/16, 127/8**, so a stolen CA key cannot impersonate real websites) and a server certificate signed by it for `localhost`, 127.0.0.1 and the server's private IPv4 addresses (825 days) in `config\tls\server.p12`; no server key stays in the store. The CA is trusted on the server itself; for staff PCs `C:\Users\Public\Documents\MedClinic` holds `MedClinic-CA.cer` and `install-clinic-certificate.cmd` (run once per PC as administrator). The scheduled task *MedClinic certificate renewal* (SYSTEM, weekly and at startup) renews it under 180 days left or when the IP changed; the app reloads the file without a restart (`spring.ssl.bundle.jks.clinic.reload-on-update`). The login cookie is `Secure`. Give the server a fixed IP (DHCP reservation): a new IP is covered only after the renewal task ran. ASSUMPTION: Chrome/Edge accept 825-day certificates from a locally installed CA (the shorter limits are for public CAs); Firefox needs `security.enterprise_roots.enabled`. |
+| Update | Run a newer setup.exe: the app stops, the database is copied to `pre-update\` (two newest kept), program files are swapped (old ones kept as `server.previous`), the app starts and migrates. If it is not healthy within 10 minutes, the copy and the old files are restored and the old version is started again. The PostgreSQL major version is never changed in place (the setup refuses). |
+| Uninstall | Removes services, firewall rule, shortcut and programs; **never the data folder** (installing again reuses it). |
+| Vendor on the same server | The Vendor Platform has its own setup (`build.ps1 -Product Vendor`, `deploy/vendor/README.md`): its own folders, services (`MedClinicVendor`, `MedClinicVendorDB`) and PostgreSQL, 127.0.0.1:8080 only. Database, update and rollback steps are shared (`scripts\setup-lib.ps1`). CI installs both on one Windows Server, the clinic built with the key the vendor setup made, and licenses the clinic end to end. |
+| Settings | `config\clinic.properties`; the installer rewrites its own keys on each run but keeps the web ports, the keystore password, the backup folder and any line added by hand (e.g. `clinic.backup.mirror-directory`). Point `clinic.backup.directory` at the second disk and give LocalService modify rights there. |
+| Tested (CI, Windows Server 2022) | fresh install, web app and health reachable over https, http redirect, certificate checked by Windows (chain, name constraints), CA key not exportable, renewal (skipped while valid; forced renewal served without an app restart), service accounts, ICU, update over itself, a broken update rolling back, uninstall keeping data, reinstall over kept data. |
+
+Open points: each staff PC must trust the clinic CA once (until then the browser warns); pre-update copies are unencrypted but readable by Administrators only, like
+the database itself; automatic updates from the Vendor Platform are not built yet (updates = run the new setup.exe).

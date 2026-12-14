@@ -37,7 +37,11 @@ export function Receipt({ payment, clinic, copy }: { payment: Payment; clinic: P
       <Rule />
       {discount > 0 && <Row left={t("receipt.discount")} right={formatAmount(discount)} />}
       <Row left={<span className="text-[13px] font-bold">{t("receipt.total")}</span>} right={<span className="text-[13px] font-bold">{formatAmount(payment.amount)} {t("common.sum")}</span>} />
-      <Row left={t("receipt.method")} right={t(`paymentMethod.${payment.method}`)} />
+      {payment.parts.length > 1 ? (
+        payment.parts.map((part) => <Row key={part.method} left={t(`paymentMethod.${part.method}`)} right={formatAmount(part.amount)} />)
+      ) : (
+        payment.method && <Row left={t("receipt.method")} right={t(`paymentMethod.${payment.method}`)} />
+      )}
       <Row left={t("receipt.cashier")} right={payment.cashierName} />
       {clinic?.receiptFooter && (
         <>

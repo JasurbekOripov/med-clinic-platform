@@ -15,7 +15,7 @@ import type { Payment, PaymentMethod } from "@/api/types";
 const METHODS: PaymentMethod[] = ["CASH", "CARD", "TRANSFER"];
 
 /** The Admin fixes a wrongly chosen payment type (only while the cashier's shift is open), with a reason. */
-export function ChangeMethodDialog({ payment, onClose }: { payment: Payment; onClose: () => void }) {
+export function ChangeMethodDialog({ payment, onClose }: { payment: Payment & { method: PaymentMethod }; onClose: () => void }) {
   const { t } = useTranslation();
   const change = useChangePaymentMethod();
   const [to, setTo] = React.useState<PaymentMethod | null>(null);

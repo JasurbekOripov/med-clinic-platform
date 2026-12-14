@@ -72,9 +72,9 @@ class JdbcShiftRepository(private val jdbc: JdbcClient, private val clinic: Clin
         jdbc.sql(
             """
             select
-              coalesce((select sum(amount) from payment where shift_id = :s and method = 'CASH'), 0) as cash,
-              coalesce((select sum(amount) from payment where shift_id = :s and method = 'CARD'), 0) as card,
-              coalesce((select sum(amount) from payment where shift_id = :s and method = 'TRANSFER'), 0) as transfer,
+              coalesce((select sum(pp.amount) from payment_part pp join payment p on p.id = pp.payment_id where p.shift_id = :s and pp.method = 'CASH'), 0) as cash,
+              coalesce((select sum(pp.amount) from payment_part pp join payment p on p.id = pp.payment_id where p.shift_id = :s and pp.method = 'CARD'), 0) as card,
+              coalesce((select sum(pp.amount) from payment_part pp join payment p on p.id = pp.payment_id where p.shift_id = :s and pp.method = 'TRANSFER'), 0) as transfer,
               (select count(*) from payment where shift_id = :s) as payments,
               coalesce((select sum(amount) from refund where shift_id = :s), 0) as refunds,
               (select count(*) from refund where shift_id = :s) as refund_count,

@@ -1,6 +1,7 @@
 package uz.medclinic.clinic.identity
 
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
@@ -33,7 +34,8 @@ class IdentityApiTest : IntegrationTest() {
 
         mockMvc.get("/api/v1/roles") { with(asStaff(admin)) }.andExpect {
             status { isOk() }
-            jsonPath("$.length()") { value(7) }
+            jsonPath("$.length()") { value(RoleTemplate.entries.size) }
+            jsonPath("$[?(@.template == 'SURGEON')].permissions[*]") { value(org.hamcrest.Matchers.hasItem("OPERATIONS_WORK")) }
             jsonPath("$[?(@.template == 'ADMIN')].system") { value(true) }
             jsonPath("$[?(@.template == 'VENDOR_SUPPORT')].assignable") { value(false) }
             jsonPath("$[?(@.template == 'CASHIER')].permissions[*]") { value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("REFUND"))) }
@@ -191,6 +193,23 @@ class IdentityApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `a forged X-Forwarded-For header cannot dodge the per-computer login limit`() {
+        // No proxy sits in front of the clinic server: the address is the connection's, never a header's.
+        repeat(20) { i ->
+            mockMvc.post("/api/v1/auth/login") {
+                with(anonymousCsrf()); header("X-Forwarded-For", "10.0.0.${i + 1}")
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"login":"guess${i / 5}","password":"wrong-$i"}"""
+            }.andExpect { status { isUnauthorized() } }
+        }
+        mockMvc.post("/api/v1/auth/login") {
+            with(anonymousCsrf()); header("X-Forwarded-For", "10.0.0.99")
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"login":"guess9","password":"wrong"}"""
+        }.andExpect { status { isTooManyRequests() } }
+    }
+
+    @Test
     fun `staff search finds by name, login and phone digits`() {
         val admin = createStaff()
         createVia(login = "dilnoza", template = RoleTemplate.RECEPTION).andExpect { status { isCreated() } }
@@ -200,4 +219,20 @@ class IdentityApiTest : IntegrationTest() {
         mockMvc.get("/api/v1/staff?q=112 23") { with(asStaff(admin)) }.andExpect { jsonPath("$.totalItems") { value(1) } }
         mockMvc.get("/api/v1/staff?q=50%25") { with(asStaff(admin)) }.andExpect { jsonPath("$.totalItems") { value(0) } }
     }
+
+    @Test
+    fun `resigned staff are kept - the database refuses to delete staff or their work history`() {
+        val member = createStaff("leaver", RoleTemplate.NURSE)
+        val admin = createStaff()
+        mockMvc.post("/api/v1/staff/${member.id}/deactivate") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = """{"version":0}"""
+        }.andExpect { jsonPath("$.active") { value(false) } }
+
+        assertThatThrownBy { jdbc.sql("delete from staff where id = :id").param("id", member.id).update() }
+            .hasMessageContaining("never deleted")
+        assertThatThrownBy { jdbc.sql("delete from staff_employment where staff_id = :id").param("id", member.id).update() }
+            .hasMessageContaining("never deleted")
+        assertThat(jdbc.sql("select active from staff where id = :id").param("id", member.id).query(Boolean::class.java).single()).isFalse()
+    }
+
 }

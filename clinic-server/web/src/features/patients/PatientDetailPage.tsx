@@ -16,6 +16,7 @@ import { ConclusionEditor } from "@/features/conclusions/ConclusionEditor";
 import { PatientConclusions, usePrintConclusion } from "@/features/conclusions/PatientConclusions";
 import { AdmitDialog } from "@/features/inpatient/InpatientPage";
 import { PatientLabResults } from "@/features/lab/PatientLabResults";
+import { PatientOperations } from "@/features/operations/PatientOperations";
 import { PatientVisits } from "@/features/visits/PatientVisits";
 import { ageOn } from "./age";
 import { PatientDialog } from "./PatientDialog";
@@ -87,6 +88,7 @@ function PatientBody({ p }: { p: Patient }) {
       </Card>
       {canReadConclusions && <PatientConclusions patient={p} query={conclusions} />}
       {(canReadConclusions || can("LAB_WORK")) && <PatientLabResults patientId={p.id} />}
+      <PatientOperations patientId={p.id} />
       <PatientVisits
         patientId={p.id}
         conclusions={can("CONSULTATION_WRITE") ? { concluded, meId: me.data?.id, write: setWriting } : undefined}

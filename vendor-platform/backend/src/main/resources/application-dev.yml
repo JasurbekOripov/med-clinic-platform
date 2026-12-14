@@ -8,6 +8,8 @@ vendor:
       private-key-path: ${LICENSE_SIGNING_KEY_PATH:./.dev-keys/vendor-license.pem}
       generate-if-missing: true
 springdoc:
+  api-docs:
+    enabled: true
   swagger-ui:
     enabled: true
 logging:

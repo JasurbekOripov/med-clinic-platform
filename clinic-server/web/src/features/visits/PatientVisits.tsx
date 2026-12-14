@@ -5,9 +5,11 @@ import { EmptyState, ErrorState, Spinner } from "@medclinic/web-ui/components/Co
 import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Card } from "@medclinic/web-ui/components/ui/card";
 import { usePatientVisits } from "@/api/hooks";
+import type { Visit } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 import { OrderServicesDialog } from "./OrderServicesDialog";
 import { type ConclusionAction, VisitCard } from "./VisitCard";
+import { VisitCheckDialog } from "./VisitCheckDialog";
 
 /** Visits on the patient page. What each person sees is decided by the server (unpaid services stay hidden from doctors). */
 export function PatientVisits({ patientId, conclusions }: { patientId: string; conclusions?: ConclusionAction }) {
@@ -15,6 +17,7 @@ export function PatientVisits({ patientId, conclusions }: { patientId: string; c
   const { can } = usePermissions();
   const { data, isPending, error, refetch } = usePatientVisits(patientId);
   const [creating, setCreating] = React.useState(false);
+  const [check, setCheck] = React.useState<Visit | null>(null);
 
   return (
     <section>
@@ -43,7 +46,8 @@ export function PatientVisits({ patientId, conclusions }: { patientId: string; c
           ))}
         </div>
       )}
-      {creating && <OrderServicesDialog patientId={patientId} onClose={() => setCreating(false)} />}
+      {creating && <OrderServicesDialog patientId={patientId} onSaved={setCheck} onClose={() => setCreating(false)} />}
+      {check && <VisitCheckDialog visit={check} onClose={() => setCheck(null)} />}
     </section>
   );
 }

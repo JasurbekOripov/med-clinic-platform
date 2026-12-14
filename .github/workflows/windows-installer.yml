@@ -1,0 +1,442 @@
+# Builds the Clinic Server and Vendor Platform setups and tests them on clean Windows Servers. Clinic: install, update
+# over itself, a failing update that must roll back, uninstall (data kept) and install again over the kept data.
+# Vendor (no Docker): install, a clinic built with the vendor's key installed next to it, paired and licensed, then
+# backup, crash recovery, update and uninstall.
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'deploy/windows/installer/**'
+      - '.github/workflows/windows-installer.yml'
+
+permissions:
+  contents: read
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+
+jobs:
+  build-and-test:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        # Windows PowerShell 5.1: the same PowerShell the scripts meet on a clinic server.
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          # v5 turns on pnpm caching by itself when package.json names pnpm; pnpm only arrives later (corepack in build.ps1).
+          package-manager-cache: false
+
+      - name: Inno Setup 6.3+
+        run: choco upgrade innosetup -y --no-progress
+
+      - name: Build setup.exe (test build, no vendor license key)
+        run: deploy\windows\installer\build.ps1 -AllowNoLicenseKeys
+
+      - name: Install
+        run: |
+          $setup = Get-ChildItem deploy\windows\installer\out\MedClinicServer-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=setup-1.log' -Wait -PassThru
+          Get-Content "$env:ProgramData\MedClinic\install-result.txt"
+          if ($p.ExitCode -ne 0 -or (Get-Content "$env:ProgramData\MedClinic\install-result.txt" -First 1) -ne 'OK') { throw 'install failed' }
+
+      - name: Check the installed server
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim().Replace('localhost', '127.0.0.1')
+          Write-Host "Server: $url"
+          [Text.Encoding]::UTF8.GetString((Invoke-WebRequest "$url/actuator/health" -UseBasicParsing).RawContentStream.ToArray())
+          $page = Invoke-WebRequest "$url/" -UseBasicParsing
+          if ($page.Content -notmatch 'id="root"') { throw 'web app not served' }
+          (Invoke-WebRequest "$url/api/v1/license/status" -UseBasicParsing).Content
+          Get-CimInstance Win32_Service -Filter "Name='MedClinicServer' or Name='MedClinicDB'" | Format-Table Name, State, StartMode, StartName -AutoSize
+          $app = Get-CimInstance Win32_Service -Filter "Name='MedClinicServer'"
+          if ($app.StartName -ne 'NT AUTHORITY\LocalService' -or $app.StartMode -ne 'Auto') { throw "unexpected app service: $($app.StartName) $($app.StartMode)" }
+          Get-NetFirewallRule -Name MedClinicServer-HTTP | Get-NetFirewallAddressFilter | Format-List RemoteAddress
+          # The database listens on localhost only and sorts/lowercases Cyrillic correctly (ICU).
+          $admin = Get-Content "$env:ProgramData\MedClinic\config\db-admin.properties"
+          $env:PGPASSWORD = ($admin | Where-Object { $_ -like 'password=*' }).Substring(9)
+          $port = ($admin | Where-Object { $_ -like 'port=*' }).Substring(5)
+          $psql = 'C:\Program Files\MedClinic\pgsql\bin\psql.exe'
+          $lower = & $psql -h localhost -p $port -U postgres -d clinic -Atc "select lower('DILNOZA ' || chr(1044) || chr(1048))"
+          Write-Host "lower: $lower"
+          if ($lower -ne ('dilnoza ' + [char]1076 + [char]1080)) { throw 'ICU lower() does not handle Cyrillic' }
+          & $psql -h localhost -p $port -U postgres -d clinic -Atc "show listen_addresses; select count(*) from flyway_schema_history"
+          & $psql -h localhost -p $port -U postgres -d clinic -c "create table installer_marker(x int); insert into installer_marker values (42)"
+          # The app account cannot read the database superuser password.
+          icacls "$env:ProgramData\MedClinic\config\db-admin.properties"
+
+      - name: HTTPS with the clinic's own certificate
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $data = "$env:ProgramData\MedClinic"
+          $url = (Get-Content "$data\address.txt" -First 1).Trim()
+          if ($url -notlike 'https://*') { throw "a new install must use https, got $url" }
+          $config = Get-Content "$data\config\clinic.properties"
+          if ($config -notcontains 'clinic.security.session-cookie-secure=true') { throw 'session cookie not Secure' }
+          # Plain http only redirects to https. The installer leaves it out when port 80 is taken (as on these runners:
+          # HTTP.sys holds it), and says so in its log.
+          $redirect = ($config | Where-Object { $_ -like 'clinic.tls.http-redirect-port=*' }) -replace '^[^=]*=', ''
+          if ($redirect) {
+            $req = [Net.HttpWebRequest]::Create("http://127.0.0.1:$redirect/login"); $req.AllowAutoRedirect = $false; $req.Proxy = $null
+            $res = $req.GetResponse(); $location = $res.Headers['Location']; $code = [int]$res.StatusCode; $res.Close()
+            Write-Host "http $redirect -> $code $location"
+            if ($code -ne 302 -or $location -notlike 'https://127.0.0.1/*') { throw 'http does not redirect to https' }
+          } else {
+            Write-Host 'no http redirect port (port 80 was taken)'
+          }
+          # The certificate as a browser sees it (Windows checks chain, name constraints and the address).
+          function Get-ServedCertificate {
+            $tcp = New-Object Net.Sockets.TcpClient('127.0.0.1', 443)
+            try {
+              $ssl = New-Object Net.Security.SslStream($tcp.GetStream(), $false)
+              $ssl.AuthenticateAsClient('127.0.0.1')
+              return New-Object Security.Cryptography.X509Certificates.X509Certificate2($ssl.RemoteCertificate)
+            } finally { $tcp.Close() }
+          }
+          $before = Get-ServedCertificate
+          $before | Format-List Subject, Issuer, NotAfter, Thumbprint
+          $ca = Get-ChildItem Cert:\LocalMachine\My | Where-Object FriendlyName -eq 'MedClinic Local CA'
+          if (@($ca).Count -ne 1) { throw 'expected exactly one clinic CA' }
+          $exportable = $true; try { [void]$ca.Export('Pfx', 'x') } catch { $exportable = $false }
+          if ($exportable) { throw 'the CA key can be exported' }
+          if (Get-ChildItem Cert:\LocalMachine\My | Where-Object FriendlyName -eq 'MedClinic Server') { throw 'server key left in the store' }
+          certutil -dump "$env:PUBLIC\Documents\MedClinic\MedClinic-CA.cer" | Select-String 'Name Constraints|Permitted|Subject:' -Context 0,1
+          if (-not (Test-Path "$env:PUBLIC\Documents\MedClinic\install-clinic-certificate.cmd")) { throw 'no staff certificate installer' }
+          if (-not (Get-ScheduledTask -TaskName 'MedClinic certificate renewal' -ErrorAction SilentlyContinue)) { throw 'no renewal task' }
+          # Renewal: nothing to do while valid; forced, the running app picks up the new file without a restart.
+          & powershell -NoProfile -ExecutionPolicy Bypass -File 'C:\Program Files\MedClinic\scripts\renew-certificate.ps1'
+          if ($LASTEXITCODE -ne 0) { throw 'renewal check failed' }
+          if ((Get-ServedCertificate).Thumbprint -ne $before.Thumbprint) { throw 'renewed without a reason' }
+          $pid1 = (Get-CimInstance Win32_Service -Filter "Name='MedClinicServer'").ProcessId
+          & powershell -NoProfile -ExecutionPolicy Bypass -File 'C:\Program Files\MedClinic\scripts\renew-certificate.ps1' -Force
+          if ($LASTEXITCODE -ne 0) { throw 'forced renewal failed' }
+          $deadline = (Get-Date).AddSeconds(90)
+          while ((Get-ServedCertificate).Thumbprint -eq $before.Thumbprint) {
+            if ((Get-Date) -gt $deadline) { throw 'the app did not reload the renewed certificate' }
+            Start-Sleep -Seconds 5
+          }
+          if ((Get-CimInstance Win32_Service -Filter "Name='MedClinicServer'").ProcessId -ne $pid1) { throw 'the app restarted' }
+          Write-Host 'renewed certificate served without a restart'
+
+      - name: Crash and power-cut recovery
+        run: |
+          # A runner cannot be rebooted, so a power cut is simulated: processes are killed without any clean shutdown.
+          # Windows must start them again by itself, PostgreSQL must recover from its log and keep committed data.
+          $ErrorActionPreference = 'Stop'
+          $url = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim().Replace('localhost', '127.0.0.1')
+          function Wait-Up([string] $what) {
+            $started = Get-Date
+            while ($true) {
+              # The actuator content type comes back as bytes in Windows PowerShell 5.1: decode it before matching.
+              try {
+                $raw = (Invoke-WebRequest "$url/actuator/health" -UseBasicParsing -TimeoutSec 5).RawContentStream.ToArray()
+                if ([Text.Encoding]::UTF8.GetString($raw) -match '"UP"') { break }
+              } catch { }
+              if ((Get-Date) -gt $started.AddMinutes(5)) {
+                Get-Service MedClinicServer, MedClinicDB | Format-Table Name, Status -AutoSize
+                throw "$what`: not healthy again within 5 minutes" }
+              Start-Sleep -Seconds 5
+            }
+            Write-Host ("{0}: healthy again after {1:n0} s" -f $what, ((Get-Date) - $started).TotalSeconds)
+          }
+          # Both services start with Windows, i.e. after the power comes back, without anyone signing in.
+          Get-CimInstance Win32_Service -Filter "Name='MedClinicServer' or Name='MedClinicDB'" | ForEach-Object {
+            if ($_.StartMode -ne 'Auto') { throw "$($_.Name) does not start with Windows" } }
+          sc.exe qfailure MedClinicServer
+          sc.exe qfailure MedClinicDB
+          # 1. The app dies.
+          Get-Process java | Where-Object { $_.Path -like 'C:\Program Files\MedClinic\server\*' } | Stop-Process -Force
+          Wait-Up 'app killed'
+          # 2. Power cut for the database: service process first (Windows sees a crash), then PostgreSQL itself, with
+          # no checkpoint and no clean shutdown. (Killing only PostgreSQL makes pg_ctl report a normal stop, which
+          # Windows does not restart: see docs §22.)
+          $dbService = (Get-CimInstance Win32_Service -Filter "Name='MedClinicDB'").ProcessId
+          Stop-Process -Id $dbService -Force
+          Get-Process postgres -ErrorAction SilentlyContinue | Stop-Process -Force
+          Wait-Up 'database killed'
+          $recovery = Select-String -Path "$env:ProgramData\MedClinic\pgdata\log\*.log" -Pattern 'not properly shut down|automatic recovery|redo done'
+          $recovery | Select-Object -Last 3 | ForEach-Object { Write-Host $_.Line }
+          if (-not $recovery) { throw 'PostgreSQL did not run crash recovery' }
+          $admin = Get-Content "$env:ProgramData\MedClinic\config\db-admin.properties"
+          $env:PGPASSWORD = ($admin | Where-Object { $_ -like 'password=*' }).Substring(9)
+          $port = ($admin | Where-Object { $_ -like 'port=*' }).Substring(5)
+          $marker = & 'C:\Program Files\MedClinic\pgsql\bin\psql.exe' -h localhost -p $port -U postgres -d clinic -Atc 'select x from installer_marker'
+          if ($marker -ne '42') { throw "committed data lost: '$marker'" }
+          Write-Host 'committed data kept'
+
+      - name: Update over the installed version
+        run: |
+          $setup = Get-ChildItem deploy\windows\installer\out\MedClinicServer-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=setup-2.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Get-Content "$env:ProgramData\MedClinic\install-result.txt" -First 1) -ne 'OK') { throw 'update failed' }
+          Get-ChildItem "$env:ProgramData\MedClinic\pre-update" | Format-Table Name, Length
+          if (-not (Get-ChildItem "$env:ProgramData\MedClinic\pre-update\*.dump")) { throw 'no database copy before the update' }
+          if (-not (Test-Path 'C:\Program Files\MedClinic\server.previous')) { throw 'previous version not kept' }
+
+      - name: A broken update rolls back
+        run: |
+          # Fake a new version whose jar cannot start, run the update script directly with a short timeout.
+          $app = 'C:\Program Files\MedClinic'
+          New-Item -ItemType Directory -Force "$app\staging\server\app" | Out-Null
+          Copy-Item "$app\server\*" "$app\staging\server" -Recurse -Exclude app
+          Set-Content "$app\staging\server\app\clinic-server.jar" 'not a jar'
+          Copy-Item "$app\pgsql" "$app\staging\pgsql" -Recurse
+          & powershell -NoProfile -ExecutionPolicy Bypass -File "$app\scripts\install.ps1" -AppDir $app -Version 9.9.9 -HealthTimeoutSeconds 60
+          $code = $LASTEXITCODE
+          $result = Get-Content "$env:ProgramData\MedClinic\install-result.txt" -Raw
+          Write-Host $result
+          if ($code -eq 0 -or $result -notmatch 'previous version was restored and is running') { throw 'no rollback' }
+          $url = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim().Replace('localhost', '127.0.0.1')
+          $health = Invoke-WebRequest "$url/actuator/health" -UseBasicParsing
+          if ($health.StatusCode -ne 200) { throw 'old version not healthy after rollback' }
+          $version = Get-Content "$env:ProgramData\MedClinic\config\installed-version.txt"
+          Write-Host "Running again; installed version: $version"
+          # The failed update ended with exit code 1 on purpose; GitHub would read it as this step's result.
+          $global:LASTEXITCODE = 0
+
+      - name: Uninstall keeps the data, installing again reuses it
+        run: |
+          $p = Start-Process 'C:\Program Files\MedClinic\unins000.exe' '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'uninstall failed' }
+          if (Get-Service MedClinicServer, MedClinicDB -ErrorAction SilentlyContinue) { throw 'services left behind' }
+          if (-not (Test-Path "$env:ProgramData\MedClinic\pgdata\PG_VERSION")) { throw 'data was deleted' }
+          $setup = Get-ChildItem deploy\windows\installer\out\MedClinicServer-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=setup-3.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Get-Content "$env:ProgramData\MedClinic\install-result.txt" -First 1) -ne 'OK') { throw 'reinstall failed' }
+          $admin = Get-Content "$env:ProgramData\MedClinic\config\db-admin.properties"
+          $env:PGPASSWORD = ($admin | Where-Object { $_ -like 'password=*' }).Substring(9)
+          $port = ($admin | Where-Object { $_ -like 'port=*' }).Substring(5)
+          $marker = & 'C:\Program Files\MedClinic\pgsql\bin\psql.exe' -h localhost -p $port -U postgres -d clinic -Atc 'select x from installer_marker'
+          if ($marker -ne '42') { throw "data not kept: '$marker'" }
+
+      - name: Logs
+        if: always()
+        run: |
+          Get-ChildItem "$env:ProgramData\MedClinic\logs" -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host "===== $($_.Name)"; Get-Content $_.FullName -Tail 80 }
+          Get-Content setup-*.log -Tail 40 -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v5
+        if: success()
+        with:
+          name: MedClinicServer-Setup
+          path: deploy/windows/installer/out/*.exe
+          retention-days: 14
+
+  # The Vendor Platform as a Windows service (no Docker) on the same computer as a Clinic Server that trusts the key the
+  # vendor setup created: the first-clinic flow end to end (pair, license), then crash, update, backup and uninstall.
+  vendor-and-clinic:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: powershell
+    env:
+      VENDOR_DATA: C:\ProgramData\MedClinicVendor
+      VENDOR_APP: C:\Program Files\MedClinicVendor
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Inno Setup 6.3+
+        run: choco upgrade innosetup -y --no-progress
+
+      - name: Build the vendor setup
+        run: deploy\windows\installer\build.ps1 -Product Vendor
+
+      - name: Install the vendor
+        run: |
+          $setup = Get-ChildItem deploy\windows\installer\out\MedClinicVendor-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=vendor-setup-1.log' -Wait -PassThru
+          Get-Content "$env:VENDOR_DATA\install-result.txt"
+          if ($p.ExitCode -ne 0 -or (Get-Content "$env:VENDOR_DATA\install-result.txt" -First 1) -ne 'OK') { throw 'vendor install failed' }
+
+      - name: Check the installed vendor
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = (Get-Content "$env:VENDOR_DATA\address.txt" -First 1).Trim()
+          if ($url -ne 'http://localhost:8080') { throw "unexpected vendor address $url" }
+          [Text.Encoding]::UTF8.GetString((Invoke-WebRequest 'http://127.0.0.1:8080/actuator/health' -UseBasicParsing).RawContentStream.ToArray())
+          if ((Invoke-WebRequest 'http://127.0.0.1:8080/' -UseBasicParsing).Content -notmatch 'id="root"') { throw 'console not served' }
+          # Nothing of the vendor is reachable from the network: loopback only, no firewall rule.
+          $listen = @(Get-NetTCPConnection -State Listen -LocalPort 8080)
+          $listen | Format-Table LocalAddress, LocalPort, OwningProcess -AutoSize
+          if ($listen | Where-Object { $_.LocalAddress -ne '127.0.0.1' }) { throw 'the vendor listens beyond 127.0.0.1' }
+          if (Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'MedClinicVendor*' }) { throw 'unexpected firewall rule' }
+          Get-CimInstance Win32_Service -Filter "Name='MedClinicVendor' or Name='MedClinicVendorDB'" | Format-Table Name, State, StartMode, StartName -AutoSize
+          $app = Get-CimInstance Win32_Service -Filter "Name='MedClinicVendor'"
+          if ($app.StartName -ne 'NT AUTHORITY\LocalService' -or $app.StartMode -ne 'Auto') { throw "unexpected app service: $($app.StartName) $($app.StartMode)" }
+          if ((Get-CimInstance Win32_Service -Filter "Name='MedClinicVendorDB'").StartMode -ne 'Auto') { throw 'database does not start with Windows' }
+          # Signing key: created once, readable by the app account, not by ordinary users.
+          $line = (Get-Content "$env:VENDOR_DATA\keys\keyring-line.txt").Trim()
+          if ($line -notmatch '^vk-\d{4}-[0-9a-f]{6}=MCow[A-Za-z0-9+/=]+$') { throw "unexpected keyring line" }
+          Write-Host "key id: $($line.Split('=')[0])"
+          $acl = icacls "$env:VENDOR_DATA\keys\vendor-license.pem"
+          $acl
+          if ($acl -match 'BUILTIN\\Users|Everyone|Authenticated Users') { throw 'the signing key is readable by ordinary users' }
+          if (-not ($acl -match 'LOCAL SERVICE')) { throw 'the app account cannot read the signing key' }
+          # The starting password is for Administrators only and never in a log.
+          $start = (Select-String -Path "$env:VENDOR_DATA\first-login.txt" -Pattern '^Starting password: (\S+)').Matches[0].Groups[1].Value
+          if (-not $start) { throw 'no starting password' }
+          icacls "$env:VENDOR_DATA\first-login.txt"
+          if (Select-String -Path "$env:VENDOR_DATA\logs\*" -SimpleMatch $start -List) { throw 'the starting password is in a log' }
+          if (-not (Get-ScheduledTask -TaskName 'MedClinic Vendor backup' -ErrorAction SilentlyContinue)) { throw 'no backup task' }
+
+      - name: Vendor sign-in, clinic, license and pairing code
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . deploy\windows\installer\test\ApiClient.ps1
+          $start = (Select-String -Path "$env:VENDOR_DATA\first-login.txt" -Pattern '^Starting password: (\S+)').Matches[0].Groups[1].Value
+          $v = New-ApiSession 'http://localhost:8080'
+          Assert-Status (Invoke-Api $v POST '/api/v1/auth/login' @{ login = 'owner'; password = $start }) 200 'owner sign-in'
+          Assert-Status (Invoke-Api $v GET '/api/v1/clinics') 403 'before the password change'
+          $ownerPassword = [guid]::NewGuid().ToString('N')
+          Set-Content "$env:RUNNER_TEMP\owner-password.txt" $ownerPassword
+          Assert-Status (Invoke-Api $v POST '/api/v1/auth/password' @{ currentPassword = $start; newPassword = $ownerPassword }) 200 'password change'
+          $v = New-ApiSession 'http://localhost:8080'
+          Assert-Status (Invoke-Api $v POST '/api/v1/auth/login' @{ login = 'owner'; password = $ownerPassword }) 200 'sign-in with the own password'
+          $keys = Invoke-Api $v GET '/api/v1/license-keys'
+          Assert-Status $keys 200 'license keys'
+          $keyId, $base64 = (Get-Content "$env:VENDOR_DATA\keys\keyring-line.txt").Trim().Split('=', 2)
+          if ($keys.Json.$keyId -ne $base64) { throw 'the served public key differs from keyring-line.txt' }
+          $clinic = Invoke-Api $v POST '/api/v1/clinics' @{ name = 'CI klinika'; legalName = 'CI klinika MChJ'; ownerName = 'CI'; phone = '+998901234567'; address = 'Qarshi'; region = 'KASHKADARYA' }
+          Assert-Status $clinic 201 'clinic'
+          $branch = Invoke-Api $v POST "/api/v1/clinics/$($clinic.Json.id)/branches" @{ name = 'Asosiy filial' }
+          Assert-Status $branch 201 'branch'
+          $today = Get-Date
+          Assert-Status (Invoke-Api $v POST "/api/v1/clinics/$($clinic.Json.id)/licenses" @{ plan = 'STANDARD'; modules = @('REGISTRATION', 'CASHIER', 'LAB')
+            maxUsers = 10; maxBranches = 1; startsOn = $today.AddDays(-1).ToString('yyyy-MM-dd'); endsOn = $today.AddYears(1).ToString('yyyy-MM-dd'); expiryGraceDays = 14 }) 201 'license'
+          $code = Invoke-Api $v POST "/api/v1/branches/$($branch.Json.id)/pairing-codes"
+          Assert-Status $code 201 'pairing code'
+          Set-Content "$env:RUNNER_TEMP\pairing-code.txt" $code.Json.code
+
+      - name: Build the clinic setup trusting the vendor's key (release build)
+        run: |
+          # As a real release: the vendor's public key line goes into the keyring; no -AllowNoLicenseKeys.
+          Add-Content clinic-server\backend\src\main\resources\license\keyring.properties (Get-Content "$env:VENDOR_DATA\keys\keyring-line.txt")
+          deploy\windows\installer\build.ps1
+
+      - name: Install the clinic next to the vendor, pair and license it
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Get-ChildItem deploy\windows\installer\out\MedClinicServer-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=clinic-setup.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Get-Content "$env:ProgramData\MedClinic\install-result.txt" -First 1) -ne 'OK') { throw 'clinic install failed' }
+          Get-Service MedClinicServer, MedClinicDB, MedClinicVendor, MedClinicVendorDB | Format-Table Name, Status -AutoSize
+          . deploy\windows\installer\test\ApiClient.ps1
+          $clinicUrl = (Get-Content "$env:ProgramData\MedClinic\address.txt" -First 1).Trim().Replace('localhost', '127.0.0.1')
+          $k = New-ApiSession $clinicUrl
+          $code = (Get-Content "$env:RUNNER_TEMP\pairing-code.txt").Trim()
+          Assert-Status (Invoke-Api $k POST '/api/v1/setup/pair' @{ vendorUrl = 'http://localhost:8080'; code = $code }) 200 'clinic paired with the vendor'
+          $adminPassword = [guid]::NewGuid().ToString('N')
+          Assert-Status (Invoke-Api $k POST '/api/v1/setup/admin' @{ fullName = 'CI Admin'; login = 'admin'; password = $adminPassword; vendorSupportPassword = [guid]::NewGuid().ToString('N') }) 200, 201 'first admin'
+          $status = Invoke-Api $k GET '/api/v1/license/status'
+          Assert-Status $status 200 'license status'
+          Write-Host "license on the clinic: $($status.Json.state)"
+          if ($status.Json.state -ne 'ACTIVE') { throw 'the clinic does not accept the license signed by the vendor' }
+
+      - name: Vendor nightly backup
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Start-ScheduledTask -TaskName 'MedClinic Vendor backup'
+          $deadline = (Get-Date).AddMinutes(5)
+          do { Start-Sleep -Seconds 5 } while ((Get-ScheduledTask -TaskName 'MedClinic Vendor backup').State -eq 'Running' -and (Get-Date) -lt $deadline)
+          Get-Content "$env:VENDOR_DATA\last-backup.txt"
+          if ((Get-Content "$env:VENDOR_DATA\last-backup.txt" -First 1) -notlike 'OK *') { Get-Content "$env:VENDOR_DATA\logs\backup.log" -Tail 40; throw 'backup failed' }
+          Get-ChildItem "$env:VENDOR_DATA\backups" -Recurse | Format-Table FullName, Length
+          if (-not (Get-ChildItem "$env:VENDOR_DATA\backups\vendor-*.dump")) { throw 'no dump' }
+          if (-not (Test-Path "$env:VENDOR_DATA\backups\signing-key\vendor-license.pem")) { throw 'no copy of the signing key' }
+          if (Get-ChildItem "$env:VENDOR_DATA\backups\*.part") { throw 'unfinished copy left' }
+
+      - name: Vendor crash and power-cut recovery
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Wait-Up([string] $what) {
+            $started = Get-Date
+            while ($true) {
+              try {
+                $raw = (Invoke-WebRequest 'http://127.0.0.1:8080/actuator/health' -UseBasicParsing -TimeoutSec 5).RawContentStream.ToArray()
+                if ([Text.Encoding]::UTF8.GetString($raw) -match '"UP"') { break }
+              } catch { }
+              if ((Get-Date) -gt $started.AddMinutes(5)) { Get-Service MedClinicVendor, MedClinicVendorDB | Format-Table Name, Status; throw "$what`: not healthy again within 5 minutes" }
+              Start-Sleep -Seconds 5
+            }
+            Write-Host ("{0}: healthy again after {1:n0} s" -f $what, ((Get-Date) - $started).TotalSeconds)
+          }
+          sc.exe qfailure MedClinicVendor
+          Get-Process java | Where-Object { $_.Path -like "$env:VENDOR_APP\server\*" } | Stop-Process -Force
+          Wait-Up 'vendor app killed'
+          Stop-Process -Id (Get-CimInstance Win32_Service -Filter "Name='MedClinicVendorDB'").ProcessId -Force
+          Get-Process postgres | Where-Object { $_.Path -like "$env:VENDOR_APP\pgsql\*" } | Stop-Process -Force
+          Wait-Up 'vendor database killed'
+          # The clinic's own database was not touched by the vendor's crash.
+          if ((Get-Service MedClinicDB).Status -ne 'Running') { throw 'clinic database affected' }
+
+      - name: Vendor update keeps the key and removes the starting password
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $before = Get-Content "$env:VENDOR_DATA\keys\keyring-line.txt"
+          $setup = Get-ChildItem deploy\windows\installer\out\MedClinicVendor-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=vendor-setup-2.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Get-Content "$env:VENDOR_DATA\install-result.txt" -First 1) -ne 'OK') { throw 'vendor update failed' }
+          if ((Get-Content "$env:VENDOR_DATA\keys\keyring-line.txt") -ne $before) { throw 'the update changed the signing key' }
+          if (-not (Get-ChildItem "$env:VENDOR_DATA\pre-update\*.dump")) { throw 'no database copy before the update' }
+          if (Test-Path "$env:VENDOR_DATA\first-login.txt") { throw 'starting password file left after the owner set a password' }
+          if (Select-String -Path "$env:VENDOR_DATA\config\vendor.properties" -Pattern 'bootstrap-owner.password') { throw 'starting password left in the config' }
+
+      - name: Vendor uninstall keeps data and key, installing again reuses them
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $before = Get-Content "$env:VENDOR_DATA\keys\keyring-line.txt"
+          $p = Start-Process "$env:VENDOR_APP\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'uninstall failed' }
+          if (Get-Service MedClinicVendor, MedClinicVendorDB -ErrorAction SilentlyContinue) { throw 'services left behind' }
+          if (Get-ScheduledTask -TaskName 'MedClinic Vendor backup' -ErrorAction SilentlyContinue) { throw 'backup task left behind' }
+          if (-not (Test-Path "$env:VENDOR_DATA\keys\vendor-license.pem")) { throw 'the signing key was deleted' }
+          if ((Get-Service MedClinicServer).Status -ne 'Running') { throw 'the clinic was affected' }
+          $setup = Get-ChildItem deploy\windows\installer\out\MedClinicVendor-Setup-*.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=vendor-setup-3.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Get-Content "$env:VENDOR_DATA\install-result.txt" -First 1) -ne 'OK') { throw 'vendor reinstall failed' }
+          if ((Get-Content "$env:VENDOR_DATA\keys\keyring-line.txt") -ne $before) { throw 'the reinstall changed the signing key' }
+          . deploy\windows\installer\test\ApiClient.ps1
+          $v = New-ApiSession 'http://localhost:8080'
+          Assert-Status (Invoke-Api $v POST '/api/v1/auth/login' @{ login = 'owner'; password = (Get-Content "$env:RUNNER_TEMP\owner-password.txt").Trim() }) 200 'owner keeps the password'
+          $clinics = Invoke-Api $v GET '/api/v1/clinics'
+          Assert-Status $clinics 200 'clinics after reinstall'
+
+      - name: Logs
+        if: always()
+        run: |
+          foreach ($dir in @("$env:VENDOR_DATA\logs", "$env:ProgramData\MedClinic\logs")) {
+            Get-ChildItem $dir -File -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "===== $($_.FullName)"; Get-Content $_.FullName -Tail 60 } }
+          Get-Content *setup*.log -Tail 30 -ErrorAction SilentlyContinue
+          Remove-Item "$env:RUNNER_TEMP\owner-password.txt", "$env:RUNNER_TEMP\pairing-code.txt" -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v5
+        if: success()
+        with:
+          name: MedClinicVendor-Setup
+          path: deploy/windows/installer/out/MedClinicVendor-Setup-*.exe
+          retention-days: 14

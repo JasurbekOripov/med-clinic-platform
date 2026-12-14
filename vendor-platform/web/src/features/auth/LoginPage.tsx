@@ -20,7 +20,7 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const { data: me } = useMe();
   const login = useLogin();
-  const { register, handleSubmit, formState } = useForm<{ login: string; password: string }>();
+  const { register, handleSubmit, formState, getValues, setFocus } = useForm<{ login: string; password: string }>();
 
   if (me) return <Navigate to={me.mustChangePassword ? "/change-password" : safeNext(params.get("next"))} replace />;
 
@@ -41,7 +41,14 @@ export function LoginPage() {
             )}
           >
             <Field label={t("auth.login")} error={formState.errors.login && t("errors.validation.not_blank")}>
-              <Input autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} {...register("login", { required: true })} />
+              <Input autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} {...register("login", { required: true })}
+                onKeyDown={(e) => {
+                  // Enter after the login goes on to the password instead of submitting a form with an empty password.
+                  if (e.key === "Enter" && !getValues("password")) {
+                    e.preventDefault();
+                    setFocus("password");
+                  }
+                }} />
             </Field>
             <Field label={t("auth.password")} error={formState.errors.password && t("errors.validation.not_blank")}>
               <Input type="password" autoComplete="current-password" {...register("password", { required: true })} />

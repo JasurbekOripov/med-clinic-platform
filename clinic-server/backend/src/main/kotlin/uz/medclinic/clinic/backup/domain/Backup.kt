@@ -7,6 +7,14 @@ enum class BackupStatus { RUNNING, SUCCESS, FAILED }
 
 enum class BackupTrigger { SCHEDULED, MANUAL }
 
+enum class MirrorStatus { OK, FAILED }
+
+/** The public half of the owner's recovery key; backups are impossible without it. */
+data class BackupKey(val publicKey: ByteArray, val createdAt: Instant) {
+    override fun equals(other: Any?) = other is BackupKey && publicKey.contentEquals(other.publicKey) && createdAt == other.createdAt
+    override fun hashCode() = publicKey.contentHashCode() * 31 + createdAt.hashCode()
+}
+
 data class BackupRun(
     val id: UUID,
     val startedAt: Instant,
@@ -18,6 +26,8 @@ data class BackupRun(
     val sizeBytes: Long?,
     val sha256: String?,
     val error: String?,
+    val mirrorStatus: MirrorStatus? = null,
+    val mirrorError: String? = null,
 )
 
 interface BackupRunRepository {
@@ -28,4 +38,6 @@ interface BackupRunRepository {
     fun running(): BackupRun?
     fun retentionDays(): Int
     fun setRetentionDays(days: Int)
+    fun key(): BackupKey?
+    fun setKey(key: BackupKey)
 }

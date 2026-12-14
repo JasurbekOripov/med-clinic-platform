@@ -12,7 +12,8 @@ import { cn } from "@medclinic/web-ui/lib/utils";
 import { useCreateFirstAdmin, usePair, useSetupStatus } from "@/api/hooks";
 import { LanguageSwitcher } from "@/features/layout/LanguageSwitcher";
 
-const MIN_PASSWORD = 8;
+/** Mirrors the server rule (PasswordPolicy.MIN_LENGTH); the server stays authoritative. */
+const MIN_PASSWORD = 4;
 
 /** First run on a new clinic PC: connect to the vendor, then create the Admin. */
 export function SetupPage() {
