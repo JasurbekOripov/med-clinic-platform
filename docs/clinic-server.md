@@ -38,6 +38,24 @@ the Admin can grant or remove single permissions per user.
 Login: login + password (no PIN). **Switch user** button on shared PCs (reception, cashier) and automatic lock
 after inactivity, so nobody works under someone else's name.
 
+Owner's decisions (2026-12):
+- **Passwords are typed by the Admin, not generated.** Creating a staff login asks for its password (4+ characters,
+  typed twice); a forgotten password is replaced by the Admin typing a new one ("Parolni tiklash"). The staff member is
+  **not forced** to change it (older staff could not copy generated passwords). The reset ends the person's open
+  sessions and is audited (`staff.password_reset`, never the password). The Admin changes their own password on the
+  change-password page. The Excel staff import still gives one-time passwords that must be changed at first sign-in.
+- **The idle lock is enforced by the server.** When the screen locks, the browser calls `POST /api/v1/auth/lock`; from
+  then on that session gets 423 `auth.screen_locked` for every request except who-am-I, sign-in, sign-out and the
+  public settings, and `GET /auth/me` returns `locked: true`, so reloading the page shows the lock screen again
+  instead of the data. Unlocking is a fresh sign-in (new session). Found on the first clinic server: before this, a
+  page reload skipped the lock.
+  The lock request is retried, and the browser remembers who locked it until they sign in again, so a reload before
+  the request reached the server (network drop, server restarting) still starts on the lock screen. Open: the lock
+  starts from the browser's idle timer, so a session left with the tab closed is not locked by the server; locking
+  idle sessions on the server too would need a decision on what counts as activity.
+- Open: how the vendor resets the **Admin's** password if the owner forgets it (signed one-time code from the vendor
+  console, a tool on the clinic server, or both) — not decided yet.
+
 ## 3. Payment rules (apply to all modules)
 
 1. **Unpaid services are visible only to Reception and Cashier.** Doctors, lab and nurses see a patient/service

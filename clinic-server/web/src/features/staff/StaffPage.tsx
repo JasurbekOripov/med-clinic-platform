@@ -11,13 +11,13 @@ import { Select } from "@medclinic/web-ui/components/ui/input";
 import { Table, Td, Th, Tr } from "@medclinic/web-ui/components/ui/table";
 import { formatDateTime, formatPhone } from "@medclinic/web-ui/lib/format";
 import { useRoles, useStaff, useStaffAction } from "@/api/hooks";
-import type { Staff, StaffWithPassword } from "@/api/types";
+import type { Staff } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 import { roleText } from "@/features/roles/RoleLabel";
+import { SetPasswordDialog } from "./SetPasswordDialog";
 import { StaffDialog } from "./StaffDialog";
-import { TemporaryPasswordDialog } from "./TemporaryPasswordDialog";
 
-type Pending = { staff: Staff; action: "activate" | "deactivate" | "reset-password" };
+type Pending = { staff: Staff; action: "activate" | "deactivate" };
 
 export function StaffPage() {
   const { t } = useTranslation();
@@ -33,7 +33,7 @@ export function StaffPage() {
   const action = useStaffAction();
   const [editing, setEditing] = React.useState<Staff | "new" | null>(null);
   const [pending, setPending] = React.useState<Pending | null>(null);
-  const [password, setPassword] = React.useState<StaffWithPassword | null>(null);
+  const [passwordFor, setPasswordFor] = React.useState<Staff | null>(null);
 
   React.useEffect(() => {
     const id = setTimeout(() => {
@@ -126,7 +126,7 @@ export function StaffPage() {
                               </Button>
                             )}
                             {!self && s.active && (
-                              <Button size="sm" variant="secondary" onClick={() => setPending({ staff: s, action: "reset-password" })}>
+                              <Button size="sm" variant="secondary" onClick={() => setPasswordFor(s)}>
                                 {t("staff.resetPassword")}
                               </Button>
                             )}
@@ -158,7 +158,7 @@ export function StaffPage() {
         roles={roles.data ?? []}
         open={editing !== null}
         onOpenChange={(o) => !o && setEditing(null)}
-        onCreated={setPassword}
+        onCreated={(created) => toast.success(t("staff.created", { name: created.fullName }))}
       />
       <ConfirmDialog
         open={pending !== null}
@@ -167,21 +167,18 @@ export function StaffPage() {
           pending
             ? pending.action === "deactivate"
               ? t("staff.confirmDeactivate", { name: pending.staff.fullName })
-              : pending.action === "reset-password"
-                ? t("staff.confirmReset", { name: pending.staff.fullName })
-                : t("staff.activate")
+              : t("staff.activate")
             : ""
         }
-        confirmLabel={pending ? t(pending.action === "reset-password" ? "staff.resetPassword" : `staff.${pending.action}`) : ""}
+        confirmLabel={pending ? t(`staff.${pending.action}`) : ""}
         danger={pending?.action !== "activate"}
         onConfirm={async () => {
           if (!pending) return;
-          const result = await action.mutateAsync({ id: pending.staff.id, action: pending.action, version: pending.staff.version });
-          if (pending.action === "reset-password") setPassword(result as StaffWithPassword);
-          else toast.success(t("common.saved"));
+          await action.mutateAsync({ id: pending.staff.id, action: pending.action, version: pending.staff.version });
+          toast.success(t("common.saved"));
         }}
       />
-      <TemporaryPasswordDialog result={password} onClose={() => setPassword(null)} />
+      <SetPasswordDialog staff={passwordFor} onClose={() => setPasswordFor(null)} />
     </>
   );
 }

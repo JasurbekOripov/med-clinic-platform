@@ -12,6 +12,8 @@ import { router } from "./router";
 function onError(error: unknown) {
   if (!(error instanceof ApiError)) return;
   if (error.isUnauthorized) queryClient.setQueryData(keys.me, null);
+  // The screen was locked (idle timer, or another tab of this browser): reload "me" so the lock screen shows.
+  if (error.code === "auth.screen_locked") void queryClient.invalidateQueries({ queryKey: keys.me });
   // The license stopped (or the clock guard tripped) while working: refresh the license state so the stop screen shows.
   if (error.code.startsWith("license.")) void queryClient.invalidateQueries({ queryKey: keys.license });
 }

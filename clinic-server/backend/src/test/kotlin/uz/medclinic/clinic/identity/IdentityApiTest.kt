@@ -22,11 +22,17 @@ class IdentityApiTest : IntegrationTest() {
 
     private fun roleId(template: RoleTemplate): UUID = roleRepository.findByTemplate(template)!!.id
 
-    private fun createVia(adminLogin: String = "admin", login: String, template: RoleTemplate, extra: String = "") =
+    private fun createVia(adminLogin: String = "admin", login: String, template: RoleTemplate, extra: String = "", password: String? = CHOSEN) =
         mockMvc.post("/api/v1/staff") {
             with(asStaff(staffRepository.findByLogin(adminLogin)!!)); contentType = MediaType.APPLICATION_JSON
-            content = """{"login":"$login","fullName":"Karimova Dilnoza","position":"Hamshira","phone":"901112233","roleId":"${roleId(template)}"$extra}"""
+            val pw = password?.let { ""","password":"$it"""" }.orEmpty()
+            content = """{"login":"$login","fullName":"Karimova Dilnoza","position":"Hamshira","phone":"901112233","roleId":"${roleId(template)}"$pw$extra}"""
         }
+
+    private companion object {
+        /** A short, easy password an Admin types for an older staff member (the policy allows 4+ characters). */
+        const val CHOSEN = "dil2026"
+    }
 
     @Test
     fun `role templates are seeded, admin and vendor support are locked system roles`() {
@@ -48,24 +54,94 @@ class IdentityApiTest : IntegrationTest() {
     }
 
     @Test
-    fun `admin creates a receptionist with a one-time password and per-person permission changes`() {
+    fun `admin creates a receptionist with the password the admin chose and per-person permission changes`() {
         createStaff()
 
-        val created = createVia(login = "dilnoza", template = RoleTemplate.RECEPTION, extra = ""","granted":["PAYMENT_ACCEPT"],"denied":["QUEUE_MANAGE"]""")
+        createVia(login = "dilnoza", template = RoleTemplate.RECEPTION, extra = ""","granted":["PAYMENT_ACCEPT"],"denied":["QUEUE_MANAGE"]""")
             .andExpect {
                 status { isCreated() }
-                jsonPath("$.staff.phone") { value("+998901112233") }
-                jsonPath("$.staff.mustChangePassword") { value(true) }
-            }.andReturn().response.contentAsString
-        val password = body(created).path("temporaryPassword").asString()
+                jsonPath("$.phone") { value("+998901112233") }
+                jsonPath("$.mustChangePassword") { value(false) }
+                jsonPath("$.password") { doesNotExist() }
+                jsonPath("$.temporaryPassword") { doesNotExist() }
+            }
 
-        val me = login("dilnoza", password)
+        val me = login("dilnoza", CHOSEN)
         mockMvc.get("/api/v1/auth/me") { with(me.apply()) }.andExpect {
+            jsonPath("$.mustChangePassword") { value(false) }
             jsonPath("$.roleTemplate") { value("RECEPTION") }
             jsonPath("$.permissions") { value(org.hamcrest.Matchers.hasItem("PAYMENT_ACCEPT")) }
             jsonPath("$.permissions") { value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("QUEUE_MANAGE"))) }
             jsonPath("$.permissions") { value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("REFUND"))) }
         }
+    }
+
+    @Test
+    fun `a new login needs a password of at least 4 characters and nothing is created without one`() {
+        createStaff()
+
+        createVia(login = "nopass", template = RoleTemplate.NURSE, password = null).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.fieldErrors[0].field") { value("password") }
+            jsonPath("$.fieldErrors[0].code") { value("validation.password_policy") }
+        }
+        createVia(login = "short", template = RoleTemplate.NURSE, password = "abc").andExpect {
+            jsonPath("$.fieldErrors[0].code") { value("validation.password_policy") }
+        }
+        assertThat(staffRepository.findByLogin("nopass")).isNull()
+        assertThat(staffRepository.findByLogin("short")).isNull()
+    }
+
+    @Test
+    fun `admin sets a new password for staff who forgot theirs - old sessions end, no forced change`() {
+        val admin = createStaff()
+        val doctor = createStaff("doctor", RoleTemplate.DOCTOR)
+        val oldSession = login("doctor")
+
+        mockMvc.post("/api/v1/staff/${doctor.id}/reset-password") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = """{"version":0,"password":"ab"}"""
+        }.andExpect { jsonPath("$.fieldErrors[0].code") { value("validation.password_policy") } }
+        mockMvc.post("/api/v1/staff/${doctor.id}/reset-password") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = """{"version":0,"password":"$CHOSEN"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.mustChangePassword") { value(false) }
+            jsonPath("$.temporaryPassword") { doesNotExist() }
+        }
+
+        mockMvc.get("/api/v1/auth/me") { with(oldSession.apply()) }.andExpect { status { isUnauthorized() } }
+        mockMvc.get("/api/v1/patients") { with(login("doctor", CHOSEN).apply()) }.andExpect { status { isOk() } }
+        assertThat(jdbc.sql("select count(*) from audit_log where action = 'staff.password_reset'").query(Long::class.java).single()).isEqualTo(1)
+        assertThat(jdbc.sql("select count(*) from audit_log where after::text like '%$CHOSEN%'").query(Long::class.java).single()).isZero()
+
+        mockMvc.post("/api/v1/staff/${admin.id}/reset-password") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = """{"version":0,"password":"$CHOSEN"}"""
+        }.andExpect { jsonPath("$.code") { value("staff.use_change_password") } }
+    }
+
+    @Test
+    fun `the idle screen lock is kept on the server - reloading the page does not get past it`() {
+        createStaff("reception", RoleTemplate.RECEPTION)
+        val session = login("reception")
+        mockMvc.get("/api/v1/patients") { with(session.apply()) }.andExpect { status { isOk() } }
+
+        mockMvc.post("/api/v1/auth/lock") { with(session.apply()) }.andExpect { status { isNoContent() } }
+
+        // A reload asks "who am I": still signed in, but locked; every data request is refused.
+        mockMvc.get("/api/v1/auth/me") { with(session.apply()) }.andExpect {
+            status { isOk() }
+            jsonPath("$.locked") { value(true) }
+        }
+        mockMvc.get("/api/v1/patients") { with(session.apply()) }.andExpect {
+            status { isEqualTo(423) }
+            jsonPath("$.code") { value("auth.screen_locked") }
+        }
+        mockMvc.get("/api/v1/settings/public") { with(session.apply()) }.andExpect { status { isOk() } }
+
+        // Unlocking is a fresh sign-in with the password: a new, unlocked session.
+        val unlocked = login("reception")
+        mockMvc.get("/api/v1/auth/me") { with(unlocked.apply()) }.andExpect { jsonPath("$.locked") { value(false) } }
+        mockMvc.get("/api/v1/patients") { with(unlocked.apply()) }.andExpect { status { isOk() } }
     }
 
     @Test

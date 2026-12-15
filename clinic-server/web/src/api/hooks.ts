@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, http, query, readCookie } from "@medclinic/web-ui/api/client";
+import { safeStorage as storage } from "@medclinic/web-ui/lib/storage";
 import type {
   AdjustmentKind,
   Agent,
@@ -64,7 +65,6 @@ import type {
   Staff,
   StaffRef,
   StaffRequest,
-  StaffWithPassword,
   Stay,
   StockItem,
   StockItemRequest,
@@ -215,6 +215,8 @@ export function useLogin() {
       // A different person may sign in on the same PC: never show the previous user's cached data.
       qc.clear();
       qc.setQueryData(keys.me, me);
+      // A sign-in starts a new, unlocked session (this is also how the lock screen unlocks).
+      screenLockMarker.clear();
     },
   });
 }
@@ -223,10 +225,33 @@ export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => http.post<void>("/api/v1/auth/logout"),
+    // Only once the server ended the session: if sign-out failed, a reload must still show the lock screen.
+    onSuccess: () => screenLockMarker.clear(),
     onSettled: () => {
       qc.clear();
       qc.setQueryData(keys.me, null);
     },
+  });
+}
+
+/**
+ * This browser remembers who locked the screen until they sign in again. The server's lock is what protects the data;
+ * this only covers a lock request that has not reached the server yet (network drop, server restarting) when the page
+ * is reloaded: the console then starts on the lock screen and sends the lock again.
+ */
+const SCREEN_LOCK_KEY = "clinic.screenLockedBy";
+export const screenLockMarker = {
+  get: (): string | null => storage.get(SCREEN_LOCK_KEY),
+  set: (staffId: string): void => storage.set(SCREEN_LOCK_KEY, staffId),
+  clear: (): void => storage.remove(SCREEN_LOCK_KEY),
+};
+
+/** Idle lock: the server refuses this session's data requests until the user signs in again. Retried until it lands. */
+export function useLockScreen() {
+  return useMutation({
+    mutationFn: () => http.post<void>("/api/v1/auth/lock"),
+    retry: 5,
+    retryDelay: (attempt) => Math.min(1_000 * 2 ** attempt, 30_000),
   });
 }
 
@@ -251,8 +276,8 @@ export function useStaff(params: { q?: string; roleId?: string; includeInactive:
 export function useSaveStaff() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, body }: { id?: string; body: StaffRequest }): Promise<Staff | StaffWithPassword> =>
-      id ? http.put<Staff>(`/api/v1/staff/${id}`, body) : http.post<StaffWithPassword>("/api/v1/staff", body),
+    mutationFn: ({ id, body }: { id?: string; body: StaffRequest }): Promise<Staff> =>
+      id ? http.put<Staff>(`/api/v1/staff/${id}`, body) : http.post<Staff>("/api/v1/staff", body),
     onSuccess: () => invalidate(["staff"], ["roles"]),
   });
 }
@@ -260,9 +285,19 @@ export function useSaveStaff() {
 export function useStaffAction() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, action, version }: { id: string; action: "activate" | "deactivate" | "reset-password"; version: number }) =>
-      http.post<Staff | StaffWithPassword>(`/api/v1/staff/${id}/${action}`, { version }),
+    mutationFn: ({ id, action, version }: { id: string; action: "activate" | "deactivate"; version: number }) =>
+      http.post<Staff>(`/api/v1/staff/${id}/${action}`, { version }),
     onSuccess: () => invalidate(["staff"], ["roles"]),
+  });
+}
+
+/** The Admin types the new password for someone who forgot theirs (no generated password, no forced change). */
+export function useSetStaffPassword() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, version, password }: { id: string; version: number; password: string }) =>
+      http.post<Staff>(`/api/v1/staff/${id}/reset-password`, { version, password }),
+    onSuccess: () => invalidate(["staff"]),
   });
 }
 

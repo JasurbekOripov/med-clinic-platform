@@ -2011,7 +2011,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/StaffWithPasswordResponse"
+                  "$ref" : "#/components/schemas/StaffResponse"
                 }
               }
             }
@@ -2036,7 +2036,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/StaffVersionRequest"
+                "$ref" : "#/components/schemas/ResetPasswordRequest"
               }
             }
           },
@@ -2048,7 +2048,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/StaffWithPasswordResponse"
+                  "$ref" : "#/components/schemas/StaffResponse"
                 }
               }
             }
@@ -4180,6 +4180,17 @@
         }
       }
     },
+    "/api/v1/auth/lock" : {
+      "post" : {
+        "tags" : [ "auth-controller" ],
+        "operationId" : "lock",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/agents" : {
       "get" : {
         "tags" : [ "agent-controller" ],
@@ -5558,6 +5569,11 @@
           "login" : {
             "type" : [ "string", "null" ],
             "maxLength" : 50,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
             "minLength" : 0
           },
           "fullName" : {
@@ -7656,17 +7672,21 @@
           }
         }
       },
-      "StaffWithPasswordResponse" : {
+      "ResetPasswordRequest" : {
         "type" : "object",
         "properties" : {
-          "staff" : {
-            "$ref" : "#/components/schemas/StaffResponse"
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
           },
-          "temporaryPassword" : {
-            "type" : "string"
+          "password" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
           }
         },
-        "required" : [ "staff", "temporaryPassword" ]
+        "required" : [ "version" ]
       },
       "StaffVersionRequest" : {
         "type" : "object",
@@ -8986,9 +9006,12 @@
           },
           "mustChangePassword" : {
             "type" : "boolean"
+          },
+          "locked" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "fullName", "id", "login", "mustChangePassword", "permissions", "roleId" ]
+        "required" : [ "fullName", "id", "locked", "login", "mustChangePassword", "permissions", "roleId" ]
       },
       "LoginRequest" : {
         "type" : "object",
