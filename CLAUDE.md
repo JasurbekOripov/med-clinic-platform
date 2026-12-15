@@ -32,6 +32,7 @@ the idle lock is enforced by the server; `gradlew.bat` local line-ending changes
 **Open questions (ask the owner, don't decide):**
 - How the vendor resets a clinic Admin's password if the owner forgets it: signed one-time code from the vendor
   console, a tool on the clinic server, or both.
+- Server-side idle lock for sessions whose tab was closed before the idle timer fired (`docs/clinic-server.md` §2).
 - Changing the amount of a payment already taken (not built).
 - Salary: are days off paid (calendar days assumed)?
 - Not built yet: Print Agent, automatic updates and offsite backups from the Vendor Platform.

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, http, query, readCookie } from "@medclinic/web-ui/api/client";
+import { safeStorage as storage } from "@medclinic/web-ui/lib/storage";
 import type {
   AdjustmentKind,
   Agent,
@@ -214,6 +215,8 @@ export function useLogin() {
       // A different person may sign in on the same PC: never show the previous user's cached data.
       qc.clear();
       qc.setQueryData(keys.me, me);
+      // A sign-in starts a new, unlocked session (this is also how the lock screen unlocks).
+      screenLockMarker.clear();
     },
   });
 }
@@ -222,6 +225,8 @@ export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => http.post<void>("/api/v1/auth/logout"),
+    // Only once the server ended the session: if sign-out failed, a reload must still show the lock screen.
+    onSuccess: () => screenLockMarker.clear(),
     onSettled: () => {
       qc.clear();
       qc.setQueryData(keys.me, null);
@@ -229,9 +234,25 @@ export function useLogout() {
   });
 }
 
-/** Idle lock: the server refuses this session's data requests until the user signs in again. */
+/**
+ * This browser remembers who locked the screen until they sign in again. The server's lock is what protects the data;
+ * this only covers a lock request that has not reached the server yet (network drop, server restarting) when the page
+ * is reloaded: the console then starts on the lock screen and sends the lock again.
+ */
+const SCREEN_LOCK_KEY = "clinic.screenLockedBy";
+export const screenLockMarker = {
+  get: (): string | null => storage.get(SCREEN_LOCK_KEY),
+  set: (staffId: string): void => storage.set(SCREEN_LOCK_KEY, staffId),
+  clear: (): void => storage.remove(SCREEN_LOCK_KEY),
+};
+
+/** Idle lock: the server refuses this session's data requests until the user signs in again. Retried until it lands. */
 export function useLockScreen() {
-  return useMutation({ mutationFn: () => http.post<void>("/api/v1/auth/lock") });
+  return useMutation({
+    mutationFn: () => http.post<void>("/api/v1/auth/lock"),
+    retry: 5,
+    retryDelay: (attempt) => Math.min(1_000 * 2 ** attempt, 30_000),
+  });
 }
 
 export function useChangePassword() {

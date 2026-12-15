@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import { FormError } from "@medclinic/web-ui/components/Common";
 import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Input } from "@medclinic/web-ui/components/ui/input";
-import { useLockScreen, useLogin, useLogout, usePublicSettings } from "@/api/hooks";
+import { screenLockMarker, useLockScreen, useLogin, useLogout, usePublicSettings } from "@/api/hooks";
 import type { Me } from "@/api/types";
 
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "touchstart", "wheel"] as const;
@@ -14,23 +14,29 @@ const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "touchstart", "whe
  * Shared PCs: after the clinic's idle minutes the screen locks and hides everything. The same person unlocks with
  * their password (a fresh sign-in); anyone else uses "another staff member", which signs out first.
  * The lock is also set on the server (`POST /auth/lock`): a reload, or another tab, shows the lock screen again
- * (`me.locked`) and every data request is refused until the password is entered.
+ * (`me.locked`) and every data request is refused until the password is entered. If the lock request has not reached
+ * the server yet (it is retried), a reload still starts locked: this browser remembers who locked it until they sign in.
  */
 export function IdleLock({ me }: { me: Me }) {
   const { data: settings } = usePublicSettings();
   const minutes = settings?.idleLockMinutes ?? 10;
   const lockScreen = useLockScreen();
-  const [locked, setLocked] = React.useState(me.locked);
+  const [locked, setLocked] = React.useState(() => me.locked || screenLockMarker.get() === me.id);
 
   React.useEffect(() => {
     if (me.locked) setLocked(true);
   }, [me.locked]);
 
+  // Locked here but not (yet) on the server: tell the server, also after a reload whose earlier request was lost.
+  React.useEffect(() => {
+    if (locked && !me.locked) lockScreen.mutate();
+  }, [locked, me.locked]);
+
   React.useEffect(() => {
     if (locked) return;
     const lock = () => {
+      screenLockMarker.set(me.id);
       setLocked(true);
-      lockScreen.mutate();
     };
     let timer = window.setTimeout(lock, minutes * 60_000);
     const reset = () => {
@@ -42,7 +48,7 @@ export function IdleLock({ me }: { me: Me }) {
       window.clearTimeout(timer);
       ACTIVITY_EVENTS.forEach((e) => window.removeEventListener(e, reset));
     };
-  }, [locked, minutes]);
+  }, [locked, minutes, me.id]);
 
   return locked ? <LockScreen me={me} onUnlocked={() => setLocked(false)} /> : null;
 }

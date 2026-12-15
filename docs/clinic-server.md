@@ -49,6 +49,10 @@ Owner's decisions (2026-12):
   public settings, and `GET /auth/me` returns `locked: true`, so reloading the page shows the lock screen again
   instead of the data. Unlocking is a fresh sign-in (new session). Found on the first clinic server: before this, a
   page reload skipped the lock.
+  The lock request is retried, and the browser remembers who locked it until they sign in again, so a reload before
+  the request reached the server (network drop, server restarting) still starts on the lock screen. Open: the lock
+  starts from the browser's idle timer, so a session left with the tab closed is not locked by the server; locking
+  idle sessions on the server too would need a decision on what counts as activity.
 - Open: how the vendor resets the **Admin's** password if the owner forgets it (signed one-time code from the vendor
   console, a tool on the clinic server, or both) — not decided yet.
 
