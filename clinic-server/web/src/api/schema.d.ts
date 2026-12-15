@@ -1492,6 +1492,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["lock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agents": {
         parameters: {
             query?: never;
@@ -3010,14 +3026,14 @@ export interface components {
             unitPrice?: number | null;
             note?: string | null;
         };
-        StaffVersionRequest: {
-            /** Format: int32 */
-            version: number;
-        };
         ResetPasswordRequest: {
             /** Format: int32 */
             version: number;
             password?: string | null;
+        };
+        StaffVersionRequest: {
+            /** Format: int32 */
+            version: number;
         };
         PairRequest: {
             vendorUrl?: string | null;
@@ -7355,6 +7371,24 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["MeResponse"];
                 };
+            };
+        };
+    };
+    lock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
