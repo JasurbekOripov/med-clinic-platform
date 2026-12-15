@@ -110,7 +110,7 @@ class IdentityApiTest : IntegrationTest() {
         }
 
         mockMvc.get("/api/v1/auth/me") { with(oldSession.apply()) }.andExpect { status { isUnauthorized() } }
-        mockMvc.get("/api/v1/roles") { with(login("doctor", CHOSEN).apply()) }.andExpect { status { isOk() } }
+        mockMvc.get("/api/v1/patients") { with(login("doctor", CHOSEN).apply()) }.andExpect { status { isOk() } }
         assertThat(jdbc.sql("select count(*) from audit_log where action = 'staff.password_reset'").query(Long::class.java).single()).isEqualTo(1)
         assertThat(jdbc.sql("select count(*) from audit_log where after::text like '%$CHOSEN%'").query(Long::class.java).single()).isZero()
 
