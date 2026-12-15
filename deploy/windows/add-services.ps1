@@ -11,32 +11,18 @@
 # Plain ASCII on purpose (Windows PowerShell 5.1 reads scripts without a BOM in the ANSI code page);
 # all names live in the JSON file (UTF-8).
 param(
-    [string]$File = (Join-Path $PSScriptRoot 'price-lists\lab-services.json'),
+    [string]$File = (Join-Path $PSScriptRoot 'price-lists\services.json'),
     [string]$ClinicUrl = 'https://localhost',
     [string]$Login
 )
 $ErrorActionPreference = 'Stop'
-# The progress bar of Invoke-WebRequest makes 5.1 very slow and adds nothing here.
-$ProgressPreference = 'SilentlyContinue'
 Set-StrictMode -Version 2
-
-# Windows PowerShell 5.1 serialises arrays as {"value":[..],"Count":n} unless this type data is removed,
-# and may not offer TLS 1.2 by default.
-if ($PSVersionTable.PSVersion.Major -lt 6) {
-    Remove-TypeData System.Array -ErrorAction SilentlyContinue
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-}
-
-function Say($text) { Write-Host "    $text" }
-function Step($text) { Write-Host ''; Write-Host "==> $text" -ForegroundColor Cyan }
+. (Join-Path $PSScriptRoot 'clinic-api.ps1')
 
 # --- input ------------------------------------------------------------------------------------------------
 
 if (-not (Test-Path -LiteralPath $File)) { throw "File not found: $File" }
 $data = Get-Content -Raw -Encoding UTF8 -LiteralPath $File | ConvertFrom-Json
-
-# Same cleaning as the server (trim, single spaces) plus case folding, for "already exists" checks only.
-function Key([string]$name) { ($name -replace '\s+', ' ').Trim().ToLowerInvariant() }
 
 $problems = @()
 $seenGroups = @{}
@@ -53,63 +39,7 @@ foreach ($g in @($data.groups)) {
 }
 if ($problems) { throw "Nothing was changed. Fix the file first:`n  " + ($problems -join "`n  ") }
 
-# --- HTTP client: cookie session + CSRF token, JSON in UTF-8 ---------------------------------------------
-
-$session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-
-# Cookie-to-header CSRF, as the browser does. The server replaces the cookie on login, so read it every time.
-function Get-CsrfToken {
-    $find = { $session.Cookies.GetCookies([Uri]$ClinicUrl) | Where-Object { $_.Name -eq 'XSRF-TOKEN' } | Select-Object -First 1 }
-    $cookie = & $find
-    if (-not $cookie) {
-        Invoke-WebRequest -Uri "$ClinicUrl/api/v1/auth/csrf" -WebSession $session -UseBasicParsing | Out-Null
-        $cookie = & $find
-    }
-    if (-not $cookie) { throw "$ClinicUrl did not set a CSRF cookie" }
-    $cookie.Value
-}
-
-function Invoke-Api([string]$method, [string]$path, $body = $null) {
-    $headers = @{}
-    if ($method -ne 'GET') { $headers['X-XSRF-TOKEN'] = Get-CsrfToken }
-    $request = @{ Uri = "$ClinicUrl$path"; Method = $method; WebSession = $session; Headers = $headers; UseBasicParsing = $true }
-    if ($null -ne $body) {
-        # Bytes, not a string: 5.1 would send a string body in ISO-8859-1 and break Cyrillic letters.
-        $request.Body = [Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Depth 10 -Compress))
-        $request.ContentType = 'application/json; charset=utf-8'
-    }
-    try {
-        $response = Invoke-WebRequest @request
-    } catch {
-        $detail = if ($_.ErrorDetails) { $_.ErrorDetails.Message } else { '' }
-        throw "$method $path failed: $($_.Exception.Message) $detail"
-    }
-    # Decoded as UTF-8 here: 5.1 guesses ISO-8859-1 when the reply names no charset, which breaks Cyrillic
-    # names and with them the "already exists" check.
-    $text = [Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray())
-    if ([string]::IsNullOrWhiteSpace($text)) { return $null }
-    $result = $text | ConvertFrom-Json
-    $result
-}
-
-# --- sign in ----------------------------------------------------------------------------------------------
-
-Step "Clinic Server at $ClinicUrl"
-if (-not $Login) { $Login = Read-Host '    Admin login' }
-$secure = Read-Host '    Password' -AsSecureString
-$password = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
-try {
-    $me = Invoke-Api POST '/api/v1/auth/login' @{ login = $Login; password = $password }
-} catch {
-    throw "Sign-in failed (wrong login or password, or the server is not reachable at $ClinicUrl). $($_.Exception.Message)"
-} finally {
-    $password = $null
-}
-if ($me.mustChangePassword) { throw "Sign in once in the browser and set a new password first, then run this again." }
-if (@($me.permissions) -notcontains 'PRICE_LIST_MANAGE') {
-    throw "'$Login' may not change the price list (permission PRICE_LIST_MANAGE). Sign in as the Admin."
-}
-Say "signed in as $($me.fullName)"
+$me = Connect-Clinic $Login @('PRICE_LIST_MANAGE')
 
 # --- add what is missing ----------------------------------------------------------------------------------
 
@@ -141,7 +71,7 @@ foreach ($g in @($data.groups)) {
     }
 }
 
-try { Invoke-Api POST '/api/v1/auth/logout' | Out-Null } catch { }
+Disconnect-Clinic
 
 Step 'Done'
 Say "$addedGroups new groups, $added new services (price 0, inactive), $kept already there and left as they were."

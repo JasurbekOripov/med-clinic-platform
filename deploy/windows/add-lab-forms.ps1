@@ -1,0 +1,160 @@
+# Adds the clinic's lab result forms (price-lists\lab-forms.json: sections, rows, units and the norms printed on the
+# clinic's own forms) to a running Clinic Server through its public HTTP API, signed in as the Admin. Every change is
+# validated and audited exactly as when the lab builds a form in the browser.
+#
+# - Each lab section becomes a price-list category; each form is priced as the lab does it on the form's price
+#   screen: the whole form as one test (FORM) or one test per row or heading (ROWS). The price is 0 for now.
+# - New forms are saved INACTIVE, so their tests cannot be ordered yet. The lab opens each form, sets its prices
+#   and switches it on; only then do its tests appear for Reception and doctors.
+# - Safe to run again: a form that already exists (same name, case and spaces ignored) is left as it is; if it was
+#   never priced (an earlier run stopped half-way), its prices are set.
+#
+# Run on the server:   add-lab-forms.bat
+#
+# Plain ASCII on purpose (Windows PowerShell 5.1); all names live in the JSON file (UTF-8).
+param(
+    [string]$File = (Join-Path $PSScriptRoot 'price-lists\lab-forms.json'),
+    [string]$ClinicUrl = 'https://localhost',
+    [string]$Login
+)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2
+. (Join-Path $PSScriptRoot 'clinic-api.ps1')
+
+function Prop($object, [string]$name) {
+    $p = $object.PSObject.Properties[$name]
+    if ($p) { $p.Value } else { $null }
+}
+
+# --- input ------------------------------------------------------------------------------------------------
+
+if (-not (Test-Path -LiteralPath $File)) { throw "File not found: $File" }
+$data = Get-Content -Raw -Encoding UTF8 -LiteralPath $File | ConvertFrom-Json
+$forms = @($data.forms)
+
+$problems = @()
+$seenForms = @{}
+foreach ($f in $forms) {
+    if ([string]::IsNullOrWhiteSpace($f.name)) { $problems += 'a form without a name' ; continue }
+    if ($seenForms.ContainsKey((Key $f.name))) { $problems += "form twice in the file: '$($f.name)'" }
+    $seenForms[(Key $f.name)] = $true
+    if ([string]::IsNullOrWhiteSpace($f.section)) { $problems += "form '$($f.name)' has no section" }
+    if (@('FORM', 'ROWS') -notcontains $f.price) { $problems += "form '$($f.name)': price must be FORM or ROWS" }
+    if (@($f.rows).Count -eq 0) { $problems += "form '$($f.name)' has no rows" }
+}
+if ($problems) { throw "Nothing was changed. Fix the file first:`n  " + ($problems -join "`n  ") }
+
+# One form of the file as the API takes it: new ids for rows and columns, norms per column by column id.
+# Returns the request body and the ids of the rows the form is priced on (ROWS mode).
+function Build-Form($f, [string]$sectionId) {
+    $columns = @()
+    $columnIds = @{}
+    foreach ($name in @(Prop $f 'columns')) {
+        if ($null -eq $name) { continue }
+        $id = [guid]::NewGuid().ToString()
+        $columns += @{ id = $id; name = $name }
+        $columnIds[$name] = $id
+    }
+    $rows = @()
+    $priced = @()
+    foreach ($r in @($f.rows)) {
+        $id = [guid]::NewGuid().ToString()
+        $norms = @{}
+        $columnNorms = Prop $r 'norms'
+        if ($columnNorms) {
+            foreach ($p in $columnNorms.PSObject.Properties) {
+                if (-not $columnIds.ContainsKey($p.Name)) { throw "Form '$($f.name)', row '$($r.name)': no column '$($p.Name)'" }
+                $norms[$columnIds[$p.Name]] = $p.Value
+            }
+        }
+        $decimals = Prop $r 'decimals'
+        $rows += @{
+            id = $id; kind = $r.kind; name = $r.name; unit = (Prop $r 'unit')
+            decimals = $(if ($null -ne $decimals) { [int]$decimals } else { 0 })
+            options = @(Prop $r 'options' | Where-Object { $_ } | ForEach-Object { @{ label = $_.label; normal = [bool]$_.normal } })
+            normalPositive = $false
+            ranges = @(Prop $r 'ranges' | Where-Object { $_ })
+            normalText = $(if ($columns.Count -eq 0) { Prop $r 'normal' } else { $null })
+            columnNorms = $norms
+            defaultText = $null
+        }
+        if (Prop $r 'price') { $priced += $id }
+    }
+    $body = @{ name = $f.name; sectionId = $sectionId; tubeTypeId = $null; services = @(); rows = $rows; columns = $columns; active = $false }
+    [pscustomobject]@{ Body = $body; Priced = $priced }
+}
+
+# Prices at 0 the way the file says: the whole form, or each marked row/heading (found by id, or by name in a form
+# that already exists).
+function Set-ZeroPrices($template, $f, [string[]]$pricedIds) {
+    if ($f.price -eq 'FORM') {
+        $body = @{ mode = 'FORM'; formPrice = 0; rowPrices = @{}; version = $template.version }
+        $count = 1
+    } else {
+        if (-not $pricedIds) {
+            $wanted = @(@($f.rows) | Where-Object { Prop $_ 'price' } | ForEach-Object { Key $_.name })
+            $pricedIds = @(@($template.rows) | Where-Object { $wanted -contains (Key $_.name) } | ForEach-Object { $_.id })
+        }
+        $rowPrices = @{}
+        foreach ($id in $pricedIds) { $rowPrices[$id] = 0 }
+        $body = @{ mode = 'ROWS'; formPrice = $null; rowPrices = $rowPrices; version = $template.version }
+        $count = $rowPrices.Count
+    }
+    Invoke-Api PUT "/api/v1/lab/templates/$($template.id)/prices" $body | Out-Null
+    $count
+}
+
+# --- sign in ----------------------------------------------------------------------------------------------
+
+$me = Connect-Clinic $Login @('LAB_TEMPLATES_MANAGE', 'LAB_PRICES_MANAGE|PRICE_LIST_MANAGE')
+
+# --- sections ---------------------------------------------------------------------------------------------
+
+Step "Lab sections (each is a price-list category)"
+$sections = @(Invoke-Api GET '/api/v1/lab/sections')
+$sectionIds = @{}
+$addedSections = 0
+foreach ($name in @($forms | ForEach-Object { $_.section } | Select-Object -Unique)) {
+    $found = $sections | Where-Object { (Key $_.name) -eq (Key $name) } | Select-Object -First 1
+    if ($found) {
+        if (-not $found.active) { Write-Host "    section '$name' exists but is switched off; its forms are added to it anyway" -ForegroundColor Yellow }
+        $sectionIds[$name] = $found.id
+        Say "'$name': already there"
+    } else {
+        $sectionIds[$name] = (Invoke-Api POST '/api/v1/lab/sections' @{ name = $name; active = $true }).id
+        $addedSections++
+        Say "'$name': added"
+    }
+}
+
+# --- forms ------------------------------------------------------------------------------------------------
+
+Step "Result forms from $(Split-Path -Leaf $File)"
+$templates = @(Invoke-Api GET '/api/v1/lab/templates')
+$addedForms = 0; $kept = 0; $tests = 0
+foreach ($f in $forms) {
+    $existing = $templates | Where-Object { (Key $_.name) -eq (Key $f.name) } | Select-Object -First 1
+    if ($existing) {
+        if ($null -eq (Prop $existing 'priceMode')) {
+            $n = Set-ZeroPrices $existing $f $null
+            $tests += $n
+            Say "'$($f.name)': already there, priced now ($n tests)"
+        } else {
+            Say "'$($f.name)': already there, left as it is"
+        }
+        $kept++
+        continue
+    }
+    $built = Build-Form $f $sectionIds[$f.section]
+    $created = Invoke-Api POST '/api/v1/lab/templates' $built.Body
+    $n = Set-ZeroPrices $created $f $built.Priced
+    $tests += $n
+    $addedForms++
+    Say "'$($f.name)': added, $(@($f.rows).Count) rows, $n tests"
+}
+
+Disconnect-Clinic
+
+Step 'Done'
+Say "$addedSections new sections, $addedForms new forms ($tests tests at price 0), $kept forms already there."
+if ($addedForms -gt 0) { Say 'Next, as the lab: open each form, set its prices, check the norms and switch it on.' }

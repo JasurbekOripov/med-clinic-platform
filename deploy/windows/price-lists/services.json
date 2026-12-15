@@ -1,0 +1,39 @@
+{
+ "source": "Paper order form of the first clinic (photo from the owner, 2026-12-15): the services that are not lab tests. Names as printed; no prices on the form. Lab tests come with their result forms from lab-forms.json (add-lab-forms.bat).",
+ "groups": [
+  {
+   "name": "УЗИ",
+   "services": [
+    "Общий осмотр",
+    "Щитовидная железа",
+    "ЖЕН МУЖ ЭЭГ-Электроэнцефалография",
+    "Молочные железы",
+    "Печень",
+    "Желчный пузырь",
+    "Поджелудочная железа"
+   ]
+  },
+  {
+   "name": "Экспресс-тест и скрининг",
+   "services": [
+    "Селезёнка",
+    "Почки",
+    "Мочевой пузырь",
+    "Предстательная железа",
+    "Органы мошонки",
+    "Матка",
+    "Матка вагинальное осмотр",
+    "Беременность",
+    "Пол плода",
+    "Доп-услуга"
+   ]
+  },
+  {
+   "name": "Гинекология",
+   "services": [
+    "Кольпоскопия",
+    "Кольпоскопия с фотографией"
+   ]
+  }
+ ]
+}
