@@ -5,7 +5,6 @@ type S = components["schemas"];
 export type Me = S["MeResponse"];
 export type Staff = S["StaffResponse"];
 export type StaffRequest = S["StaffRequest"];
-export type StaffWithPassword = S["StaffWithPasswordResponse"];
 export type Role = S["RoleResponse"];
 export type PermissionGroup = S["PermissionGroupResponse"];
 export type Settings = S["SettingsResponse"];

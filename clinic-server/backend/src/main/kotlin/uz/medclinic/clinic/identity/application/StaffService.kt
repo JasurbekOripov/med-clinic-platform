@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import uz.medclinic.clinic.audit.api.AuditEvent
 import uz.medclinic.clinic.audit.api.AuditRecorder
+import uz.medclinic.clinic.identity.domain.PasswordPolicy
 import uz.medclinic.clinic.identity.domain.Role
 import uz.medclinic.clinic.identity.domain.RoleRepository
 import uz.medclinic.clinic.identity.domain.RoleTemplate
@@ -74,8 +75,23 @@ class StaffService(
     @Transactional(readOnly = true)
     fun get(id: UUID): StaffMember = staff.findById(id) ?: throw NotFoundException(ENTITY, id)
 
+    /**
+     * Owner's decision (2026-12): the Admin types the login and the password and hands them over; the password is not
+     * generated and the staff member is not forced to change it (older staff struggled to copy generated passwords).
+     */
     @Transactional
-    fun create(login: String?, command: StaffCommand): StaffWithTemporaryPassword {
+    fun create(login: String?, command: StaffCommand, password: String?): StaffMember {
+        val role = assignableRole(command.roleId)
+        val validLogin = StaffLogin.validate(login)
+        val chosen = password.orEmpty()
+        PasswordPolicy.validate(chosen)
+        requireLicenseSeat()
+        return insert(validLogin, command, role, passwordEncoder.encode(chosen)!!, mustChange = false)
+    }
+
+    /** Bulk import: each person gets a generated one-time password, shown once in the import result. */
+    @Transactional
+    fun createWithTemporaryPassword(login: String?, command: StaffCommand): StaffWithTemporaryPassword {
         val role = assignableRole(command.roleId)
         requireLicenseSeat()
         val password = TemporaryPasswords.generate()
@@ -151,18 +167,20 @@ class StaffService(
         return updated
     }
 
+    /** A forgotten password: the Admin types the new one (not forced to change, see [create]); other sessions end. */
     @Transactional
-    fun resetPassword(id: UUID, version: Int): StaffWithTemporaryPassword {
+    fun resetPassword(id: UUID, version: Int, password: String?): StaffMember {
         val current = load(id, version)
         if (id == CurrentActor.staffId()) throw DomainException("staff.use_change_password")
-        val password = TemporaryPasswords.generate()
+        val chosen = password.orEmpty()
+        PasswordPolicy.validate(chosen)
         val now = clock.instant()
         val updated = staff.update(
-            current.copy(passwordHash = passwordEncoder.encode(password)!!, mustChangePassword = true, passwordChangedAt = now, updatedAt = now),
+            current.copy(passwordHash = passwordEncoder.encode(chosen)!!, mustChangePassword = false, passwordChangedAt = now, updatedAt = now),
         )
         audit.record(AuditEvent("staff.password_reset", ENTITY, id))
         sessions.terminateAll(id)
-        return StaffWithTemporaryPassword(updated, password)
+        return updated
     }
 
     @Transactional(readOnly = true)

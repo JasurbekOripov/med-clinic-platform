@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController
 import uz.medclinic.clinic.identity.application.AuthService
 import uz.medclinic.clinic.identity.application.LoginResult
 import uz.medclinic.platform.security.LoginThrottle
+import uz.medclinic.clinic.identity.security.ScreenLock
 import uz.medclinic.clinic.identity.security.StaffPrincipal
 import uz.medclinic.platform.domain.DomainException
 import uz.medclinic.platform.web.ClientInfo
@@ -44,9 +45,11 @@ data class MeResponse(
     val roleName: String?,
     val permissions: List<String>,
     val mustChangePassword: Boolean,
+    /** The idle screen lock is on for this session: the console shows the lock screen until the user signs in again. */
+    val locked: Boolean,
 ) {
-    constructor(p: StaffPrincipal) : this(
-        p.id, p.login, p.fullName, p.roleId, p.roleTemplate, p.roleName, p.permissions.sorted(), p.mustChangePassword,
+    constructor(p: StaffPrincipal, locked: Boolean = false) : this(
+        p.id, p.login, p.fullName, p.roleId, p.roleTemplate, p.roleName, p.permissions.sorted(), p.mustChangePassword, locked,
     )
 }
 
@@ -89,7 +92,12 @@ class AuthController(
     }
 
     @GetMapping("/me")
-    fun me(@AuthenticationPrincipal principal: StaffPrincipal) = MeResponse(principal)
+    fun me(@AuthenticationPrincipal principal: StaffPrincipal, request: HttpServletRequest) = MeResponse(principal, ScreenLock.isLocked(request))
+
+    /** Idle lock: from now on this session only reaches the lock screen's endpoints, until a fresh sign-in. */
+    @PostMapping("/lock")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun lock(@AuthenticationPrincipal principal: StaffPrincipal, request: HttpServletRequest) = ScreenLock.lock(request)
 
     @PostMapping("/password")
     fun changePassword(

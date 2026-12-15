@@ -2262,6 +2262,7 @@ export interface components {
         };
         StaffRequest: {
             login?: string | null;
+            password?: string | null;
             fullName?: string | null;
             position?: string | null;
             phone?: string | null;
@@ -3009,13 +3010,14 @@ export interface components {
             unitPrice?: number | null;
             note?: string | null;
         };
-        StaffWithPasswordResponse: {
-            staff: components["schemas"]["StaffResponse"];
-            temporaryPassword: string;
-        };
         StaffVersionRequest: {
             /** Format: int32 */
             version: number;
+        };
+        ResetPasswordRequest: {
+            /** Format: int32 */
+            version: number;
+            password?: string | null;
         };
         PairRequest: {
             vendorUrl?: string | null;
@@ -3496,6 +3498,7 @@ export interface components {
             roleName?: string | null;
             permissions: string[];
             mustChangePassword: boolean;
+            locked: boolean;
         };
         LoginRequest: {
             login: string;
@@ -5587,7 +5590,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["StaffWithPasswordResponse"];
+                    "*/*": components["schemas"]["StaffResponse"];
                 };
             };
         };
@@ -5603,7 +5606,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StaffVersionRequest"];
+                "application/json": components["schemas"]["ResetPasswordRequest"];
             };
         };
         responses: {
@@ -5613,7 +5616,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["StaffWithPasswordResponse"];
+                    "*/*": components["schemas"]["StaffResponse"];
                 };
             };
         };

@@ -24,7 +24,8 @@ describe("clinic locales", () => {
 
   it("translates the error codes the clinic server returns", () => {
     const codes = [
-      "auth.bad_credentials", "auth.too_many_attempts", "auth.password_change_required", "staff.login_taken", "staff.last_admin",
+      "auth.bad_credentials", "auth.too_many_attempts", "auth.password_change_required", "auth.screen_locked", "staff.login_taken", "staff.last_admin",
+      "staff.use_change_password", "validation.password_policy",
       "role.system_locked", "role.name_taken", "role.in_use", "license.none", "license.expired", "license.revoked", "license.clock_rollback",
       "license.max_users_reached", "setup.already_paired", "setup.already_completed", "vendor.unreachable", "pairing.invalid_code",
       "import.duplicate_in_file", "import.expired", "validation.image_type", "validation.unknown_role", "validation.role_not_assignable",

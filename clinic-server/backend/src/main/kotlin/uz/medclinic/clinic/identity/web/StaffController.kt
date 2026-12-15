@@ -55,10 +55,10 @@ data class StaffResponse(
     )
 }
 
-data class StaffWithPasswordResponse(val staff: StaffResponse, val temporaryPassword: String)
-
 data class StaffRequest(
     @field:Size(max = 50) val login: String? = null,
+    /** Only when creating: the password the Admin chose (the staff member is not forced to change it). */
+    @field:Size(max = 200) val password: String? = null,
     @field:Size(max = 200) val fullName: String?,
     @field:Size(max = 100) val position: String?,
     @field:Size(max = 32) val phone: String?,
@@ -75,6 +75,8 @@ data class StaffRequest(
 }
 
 data class StaffVersionRequest(@field:PositiveOrZero val version: Int)
+
+data class ResetPasswordRequest(@field:PositiveOrZero val version: Int, @field:Size(max = 200) val password: String?)
 
 @RestController
 @RequestMapping("/api/v1/staff")
@@ -96,10 +98,7 @@ class StaffController(private val staff: StaffService) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(Permissions.HAS_STAFF_MANAGE)
-    fun create(@Valid @RequestBody body: StaffRequest): StaffWithPasswordResponse {
-        val result = staff.create(body.login, body.command())
-        return StaffWithPasswordResponse(StaffResponse(result.staff), result.temporaryPassword)
-    }
+    fun create(@Valid @RequestBody body: StaffRequest) = StaffResponse(staff.create(body.login, body.command(), body.password))
 
     @PutMapping("/{id}")
     @PreAuthorize(Permissions.HAS_STAFF_MANAGE)
@@ -116,10 +115,8 @@ class StaffController(private val staff: StaffService) {
 
     @PostMapping("/{id}/reset-password")
     @PreAuthorize(Permissions.HAS_STAFF_MANAGE)
-    fun resetPassword(@PathVariable id: UUID, @Valid @RequestBody body: StaffVersionRequest): StaffWithPasswordResponse {
-        val result = staff.resetPassword(id, body.version)
-        return StaffWithPasswordResponse(StaffResponse(result.staff), result.temporaryPassword)
-    }
+    fun resetPassword(@PathVariable id: UUID, @Valid @RequestBody body: ResetPasswordRequest) =
+        StaffResponse(staff.resetPassword(id, body.version, body.password))
 
     @GetMapping("/{id}/signature")
     @PreAuthorize(Permissions.HAS_STAFF_VIEW)

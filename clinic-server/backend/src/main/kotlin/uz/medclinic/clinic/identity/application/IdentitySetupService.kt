@@ -108,7 +108,7 @@ class IdentitySetupService(
 
     @Transactional(propagation = Propagation.MANDATORY)
     override fun createAll(staff: List<NewStaff>): List<CreatedStaff> = staff.map { s ->
-        val result = staffService.create(s.login, StaffCommand(s.fullName, s.position, s.phone, s.roleId))
+        val result = staffService.createWithTemporaryPassword(s.login, StaffCommand(s.fullName, s.position, s.phone, s.roleId))
         CreatedStaff(result.staff.id, result.staff.login, result.staff.profile.fullName, result.temporaryPassword)
     }
 

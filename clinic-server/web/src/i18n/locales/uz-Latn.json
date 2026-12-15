@@ -196,6 +196,12 @@
     "temporaryPasswordHint": "Bu parolni {{name}}ga shaxsan bering. U faqat bir marta koʻrsatiladi; birinchi kirishda oʻzgartirilishi shart.",
     "confirmDeactivate": "{{name}} faolsizlantirilsinmi? Uning seanslari darhol tugaydi.",
     "confirmReset": "{{name}} paroli tiklansinmi? Uning seanslari darhol tugaydi.",
+    "passwordRepeat": "Parolni takrorlang",
+    "passwordHint": "Kamida {{min}} ta belgi. Xodimga ayting — uni oʻzgartirish shart emas.",
+    "newPasswordFor": "{{name}} uchun yangi parol",
+    "newPasswordHint": "Yangi parolni kiriting va xodimga ayting. Uning ochiq seanslari darhol tugaydi.",
+    "passwordSaved": "Parol saqlandi. Uni {{name}}ga ayting.",
+    "created": "{{name}} qoʻshildi. Login va parolni unga ayting.",
     "you": "siz",
     "loginHint": "Lotin harflari, raqamlar, nuqta, chiziqcha; 3–50 belgi",
     "empty": "Xodimlar topilmadi",
@@ -551,6 +557,7 @@
       "forbidden": "Bu amal uchun huquqingiz yoʻq.",
       "csrf_invalid": "Xavfsizlik tokeni eskirdi. Amalni takrorlang.",
       "session_expired": "Seans tugadi. Qayta kiring.",
+      "screen_locked": "Ekran qulflangan. Davom etish uchun parolingizni kiriting.",
       "password_change_required": "Avval vaqtinchalik parolni oʻzgartiring."
     },
     "staff": {

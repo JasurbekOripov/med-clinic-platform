@@ -64,7 +64,6 @@ import type {
   Staff,
   StaffRef,
   StaffRequest,
-  StaffWithPassword,
   Stay,
   StockItem,
   StockItemRequest,
@@ -230,6 +229,11 @@ export function useLogout() {
   });
 }
 
+/** Idle lock: the server refuses this session's data requests until the user signs in again. */
+export function useLockScreen() {
+  return useMutation({ mutationFn: () => http.post<void>("/api/v1/auth/lock") });
+}
+
 export function useChangePassword() {
   const qc = useQueryClient();
   return useMutation({
@@ -251,8 +255,8 @@ export function useStaff(params: { q?: string; roleId?: string; includeInactive:
 export function useSaveStaff() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, body }: { id?: string; body: StaffRequest }): Promise<Staff | StaffWithPassword> =>
-      id ? http.put<Staff>(`/api/v1/staff/${id}`, body) : http.post<StaffWithPassword>("/api/v1/staff", body),
+    mutationFn: ({ id, body }: { id?: string; body: StaffRequest }): Promise<Staff> =>
+      id ? http.put<Staff>(`/api/v1/staff/${id}`, body) : http.post<Staff>("/api/v1/staff", body),
     onSuccess: () => invalidate(["staff"], ["roles"]),
   });
 }
@@ -260,9 +264,19 @@ export function useSaveStaff() {
 export function useStaffAction() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, action, version }: { id: string; action: "activate" | "deactivate" | "reset-password"; version: number }) =>
-      http.post<Staff | StaffWithPassword>(`/api/v1/staff/${id}/${action}`, { version }),
+    mutationFn: ({ id, action, version }: { id: string; action: "activate" | "deactivate"; version: number }) =>
+      http.post<Staff>(`/api/v1/staff/${id}/${action}`, { version }),
     onSuccess: () => invalidate(["staff"], ["roles"]),
+  });
+}
+
+/** The Admin types the new password for someone who forgot theirs (no generated password, no forced change). */
+export function useSetStaffPassword() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, version, password }: { id: string; version: number; password: string }) =>
+      http.post<Staff>(`/api/v1/staff/${id}/reset-password`, { version, password }),
+    onSuccess: () => invalidate(["staff"]),
   });
 }
 

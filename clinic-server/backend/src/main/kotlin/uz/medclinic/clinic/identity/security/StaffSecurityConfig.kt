@@ -97,6 +97,7 @@ class StaffSecurityConfig {
                 AbsoluteSessionTimeoutFilter(properties.sessionAbsoluteTimeout, clock, problems),
                 SecurityContextHolderFilter::class.java,
             )
+            .addFilterBefore(ScreenLockFilter(problems), AuthorizationFilter::class.java)
             .addFilterBefore(PasswordChangeRequiredFilter(problems), AuthorizationFilter::class.java)
         return http.build()
     }

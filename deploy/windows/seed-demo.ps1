@@ -143,11 +143,11 @@ foreach ($s in $data.staff) {
     $role = $roles | Where-Object { $_.template -eq $s.template } | Select-Object -First 1
     if (-not $role) { throw "No role with template $($s.template)" }
     $created = Invoke-Api $admin POST '/api/v1/staff' @{
-        login = $s.login; fullName = $s.fullName; position = $s.position; phone = $s.phone
+        login = $s.login; password = $password; fullName = $s.fullName; position = $s.position; phone = $s.phone
         roleId = $role.id; granted = @(); denied = @()
     }
-    $staffIds[$s.login] = $created.staff.id
-    $users[$s.login] = Connect-As $ClinicUrl $s.login $created.temporaryPassword $password
+    $staffIds[$s.login] = $created.id
+    $users[$s.login] = Connect-As $ClinicUrl $s.login $password
     Say "$($s.login) ($($s.position))"
 }
 

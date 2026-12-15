@@ -11,12 +11,17 @@ import { Input, PhoneInput, Select } from "@medclinic/web-ui/components/ui/input
 import { fieldErrors, errorMessage } from "@medclinic/web-ui/lib/errors";
 import { formatPhoneInput, isEmptyPhone, isValidUzPhone } from "@medclinic/web-ui/lib/phone";
 import { useSaveStaff, useSignatureUpload } from "@/api/hooks";
-import type { Role, Staff, StaffWithPassword } from "@/api/types";
+import type { Role, Staff } from "@/api/types";
 import { roleText } from "@/features/roles/RoleLabel";
 import { PermissionPicker } from "./PermissionPicker";
 
+/** Same as the server's PasswordPolicy (owner's decision: 4 characters are enough on the clinic network). */
+export const PASSWORD_MIN = 4;
+
 interface Values {
   login: string;
+  password: string;
+  passwordRepeat: string;
   fullName: string;
   position: string;
   phone: string;
@@ -34,7 +39,7 @@ export function StaffDialog({
   roles: Role[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated: (result: StaffWithPassword) => void;
+  onCreated: (result: Staff) => void;
 }) {
   const { t } = useTranslation();
   const save = useSaveStaff();
@@ -48,6 +53,8 @@ export function StaffDialog({
     if (!open) return;
     reset({
       login: staff?.login ?? "",
+      password: "",
+      passwordRepeat: "",
       fullName: staff?.fullName ?? "",
       position: staff?.position ?? "",
       phone: staff?.phone ? formatPhoneInput(staff.phone) : "",
@@ -88,6 +95,7 @@ export function StaffDialog({
             const keep = (set: Set<string>) => (role?.system ? [] : [...set]);
             const body = {
               login: staff ? undefined : v.login,
+              password: staff ? undefined : v.password,
               fullName: v.fullName,
               position: v.position || null,
               phone: isEmptyPhone(v.phone) ? null : v.phone,
@@ -102,7 +110,7 @@ export function StaffDialog({
                 onSuccess: (result) => {
                   onOpenChange(false);
                   if (staff) toast.success(t("common.saved"));
-                  else onCreated(result as StaffWithPassword);
+                  else onCreated(result);
                 },
               },
             );
@@ -115,6 +123,24 @@ export function StaffDialog({
             <Field label={t("staff.login")} hint={t("staff.loginHint")} error={server.login ?? (formState.errors.login && t("errors.validation.login_format"))}>
               <Input autoCapitalize="none" spellCheck={false} {...register("login", { required: true, pattern: /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,49}$/ })} />
             </Field>
+          )}
+          {!staff && (
+            <>
+              <Field
+                label={t("auth.password")}
+                hint={t("staff.passwordHint", { min: PASSWORD_MIN })}
+                error={server.password ?? (formState.errors.password && t("errors.validation.password_policy", { min: PASSWORD_MIN }))}
+              >
+                <Input type="password" autoComplete="new-password" {...register("password", { required: true, minLength: PASSWORD_MIN })} />
+              </Field>
+              <Field label={t("staff.passwordRepeat")} error={formState.errors.passwordRepeat && t("auth.passwordsDontMatch")}>
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  {...register("passwordRepeat", { validate: (value, all) => value === all.password })}
+                />
+              </Field>
+            </>
           )}
           <Field label={t("staff.role")} error={server.roleId}>
             <Select {...register("roleId", { required: true })}>
