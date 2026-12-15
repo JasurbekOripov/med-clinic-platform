@@ -3,8 +3,13 @@
 #
 # - New services get price 0 and are INACTIVE, so nobody can order them before the Admin sets the price and
 #   switches them on in "Narxlar". New services added later are added one by one in "Narxlar" as usual.
-# - Safe to run again: a group or service that already exists (same name, case and spaces ignored; a service
-#   within its group) is left untouched, whatever its price or state.
+# - A group marked "lab": true becomes a lab section (Laboratoriya -> Bo'limlar; its price-list group has the same
+#   name) and every test in it gets a lab form of the same name, linked to its service. The form has one text row
+#   named after the test and no unit or norm: the program ships with no medical values, so the lab completes the
+#   form in the form editor. Prices stay with the Admin in "Narxlar".
+# - Safe to run again: a group, section, service or form that already exists (same name, case and spaces ignored;
+#   a service within its group) is left untouched, whatever its price or state; a service that already has a form
+#   gets no second one.
 #
 # Run on the server:   add-services.bat            (or: add-services.bat price-lists\other-list.json)
 #
@@ -109,6 +114,10 @@ if ($me.mustChangePassword) { throw "Sign in once in the browser and set a new p
 if (@($me.permissions) -notcontains 'PRICE_LIST_MANAGE') {
     throw "'$Login' may not change the price list (permission PRICE_LIST_MANAGE). Sign in as the Admin."
 }
+$hasLab = @($data.groups | Where-Object { $_.PSObject.Properties['lab'] -and $_.lab }).Count -gt 0
+if ($hasLab -and @($me.permissions) -notcontains 'LAB_TEMPLATES_MANAGE') {
+    throw "'$Login' may not create lab forms (permission LAB_TEMPLATES_MANAGE). Sign in as the Admin."
+}
 Say "signed in as $($me.fullName)"
 
 # --- add what is missing ----------------------------------------------------------------------------------
@@ -119,25 +128,63 @@ $services = @(Invoke-Api GET '/api/v1/catalog/services')
 $nextOrder = 10
 if ($groups.Count -gt 0) { $nextOrder = [int](@($groups | ForEach-Object { $_.sortOrder }) | Measure-Object -Maximum).Maximum + 10 }
 
-$addedGroups = 0; $added = 0; $kept = 0
+$sections = @(); $forms = @()
+if ($hasLab) {
+    $sections = @(Invoke-Api GET '/api/v1/lab/sections')
+    $forms = @(Invoke-Api GET '/api/v1/lab/templates')
+}
+
+$addedGroups = 0; $added = 0; $kept = 0; $addedSections = 0; $addedForms = 0; $keptForms = 0
 foreach ($g in @($data.groups)) {
+    $isLab = $g.PSObject.Properties['lab'] -and $g.lab
+    $section = $null
     $group = $groups | Where-Object { (Key $_.name) -eq (Key $g.name) } | Select-Object -First 1
+    if ($isLab) {
+        $section = $sections | Where-Object { (Key $_.name) -eq (Key $g.name) } | Select-Object -First 1
+        if ($section) {
+            Say "lab section '$($g.name)': already there"
+        } else {
+            # The server gives the section its price-list group: the same-name group if there is one, else a new one.
+            $section = Invoke-Api POST '/api/v1/lab/sections' @{ name = $g.name; active = $true }
+            $addedSections++
+            Say "lab section '$($g.name)': added"
+        }
+        if ($section.serviceGroupId) {
+            $groups = @(Invoke-Api GET '/api/v1/catalog/groups')
+            $group = $groups | Where-Object { $_.id -eq $section.serviceGroupId } | Select-Object -First 1
+        }
+    }
     if ($group) {
-        Say "group '$($g.name)': already there"
+        if (-not $isLab) { Say "group '$($g.name)': already there" }
     } else {
         $group = Invoke-Api POST '/api/v1/catalog/groups' @{ name = $g.name; sortOrder = $nextOrder }
         $nextOrder += 10
         $addedGroups++
         Say "group '$($g.name)': added"
     }
-    $inGroup = @($services | Where-Object { $_.groupId -eq $group.id } | ForEach-Object { Key $_.name })
     foreach ($name in @($g.services)) {
-        if ($inGroup -contains (Key $name)) { $kept++; continue }
-        Invoke-Api POST '/api/v1/catalog/services' @{
-            groupId = $group.id; code = $null; name = $name; price = 0
-            perDoctor = $false; doctorPrices = @(); active = $false
-        } | Out-Null
-        $added++
+        $service = $services | Where-Object { $_.groupId -eq $group.id -and (Key $_.name) -eq (Key $name) } | Select-Object -First 1
+        if ($service) {
+            $kept++
+        } else {
+            $service = Invoke-Api POST '/api/v1/catalog/services' @{
+                groupId = $group.id; code = $null; name = $name; price = 0
+                perDoctor = $false; doctorPrices = @(); active = $false
+            }
+            $services += $service
+            $added++
+        }
+        if (-not $isLab) { continue }
+        $hasForm = $forms | Where-Object { (@($_.services) | Where-Object { $_.serviceId -eq $service.id }) -or (Key $_.name) -eq (Key $name) }
+        if ($hasForm) { $keptForms++; continue }
+        $form = Invoke-Api POST '/api/v1/lab/templates' @{
+            name = $name; sectionId = $section.id; tubeTypeId = $null
+            services = @(@{ serviceId = $service.id })
+            rows = @(@{ id = [guid]::NewGuid().ToString(); kind = 'TEXT'; name = $name })
+            columns = @(); active = $true
+        }
+        $forms += $form
+        $addedForms++
     }
 }
 
@@ -145,4 +192,6 @@ try { Invoke-Api POST '/api/v1/auth/logout' | Out-Null } catch { }
 
 Step 'Done'
 Say "$addedGroups new groups, $added new services (price 0, inactive), $kept already there and left as they were."
+if ($hasLab) { Say "$addedSections new lab sections, $addedForms new lab forms, $keptForms tests already had a form." }
 if ($added -gt 0) { Say 'Next: in "Narxlar" set each new service''s price and switch it on; only then can it be ordered.' }
+if ($addedForms -gt 0) { Say 'Lab: in Laboratoriya -> Shakllar give each new form its indicators, units and norms.' }

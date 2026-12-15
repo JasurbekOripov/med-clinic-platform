@@ -1,7 +1,7 @@
 {
-  "source": "Paper order form of the first clinic (photo from the owner, 2026-12-15). Names as printed (capitals evened out, ИХЛА upper-case, тиреопероксидаза spelled correctly); no prices on the form.",
+  "source": "Paper order form of the first clinic (photo from the owner, 2026-12-15). Names as printed (capitals evened out, ИХЛА upper-case, тиреопероксидаза spelled correctly); no prices on the form. \"lab\": true = a lab section with one form per test; the others are price-list services only.",
   "groups": [
-    { "name": "Анализ выделений", "services": [
+    { "name": "Анализ выделений", "lab": true, "services": [
       "Мазок из трех точек",
       "Мазок из уретры",
       "ПАП тест",
@@ -12,7 +12,7 @@
       "Кольпоскопия",
       "Кольпоскопия с фотографией"
     ] },
-    { "name": "Гормоны (ИХЛА)", "services": [
+    { "name": "Гормоны (ИХЛА)", "lab": true, "services": [
       "Прогестерон (ИХЛА)",
       "Антитела к тиреопероксидазе (АТ-ТПО) (ИХЛА)",
       "Пролактин (ИХЛА)",
@@ -21,13 +21,13 @@
       "Тироксин общий Т3 (ИХЛА)",
       "Тестостерон (ИХЛА)"
     ] },
-    { "name": "TORCH-инфекции (ИХЛА)", "services": [
+    { "name": "TORCH-инфекции (ИХЛА)", "lab": true, "services": [
       "Toxoplasma (ИХЛА)",
       "Cytomegalovirus (ИХЛА)",
       "Herpes Simplex (ИХЛА)",
       "Rubella (ИХЛА)"
     ] },
-    { "name": "Юрак-кон томир хавфи маркерлари", "services": [
+    { "name": "Юрак-кон томир хавфи маркерлари", "lab": true, "services": [
       "Умумий холестерин",
       "Триглицеридлар (TG)",
       "HDL-холестерин (HDL-C) юкори зичликдаги липопротеин",
