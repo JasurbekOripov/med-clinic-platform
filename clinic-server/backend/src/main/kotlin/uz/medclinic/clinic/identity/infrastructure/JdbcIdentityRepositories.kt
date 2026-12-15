@@ -177,6 +177,11 @@ class JdbcStaffRepository(private val jdbc: JdbcClient, private val clinic: Clin
         jdbc.sql("select count(*) from staff s join role r on r.id = s.role_id where s.active and r.template = :t")
             .param("t", template.name).query(Long::class.java).single()
 
+    override fun oldestActiveWithTemplate(template: RoleTemplate): StaffMember? = one(
+        "select $COLUMNS from staff where active and role_id in (select id from role where template = :v) order by created_at, id limit 1",
+        template.name,
+    )
+
     override fun idsWithRole(roleId: UUID): List<UUID> =
         jdbc.sql("select id from staff where role_id = :id").param("id", roleId).query { rs, _ -> rs.uuid("id") }.list()
 

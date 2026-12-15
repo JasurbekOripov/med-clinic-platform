@@ -12,11 +12,12 @@ import { usePermissions } from "@/features/auth/permissions";
 import { AuditTable } from "@/features/audit/AuditPage";
 import { formatDateTime, formatPhone } from "@medclinic/web-ui/lib/format";
 import { BranchesPanel } from "./BranchesPanel";
+import { ClinicAccessPanel } from "./ClinicAccessPanel";
 import { ClinicFormDialog } from "./ClinicFormDialog";
 import { LicensesPanel } from "./LicensesPanel";
 import { StatusActions } from "./StatusActions";
 
-type Tab = "branches" | "licenses" | "history";
+type Tab = "branches" | "licenses" | "access" | "history";
 
 export function ClinicDetailPage() {
   const { id = "" } = useParams();
@@ -35,6 +36,7 @@ export function ClinicDetailPage() {
   const tabs: { value: Tab; label: string }[] = [
     { value: "branches", label: t("clinics.tabBranches") },
     ...(can("LICENSE_VIEW") ? [{ value: "licenses" as const, label: t("clinics.tabLicenses") }] : []),
+    { value: "access", label: t("clinics.tabAccess") },
     ...(can("AUDIT_VIEW") ? [{ value: "history" as const, label: t("clinics.tabHistory") }] : []),
   ];
 
@@ -88,6 +90,7 @@ export function ClinicDetailPage() {
       </div>
       {tab === "branches" && <BranchesPanel clinic={clinic} />}
       {tab === "licenses" && <LicensesPanel clinic={clinic} />}
+      {tab === "access" && <ClinicAccessPanel clinic={clinic} />}
       {tab === "history" && (
         <Card>
           <AuditTable filter={{ clinicId: clinic.id }} />

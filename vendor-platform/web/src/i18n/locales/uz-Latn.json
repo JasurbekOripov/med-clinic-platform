@@ -166,7 +166,8 @@
     "deleted": "Klinika oʻchirildi",
     "tabBranches": "Filiallar",
     "tabLicenses": "Litsenziyalar",
-    "tabHistory": "Tarix"
+    "tabHistory": "Tarix",
+    "tabAccess": "Kirish"
   },
   "branches": {
     "new": "Yangi filial",
@@ -230,6 +231,61 @@
     "renewTitle": "№{{serial}} litsenziyani uzaytirish",
     "issueTitle": "Yangi litsenziya",
     "selectAll": "Hammasini tanlash"
+  },
+  "clinicAccess": {
+    "account": {
+      "OWNER": "Egasi (klinika Admini)",
+      "VENDOR_SUPPORT": "Vendor superadmini (vendor.support)"
+    },
+    "hint": {
+      "OWNER": "Klinikaning asosiy Admin hisobi. Egasi parolni unutsa, yangi parolni shu yerda oʻrnating.",
+      "VENDOR_SUPPORT": "Klinika platformasiga shu parol bilan vendor.support sifatida kiring. Unda barcha huquqlar bor va internetsiz ishlaydi; faqat parolni almashtirish uchun klinika serveri bir marta onlayn boʻlishi kerak."
+    },
+    "setPassword": "Parol oʻrnatish",
+    "never": "Vendor platformasidan hali oʻrnatilmagan.",
+    "setAt": "Oʻrnatilgan",
+    "expiresAt": "Amal qiladi",
+    "branch": "Filial",
+    "reportedAt": "Javob",
+    "login": "Login",
+    "state": {
+      "PENDING": "Yetkazilmoqda",
+      "DONE": "Hamma joyda qoʻllandi",
+      "SUPERSEDED": "Yangisi bilan almashtirildi",
+      "EXPIRED": "Muddati oʻtdi"
+    },
+    "branchState": {
+      "APPLIED": "Qoʻllandi",
+      "REJECTED": "Rad etildi",
+      "WAITING": "Server kutilmoqda",
+      "NO_SERVER": "Server yoʻq",
+      "NOT_DELIVERED": "Yetkazilmadi"
+    },
+    "reject": {
+      "command": {
+        "malformed": "Server oʻzgarishni oʻqiy olmadi.",
+        "unknown_key": "Server bu imzo kalitini bilmaydi. Klinika serverini yangilang.",
+        "bad_signature": "Imzo tekshiruvdan oʻtmadi.",
+        "unsupported_schema": "Klinika serveri bu oʻzgarish uchun eski. Uni yangilang.",
+        "wrong_clinic": "Oʻzgarish boshqa klinika uchun edi.",
+        "expired": "Oʻzgarish yetib borguncha muddati oʻtdi.",
+        "superseded": "Yangiroq parol allaqachon qoʻllangan.",
+        "unsupported_type": "Klinika serveri bu oʻzgarish uchun eski. Uni yangilang."
+      },
+      "vendor_access": {
+        "no_owner": "Klinikada faol Admin yoʻq.",
+        "disabled_by_clinic": "Klinika vendor kirishini oʻchirgan.",
+        "invalid_hash": "Parolni qoʻllab boʻlmadi.",
+        "setup_pending": "Klinika hali birinchi sozlashni tugatmagan.",
+        "login_taken": "vendor.support loginini xodim allaqachon ishlatmoqda."
+      }
+    },
+    "dialogTitle": "Yangi parol: {{account}}",
+    "dialogHint": "Klinika serveri onlayn boʻlsa, uni bir daqiqa ichida oladi. Eski parol ishlamay qoladi, bu hisobning ochiq seanslari yopiladi.",
+    "newPassword": "Yangi parol",
+    "repeatPassword": "Parolni takrorlang",
+    "mismatch": "Parollar mos emas",
+    "sent": "Parol klinikaga yuborildi"
   },
   "alerts": {
     "title": "Ogohlantirishlar",

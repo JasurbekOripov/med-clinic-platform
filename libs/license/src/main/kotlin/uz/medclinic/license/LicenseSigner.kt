@@ -1,7 +1,6 @@
 package uz.medclinic.license
 
 import java.security.PrivateKey
-import java.security.Signature
 import java.time.temporal.ChronoUnit
 import java.util.Base64
 
@@ -42,12 +41,7 @@ class LicenseSigner(private val keyId: String, private val privateKey: PrivateKe
             issuedAt = payload.issuedAt.truncatedTo(ChronoUnit.SECONDS),
         )
         val payloadBytes = LicenseJson.mapper.writeValueAsBytes(normalised)
-        val signature = Signature.getInstance(LicenseEnvelope.ALGORITHM).run {
-            initSign(privateKey)
-            update(payloadBytes)
-            sign()
-        }
-        return SignedLicense(keyId, payloadBytes, signature)
+        return SignedLicense(keyId, payloadBytes, Ed25519Signatures.sign(privateKey, payloadBytes))
     }
 
     companion object {

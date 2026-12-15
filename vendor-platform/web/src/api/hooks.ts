@@ -1,11 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, http, query } from "@medclinic/web-ui/api/client";
 import type {
+  AccountAccess,
   Alert,
   AuditEntry,
   Branch,
   BranchRequest,
   Clinic,
+  ClinicAccount,
   ClinicRequest,
   Device,
   License,
@@ -28,6 +30,7 @@ export const keys = {
   clinic: (id: string) => ["clinic", id] as const,
   branches: (clinicId: string) => ["clinic", clinicId, "branches"] as const,
   licenses: (clinicId: string) => ["clinic", clinicId, "licenses"] as const,
+  access: (clinicId: string) => ["clinic", clinicId, "access"] as const,
   pairingCodes: (branchId: string) => ["branch", branchId, "pairing-codes"] as const,
   devices: (branchId: string) => ["branch", branchId, "devices"] as const,
   servers: (params: object) => ["monitoring", "servers", params] as const,
@@ -239,6 +242,26 @@ export function useRevokeLicense(clinicId: string) {
     mutationFn: ({ id, version, reason }: { id: string; version: number; reason: string }) =>
       http.post<License>(`/api/v1/licenses/${id}/revoke`, { version, reason }),
     onSuccess: () => invalidate(["clinic", clinicId]),
+  });
+}
+
+// ---------- clinic access (owner and vendor superadmin passwords) ----------
+
+/** Polls while a change is still on its way, so the per-branch result shows up without a reload. */
+export function useClinicAccess(clinicId: string) {
+  return useQuery({
+    queryKey: keys.access(clinicId),
+    queryFn: () => http.get<AccountAccess[]>(`/api/v1/clinics/${clinicId}/access`),
+    refetchInterval: (q) => (q.state.data?.some((a) => a.state === "PENDING") ? 15_000 : false),
+  });
+}
+
+export function useSetClinicPassword(clinicId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (body: { account: ClinicAccount; password: string }) =>
+      http.post<AccountAccess>(`/api/v1/clinics/${clinicId}/access/passwords`, body),
+    onSuccess: () => invalidate(["clinic", clinicId, "access"], ["audit"]),
   });
 }
 

@@ -166,7 +166,8 @@
     "deleted": "Clinic deleted",
     "tabBranches": "Branches",
     "tabLicenses": "Licenses",
-    "tabHistory": "History"
+    "tabHistory": "History",
+    "tabAccess": "Access"
   },
   "branches": {
     "new": "New branch",
@@ -230,6 +231,61 @@
     "renewTitle": "Renew license No. {{serial}}",
     "issueTitle": "New license",
     "selectAll": "Select all"
+  },
+  "clinicAccess": {
+    "account": {
+      "OWNER": "Owner (clinic Admin)",
+      "VENDOR_SUPPORT": "Vendor superadmin (vendor.support)"
+    },
+    "hint": {
+      "OWNER": "The clinic’s main Admin account. Set a new password here when the owner forgets it.",
+      "VENDOR_SUPPORT": "Sign in to the clinic platform as vendor.support with this password. It has every permission and works without internet; only changing the password needs the clinic server online once."
+    },
+    "setPassword": "Set password",
+    "never": "Not set from the vendor platform yet.",
+    "setAt": "Set",
+    "expiresAt": "Valid until",
+    "branch": "Branch",
+    "reportedAt": "Reported",
+    "login": "Login",
+    "state": {
+      "PENDING": "On its way",
+      "DONE": "Applied everywhere",
+      "SUPERSEDED": "Replaced by a newer one",
+      "EXPIRED": "Expired"
+    },
+    "branchState": {
+      "APPLIED": "Applied",
+      "REJECTED": "Rejected",
+      "WAITING": "Waiting for the server",
+      "NO_SERVER": "No server",
+      "NOT_DELIVERED": "Not delivered"
+    },
+    "reject": {
+      "command": {
+        "malformed": "The server could not read the change.",
+        "unknown_key": "The server does not know this signing key. Update the clinic server.",
+        "bad_signature": "Signature check failed.",
+        "unsupported_schema": "The clinic server is too old for this change. Update it.",
+        "wrong_clinic": "The change was for another clinic.",
+        "expired": "The change expired before it arrived.",
+        "superseded": "A newer password was already applied.",
+        "unsupported_type": "The clinic server is too old for this change. Update it."
+      },
+      "vendor_access": {
+        "no_owner": "The clinic has no active Admin.",
+        "disabled_by_clinic": "The clinic turned off vendor access.",
+        "invalid_hash": "The password could not be applied.",
+        "setup_pending": "The clinic has not finished its first-run setup yet.",
+        "login_taken": "An employee already uses the login vendor.support."
+      }
+    },
+    "dialogTitle": "New password: {{account}}",
+    "dialogHint": "The clinic server picks it up within a minute when online. The old password stops working and open sessions of this account end.",
+    "newPassword": "New password",
+    "repeatPassword": "Repeat password",
+    "mismatch": "Passwords do not match",
+    "sent": "Password sent to the clinic"
   },
   "alerts": {
     "title": "Alerts",

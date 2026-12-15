@@ -22,6 +22,13 @@ installers (clinic and vendor) with HTTPS on the LAN, update and rollback.
 **Owner's decisions:** live queue only, no appointment booking; no payment integration (the cashier records
 cash, card or transfer); staff passwords are typed by the Admin, min 4 characters, not forced to change;
 the idle lock is enforced by the server; `gradlew.bat` local line-ending changes are not committed (owner, 2026-12-14).
+The vendor sets the clinic owner's password from the vendor console (clinic page → Access → Set password), and signs in
+to any clinic as the superadmin `vendor.support` (owner, 2026-12-15). How: the vendor signs a command with the license
+key, the clinic server picks it up in the next heartbeat, checks the signature offline and applies it; only a BCrypt
+hash travels, the old password and sessions stop working. Signing in as `vendor.support` is checked locally, so it
+works without internet. Defaults chosen in that session (change if the owner disagrees): owner = the longest-standing
+active Admin; superadmin password min 8 characters; a clinic that deactivated `vendor.support` keeps it off; a
+command expires after 30 days; every step is in both audit logs. Details: `docs/vendor-platform.md` §6.
 
 **Run it:**
 - Locally (Docker): `docker compose -f deploy/local/docker-compose.yml up --build` — see `deploy/local/README.md`.
@@ -30,8 +37,8 @@ the idle lock is enforced by the server; `gradlew.bat` local line-ending changes
   `docs/clinic-server.md` §22; vendor on Windows in `deploy/vendor/README.md`.
 
 **Open questions (ask the owner, don't decide):**
-- How the vendor resets a clinic Admin's password if the owner forgets it: signed one-time code from the vendor
-  console, a tool on the clinic server, or both.
+- A clinic server that never comes online can't receive a new owner password (no offline route yet, e.g. a signed
+  code typed at the server). Also: should the clinic be told on screen when the vendor signs in?
 - Server-side idle lock for sessions whose tab was closed before the idle timer fired (`docs/clinic-server.md` §2).
 - Changing the amount of a payment already taken (not built).
 - Salary: are days off paid (calendar days assumed)?
@@ -44,8 +51,10 @@ the idle lock is enforced by the server; `gradlew.bat` local line-ending changes
 - "Clinic platform local demo setup" (cloud): lab barcodes, LAN HTTPS, installer hardening, vendor as a Windows
   service; branch `claude/friendly-babbage-rywc3m-p7b70z`, merged in PR #4.
 - "MedClinic Windows server setup" (on the clinic server PC): first real install; Admin-typed staff passwords and
-  the server-side idle lock (commit 12439f7). Waiting on the Admin password reset question above.
+  the server-side idle lock (commit 12439f7). The Admin password question it waited on is now decided (see above).
 - "MedClinic Windows server setup" (cloud): no code changes.
+- Medclinic channel thread "Vendor sets owner password and logs in as superadmin" (cloud, 2026-12-15): vendor
+  password commands over the heartbeat; branch `claude/vendor-owner-password-superadmin`.
 
 ## Conventions
 Read `docs/ARCHITECTURE.md` (system rules) and the component doc (`docs/vendor-platform.md`, `docs/clinic-server.md`) before changing code.

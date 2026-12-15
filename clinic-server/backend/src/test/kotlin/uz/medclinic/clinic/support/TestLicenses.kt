@@ -4,6 +4,9 @@ import uz.medclinic.license.Ed25519Keys
 import uz.medclinic.license.LicenseModules
 import uz.medclinic.license.LicensePayload
 import uz.medclinic.license.LicenseSigner
+import uz.medclinic.license.SignedVendorCommand
+import uz.medclinic.license.VendorCommandPayload
+import uz.medclinic.license.VendorCommandSigner
 import java.time.Instant
 import java.util.UUID
 
@@ -14,8 +17,18 @@ object TestLicenses {
         LicenseSigner("vk-test-1", Ed25519Keys.privateKeyFromPem(pem))
     }
 
+    private val commandSigner: VendorCommandSigner by lazy {
+        val pem = TestLicenses::class.java.getResource("/license/test-vendor-private-key.TEST-ONLY.txt")!!.readText()
+        VendorCommandSigner("vk-test-1", Ed25519Keys.privateKeyFromPem(pem))
+    }
+
     /** A foreign key the clinic does not trust (for negative tests). */
     val untrustedSigner = LicenseSigner("vk-test-1", Ed25519Keys.generate().private)
+
+    /** Same key id as the trusted one, different key: a forged command. */
+    val untrustedCommandSigner = VendorCommandSigner("vk-test-1", Ed25519Keys.generate().private)
+
+    fun command(payload: VendorCommandPayload, signer: VendorCommandSigner = commandSigner): SignedVendorCommand = signer.sign(payload)
 
     fun payload(
         clinicId: UUID,

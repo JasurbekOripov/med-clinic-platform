@@ -21,6 +21,7 @@ Package root `uz.medclinic.vendor`.
 | `licensing` | issue / renew / revoke / download licenses, signing keys | `LicenseQueries` (current license for clinic) |
 | `devices` | pairing codes, device credentials, device authentication | `DeviceQueries` |
 | `monitoring` | heartbeats, server status, alerts | — (publishes `AlertOpened` / `AlertResolved` events) |
+| `clinicaccess` | owner and vendor superadmin passwords, sent to Clinic Servers as signed heartbeat commands | `CommandDelivery` (used by `monitoring`) |
 
 Future modules plug in next to these: `metrics` (aggregated outbox ingest), `releases`, `backups`, `notifications`.
 
@@ -71,6 +72,7 @@ Khorezm, Namangan, Navoi, Samarkand, Surkhandarya, Syrdarya, Tashkent region, Ta
 | `MONITORING_VIEW` | ✔ | ✔ |
 | `STAFF_MANAGE` | ✔ | |
 | `AUDIT_VIEW` | ✔ | |
+| `CLINIC_ACCESS_MANAGE` (set a clinic's owner and vendor superadmin passwords) | ✔ | |
 
 Role → permission mapping lives in code for V1 (two fixed roles); every endpoint checks a permission, never a role.
 
@@ -102,6 +104,8 @@ Role → permission mapping lives in code for V1 (two fixed roles); every endpoi
 | `GET /monitoring/servers?status=&q=` | MONITORING_VIEW | one row per active device + branches never paired |
 | `GET /monitoring/alerts?open=` | MONITORING_VIEW | |
 | `GET /audit?entityType=&entityId=&actorId=&from=&to=` | AUDIT_VIEW | |
+| `GET /clinics/{id}/access` | CLINIC_VIEW | latest owner / superadmin password change, per branch server |
+| `POST /clinics/{id}/access/passwords` `{account: OWNER \| VENDOR_SUPPORT, password}` | CLINIC_ACCESS_MANAGE | 201; replaces a change still on its way |
 
 Errors: `application/problem+json` with `code`, e.g. `validation.failed` (+ `fieldErrors`), `common.not_found`,
 `common.version_conflict` (409), `auth.bad_credentials`, `auth.too_many_attempts` (429 + `Retry-After`),
@@ -186,7 +190,8 @@ All failures return the same `pairing.invalid_code` to avoid leaking which codes
   "disks": [{"mount": "C:", "totalBytes": 512000000000, "freeBytes": 210000000000}],
   "lastBackup": {"completedAt": "…", "status": "SUCCESS", "lastSuccessAt": "…", "sizeBytes": 123456789},
   "errors": {"since": "…", "errorCount": 0, "warningCount": 3},
-  "installedLicenseId": "uuid | null"
+  "installedLicenseId": "uuid | null",
+  "commandResults": [{"commandId": "uuid", "outcome": "APPLIED | REJECTED", "code": "… | null", "login": "owner | null", "processedAt": "…"}]
 }
 ```
 
@@ -195,7 +200,8 @@ Response:
 ```json
 {
   "serverTime": "…", "nextHeartbeatInSeconds": 60,
-  "license": {"currentLicenseId": "uuid | null", "installedLicenseStatus": "CURRENT | SUPERSEDED | REVOKED | UNKNOWN | NONE"}
+  "license": {"currentLicenseId": "uuid | null", "installedLicenseStatus": "CURRENT | SUPERSEDED | REVOKED | UNKNOWN | NONE"},
+  "commands": [{"keyId": "vk-…", "payload": "base64url JSON", "signature": "base64url Ed25519"}]
 }
 ```
 
@@ -203,7 +209,37 @@ Response:
 - `serverTime` lets the Clinic Server detect clock drift (clock guard); the vendor also stores the skew.
 - When `currentLicenseId ≠ installedLicenseId`, the Clinic Server downloads it: `GET /license` → `.lic` file
   (404 `license.none` if the clinic has none). This makes renewals automatic.
-- Extension point: later the response gets `commands` (e.g. update available) — clients ignore unknown fields.
+- Older Clinic Servers ignore unknown fields (`commands`); their commands then stay "waiting" until they are updated.
+
+### Commands (owner's decision, 2026-12-15: the vendor sets the clinic owner's password and signs in as superadmin)
+
+The vendor types a new password in the console (clinic → Access). The Vendor Platform hashes it with the same
+delegating BCrypt encoder the Clinic Server uses and signs a command with the **license key** (`libs/license`
+`VendorCommandSigner`; payload `{kind: "medclinic.command", schema: 1, commandId, clinicId, type, passwordHash,
+issuedAt, expiresAt}`; `kind` keeps commands and licenses from being swapped). The plain password is never stored.
+
+| Type | Applied to |
+|---|---|
+| `SET_OWNER_PASSWORD` | the clinic's longest-standing active Admin (min 4 characters, as all clinic passwords) |
+| `SET_VENDOR_SUPPORT_PASSWORD` | `vendor.support` (system role, all permissions, not counted in the license), created if missing; min 8 characters |
+
+- Delivery: every heartbeat of every active server of the clinic gets the open command until that server reports a
+  result. One open command per clinic and account; a new one supersedes it. Expires after 30 days.
+- The Clinic Server verifies it offline (`VendorCommandVerifier`: trusted key, signature, kind, schema, clinic,
+  expiry), applies each command id once, refuses one older than the last applied of the same type
+  (`command.superseded`), and in one transaction sets the hash, ends that account's sessions, clears its login
+  lockout and writes `staff.password_set_by_vendor` to its audit log (no hash). Outcomes are reported in
+  `commandResults` until a heartbeat succeeds; a resent command means the vendor never got the answer, so it is
+  reported again, never re-applied.
+- Refusal codes: `command.malformed | unknown_key | bad_signature | unsupported_schema | wrong_clinic | expired |
+  superseded | unsupported_type`, `vendor_access.no_owner | setup_pending | disabled_by_clinic | login_taken |
+  invalid_hash`. A clinic that deactivated `vendor.support` keeps it off; a `vendor.support` login held by an
+  ordinary employee is never touched.
+- Vendor side: the hash lives only inside the signed payload and is wiped once every server reported, or when the
+  command is superseded, expires or the clinic is deleted. Audit: `clinic_access.password_set | superseded |
+  applied | rejected | completed`.
+- Signing in as `vendor.support` is checked by the Clinic Server alone, so it works without internet; only a new
+  password needs one successful heartbeat. A server that never comes online can't receive one (open question).
 
 ### Server status and alerts
 

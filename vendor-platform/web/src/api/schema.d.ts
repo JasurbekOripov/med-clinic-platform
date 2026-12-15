@@ -244,6 +244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinics/{clinicId}/access/passwords": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/branches/{id}/status": {
         parameters: {
             query?: never;
@@ -444,6 +460,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinics/{clinicId}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
         put?: never;
         post?: never;
         delete?: never;
@@ -728,6 +760,36 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        SetClinicPasswordRequest: {
+            /** @enum {string|null} */
+            account: "OWNER" | "VENDOR_SUPPORT" | null;
+            password?: string | null;
+        };
+        AccountAccessView: {
+            /** @enum {string} */
+            account: "OWNER" | "VENDOR_SUPPORT";
+            /** Format: uuid */
+            commandId: string;
+            /** @enum {string} */
+            state: "PENDING" | "DONE" | "SUPERSEDED" | "EXPIRED";
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            branches: components["schemas"]["BranchAccessView"][];
+        };
+        BranchAccessView: {
+            /** Format: uuid */
+            branchId: string;
+            branchCode: string;
+            branchName: string;
+            /** @enum {string} */
+            state: "APPLIED" | "REJECTED" | "WAITING" | "NO_SERVER" | "NOT_DELIVERED";
+            code?: string | null;
+            login?: string | null;
+            /** Format: date-time */
+            reportedAt?: string | null;
+        };
         PairingCodeResponse: {
             /** Format: uuid */
             id: string;
@@ -781,6 +843,8 @@ export interface components {
             /** Format: int32 */
             heartbeatIntervalSeconds: number;
             licenseFile?: string | null;
+            clinicName?: string | null;
+            branchName?: string | null;
         };
         BackupInfo: {
             /** Format: date-time */
@@ -791,6 +855,16 @@ export interface components {
             lastSuccessAt?: string | null;
             /** Format: int64 */
             sizeBytes?: number | null;
+        };
+        CommandResult: {
+            /** Format: uuid */
+            commandId: string;
+            /** @enum {string} */
+            outcome: "APPLIED" | "REJECTED";
+            code?: string | null;
+            login?: string | null;
+            /** Format: date-time */
+            processedAt: string;
         };
         DiskUsage: {
             mount: string;
@@ -820,6 +894,7 @@ export interface components {
             errors?: components["schemas"]["ErrorCounters"] | null;
             /** Format: uuid */
             installedLicenseId?: string | null;
+            commandResults: components["schemas"]["CommandResult"][];
         };
         HeartbeatResponse: {
             /** Format: date-time */
@@ -827,12 +902,18 @@ export interface components {
             /** Format: int32 */
             nextHeartbeatInSeconds: number;
             license: components["schemas"]["LicenseSyncInfo"];
+            commands: components["schemas"]["SignedCommand"][];
         };
         LicenseSyncInfo: {
             /** Format: uuid */
             currentLicenseId?: string | null;
             /** @enum {string} */
             installedLicenseStatus: "CURRENT" | "SUPERSEDED" | "REVOKED" | "UNKNOWN" | "NONE";
+        };
+        SignedCommand: {
+            keyId: string;
+            payload: string;
+            signature: string;
         };
         PageResponseStaffResponse: {
             items: components["schemas"]["StaffResponse"][];
@@ -1574,6 +1655,32 @@ export interface operations {
             };
         };
     };
+    setPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clinicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetClinicPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountAccessView"];
+                };
+            };
+        };
+    };
     changeStatus_1: {
         parameters: {
             query?: never;
@@ -1887,6 +1994,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LicenseCatalogResponse"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clinicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountAccessView"][];
                 };
             };
         };

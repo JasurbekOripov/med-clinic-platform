@@ -18,6 +18,8 @@ export type ServerOverview = S["ServerOverviewResponse"];
 export type ServerRow = S["ServerRowResponse"];
 export type Alert = S["AlertResponse"];
 export type AuditEntry = S["AuditEntryResponse"];
+export type AccountAccess = S["AccountAccessView"];
+export type BranchAccess = S["BranchAccessView"];
 
 export type TenantStatus = Clinic["status"];
 export type Region = Clinic["region"];
@@ -25,6 +27,7 @@ export type ServerStatus = ServerRow["status"];
 export type LicenseStatus = License["status"];
 export type VendorRole = Staff["role"];
 export type AlertType = Alert["type"];
+export type ClinicAccount = AccountAccess["account"];
 
 export interface Page<T> {
   items: T[];
@@ -61,4 +64,5 @@ export type Permission =
   | "DEVICE_REVOKE"
   | "MONITORING_VIEW"
   | "STAFF_MANAGE"
-  | "AUDIT_VIEW";
+  | "AUDIT_VIEW"
+  | "CLINIC_ACCESS_MANAGE";

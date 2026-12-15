@@ -2,8 +2,6 @@ package uz.medclinic.license
 
 import tools.jackson.core.JacksonException
 import java.security.PublicKey
-import java.security.Signature
-import java.security.SignatureException
 import java.util.Base64
 
 /** Why a license file was rejected. Stable codes for logs and UI. */
@@ -54,7 +52,7 @@ class LicenseVerifier(keyring: Map<String, PublicKey>) {
 
         val payloadBytes = decodeBase64Url(envelope.payload) ?: return invalid(LicenseRejection.MALFORMED)
         val signature = decodeBase64Url(envelope.signature) ?: return invalid(LicenseRejection.MALFORMED)
-        if (signature.size != ED25519_SIGNATURE_BYTES || !signatureMatches(publicKey, payloadBytes, signature)) {
+        if (!Ed25519Signatures.verify(publicKey, payloadBytes, signature)) {
             return invalid(LicenseRejection.BAD_SIGNATURE)
         }
 
@@ -79,16 +77,6 @@ class LicenseVerifier(keyring: Map<String, PublicKey>) {
         return LicenseVerification.Valid(payload, envelope.keyId)
     }
 
-    private fun signatureMatches(key: PublicKey, data: ByteArray, signature: ByteArray): Boolean = try {
-        Signature.getInstance(LicenseEnvelope.ALGORITHM).run {
-            initVerify(key)
-            update(data)
-            verify(signature)
-        }
-    } catch (_: SignatureException) {
-        false
-    }
-
     private fun decodeBase64Url(value: String): ByteArray? = try {
         Base64.getUrlDecoder().decode(value)
     } catch (_: IllegalArgumentException) {
@@ -99,6 +87,5 @@ class LicenseVerifier(keyring: Map<String, PublicKey>) {
 
     companion object {
         const val MAX_FILE_BYTES = 64 * 1024
-        private const val ED25519_SIGNATURE_BYTES = 64
     }
 }

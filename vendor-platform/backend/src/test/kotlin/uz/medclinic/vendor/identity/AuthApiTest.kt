@@ -20,7 +20,7 @@ class AuthApiTest : IntegrationTest() {
             status { isOk() }
             jsonPath("$.login") { value("owner") }
             jsonPath("$.role") { value("OWNER") }
-            jsonPath("$.permissions.length()") { value(10) }
+            jsonPath("$.permissions.length()") { value(11) }
         }
         val actions = jdbc.sql("select action from audit_log order by occurred_at").query(String::class.java).list()
         assertThat(actions).containsExactly("auth.login_succeeded")
