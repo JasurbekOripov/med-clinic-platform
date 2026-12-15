@@ -1,5 +1,28 @@
 {
  "source": "The clinic's own Word result forms and order forms (from the owner, 2026-12-15). Norms and units as the clinic prints them; rows without a printed norm have none (results print without a norm until the lab adds one). No patient data.",
+ "placeholders": {
+  "note": "Forms an earlier add-services.ps1 made: one text row named after the test, linked to its service. A placeholder with the same name as a form above gets that form's rows. These ones are replaced by rows of the forms above (or, for colposcopy, are not lab tests) and may be removed while their service was never priced or switched on.",
+  "replaced": [
+   "Прогестерон (ИХЛА)",
+   "Антитела к тиреопероксидазе (АТ-ТПО) (ИХЛА)",
+   "Пролактин (ИХЛА)",
+   "Тиреотропный ТТГ (ИХЛА)",
+   "Трийодтиронин сво Т4 (ИХЛА)",
+   "Тироксин общий Т3 (ИХЛА)",
+   "Тестостерон (ИХЛА)",
+   "Toxoplasma (ИХЛА)",
+   "Cytomegalovirus (ИХЛА)",
+   "Herpes Simplex (ИХЛА)",
+   "Rubella (ИХЛА)",
+   "Умумий холестерин",
+   "Триглицеридлар (TG)",
+   "HDL-холестерин (HDL-C) юкори зичликдаги липопротеин",
+   "LDL-холестерин (LDL-C) паст зичликдаги липопротеин",
+   "Гомоцистеин",
+   "Кольпоскопия",
+   "Кольпоскопия с фотографией"
+  ]
+ },
  "forms": [
   {
    "name": "Общий анализ крови (24 показателя)",

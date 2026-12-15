@@ -109,4 +109,41 @@ class LabFormsDataApiTest : IntegrationTest() {
         val groups = get("/api/v1/catalog/groups", admin).map { it.path("name").asString() }
         assertThat(groups).containsExactlyInAnyOrderElementsOf(sections.keys)
     }
+
+    /**
+     * A placeholder an earlier add-services.ps1 made (one text row named after the test, its service linked by hand)
+     * is completed in place: the shipped rows replace the placeholder row, the service and the Admin's price stay.
+     */
+    @Test
+    fun `a placeholder form is completed with the shipped rows and keeps its service and price`() {
+        pairClinic()
+        val admin = createStaff()
+        val form = body(file.readText()).path("forms").let { n -> (0 until n.size()).map { n[it] } }.first { it.path("name").asString() == "Спермограмма" }
+        val section = read(post("/api/v1/lab/sections", """{"name":"Анализ выделений"}""", admin)).path("id").asString()
+        val group = get("/api/v1/catalog/groups", admin).single().path("id").asString()
+        val service = read(
+            post("/api/v1/catalog/services", """{"groupId":"$group","name":"Спермограмма","price":80000,"active":true}""", admin).andExpect { status { isCreated() } },
+        ).path("id").asString()
+        val placeholder = read(
+            post(
+                "/api/v1/lab/templates",
+                """{"name":"Спермограмма","sectionId":"$section","services":[{"serviceId":"$service"}],
+                   "rows":[{"id":"${UUID.randomUUID()}","kind":"TEXT","name":"Спермограмма"}],"active":true}""",
+                admin,
+            ).andExpect { status { isCreated() } },
+        )
+
+        val (request, _) = build(form, section)
+        request.putArray("services").addObject().put("serviceId", service)
+        request.put("active", true).put("version", placeholder.path("version").asInt())
+        val updated = read(
+            put("/api/v1/lab/templates/${placeholder.path("id").asString()}", json.writeValueAsString(request), admin).andExpect { status { isOk() } },
+        )
+
+        assertThat(updated.path("rows").size()).isEqualTo(form.path("rows").size())
+        assertThat(updated.path("services")[0].path("serviceId").asString()).isEqualTo(service)
+        val kept = get("/api/v1/catalog/services", admin).single()
+        assertThat(kept.path("price").asLong()).isEqualTo(80000)
+        assertThat(kept.path("active").asBoolean()).isTrue()
+    }
 }

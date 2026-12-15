@@ -8,6 +8,10 @@
 #   and switches it on; only then do its tests appear for Reception and doctors.
 # - Safe to run again: a form that already exists (same name, case and spaces ignored) is left as it is; if it was
 #   never priced (an earlier run stopped half-way), its prices are set.
+# - Placeholder forms made by an earlier add-services.ps1 (one text row named after the test, linked to its service):
+#   one with the same name as a form here gets this form's rows, keeping its service, price and on/off state. The
+#   placeholders the file lists as replaced are offered for removal (with their services) when the service was
+#   never priced or switched on; you confirm first. Anything else is left for the lab and the Admin.
 #
 # Run on the server:   add-lab-forms.bat
 #
@@ -84,6 +88,15 @@ function Build-Form($f, [string]$sectionId) {
     [pscustomobject]@{ Body = $body; Priced = $priced }
 }
 
+# A form an earlier add-services.ps1 made: one text row named after the form, no columns, linked by hand to at most
+# one service for the whole form, never priced by the lab.
+function Test-Placeholder($t) {
+    $rows = @($t.rows)
+    $links = @($t.services)
+    $rows.Count -eq 1 -and $rows[0].kind -eq 'TEXT' -and (Key $rows[0].name) -eq (Key $t.name) -and @($t.columns).Count -eq 0 -and
+        $null -eq (Prop $t 'priceMode') -and $links.Count -le 1 -and -not ($links | Where-Object { $null -ne (Prop $_ 'rowIds') })
+}
+
 # Prices at 0 the way the file says: the whole form, or each marked row/heading (found by id, or by name in a form
 # that already exists).
 function Set-ZeroPrices($template, $f, [string[]]$pricedIds) {
@@ -131,18 +144,29 @@ foreach ($name in @($forms | ForEach-Object { $_.section } | Select-Object -Uniq
 
 Step "Result forms from $(Split-Path -Leaf $File)"
 $templates = @(Invoke-Api GET '/api/v1/lab/templates')
-$addedForms = 0; $kept = 0; $tests = 0
+$addedForms = 0; $kept = 0; $tests = 0; $completed = 0
 foreach ($f in $forms) {
     $existing = $templates | Where-Object { (Key $_.name) -eq (Key $f.name) } | Select-Object -First 1
     if ($existing) {
-        if ($null -eq (Prop $existing 'priceMode')) {
+        if (Test-Placeholder $existing) {
+            # Its service (and the Admin's price for it) stays; only the rows and columns are filled in.
+            $body = (Build-Form $f $sectionIds[$f.section]).Body
+            $body.services = @(@($existing.services) | ForEach-Object { @{ serviceId = $_.serviceId } })
+            $body.active = [bool]$existing.active
+            $body.version = $existing.version
+            Invoke-Api PUT "/api/v1/lab/templates/$($existing.id)" $body | Out-Null
+            $completed++
+            Say "'$($f.name)': placeholder form completed with $(@($f.rows).Count) rows (its service and price kept)"
+            continue
+        }
+        $kept++
+        if ($null -eq (Prop $existing 'priceMode') -and @($existing.services).Count -eq 0) {
             $n = Set-ZeroPrices $existing $f $null
             $tests += $n
             Say "'$($f.name)': already there, priced now ($n tests)"
         } else {
             Say "'$($f.name)': already there, left as it is"
         }
-        $kept++
         continue
     }
     $built = Build-Form $f $sectionIds[$f.section]
@@ -153,8 +177,44 @@ foreach ($f in $forms) {
     Say "'$($f.name)': added, $(@($f.rows).Count) rows, $n tests"
 }
 
+# --- placeholders these forms replace ----------------------------------------------------------------------
+
+$replaced = @(Prop (Prop $data 'placeholders') 'replaced' | Where-Object { $_ } | ForEach-Object { Key $_ })
+$removed = 0
+if ($replaced) {
+    $templates = @(Invoke-Api GET '/api/v1/lab/templates')
+    $services = @(Invoke-Api GET '/api/v1/catalog/services')
+    $unused = @(); $inUse = @()
+    foreach ($t in $templates) {
+        if ($replaced -notcontains (Key $t.name) -or -not (Test-Placeholder $t)) { continue }
+        $serviceId = @($t.services | ForEach-Object { $_.serviceId }) | Select-Object -First 1
+        $service = if ($serviceId) { $services | Where-Object { $_.id -eq $serviceId } | Select-Object -First 1 } else { $null }
+        $sharedWith = @($templates | Where-Object { $_.id -ne $t.id -and (@($_.services) | Where-Object { $_.serviceId -eq $serviceId }) })
+        if ($service -and ([long]$service.price -ne 0 -or $service.active -or $sharedWith)) { $inUse += $t.name }
+        else { $unused += [pscustomobject]@{ Form = $t; Service = $service } }
+    }
+    if ($unused -or $inUse) { Step 'Placeholder forms replaced by the forms above' }
+    foreach ($name in $inUse) {
+        Write-Host "    '$name': its service has a price or is on sale, so it stays; the lab and Admin decide" -ForegroundColor Yellow
+    }
+    if ($unused) {
+        foreach ($u in $unused) { Say "'$($u.Form.name)' (never priced, never on sale)" }
+        $answer = Read-Host "    Remove these $($unused.Count) placeholder forms and their services? (y/n)"
+        if ($answer -match '^\s*(y|yes|h|ha|\u0434|\u0434\u0430)\s*$') {
+            foreach ($u in $unused) {
+                Invoke-Api DELETE "/api/v1/lab/templates/$($u.Form.id)?version=$($u.Form.version)" | Out-Null
+                if ($u.Service) { Invoke-Api DELETE "/api/v1/catalog/services/$($u.Service.id)?version=$($u.Service.version)" | Out-Null }
+                $removed++
+            }
+            Say "$removed removed (soft delete: kept in the audit log)"
+        } else {
+            Say 'kept; the lab can remove them later in the form list'
+        }
+    }
+}
+
 Disconnect-Clinic
 
 Step 'Done'
-Say "$addedSections new sections, $addedForms new forms ($tests tests at price 0), $kept forms already there."
+Say "$addedSections new sections, $addedForms new forms ($tests tests at price 0), $completed placeholders completed, $removed placeholders removed, $kept forms already there."
 if ($addedForms -gt 0) { Say 'Next, as the lab: open each form, set its prices, check the norms and switch it on.' }
