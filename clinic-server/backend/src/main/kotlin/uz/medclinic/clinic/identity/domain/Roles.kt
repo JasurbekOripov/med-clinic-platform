@@ -21,7 +21,7 @@ enum class RoleTemplate(val system: Boolean, val defaults: Set<Permission>) {
     VENDOR_SUPPORT(true, Permission.entries.toSet()),
     ;
 
-    /** Templates the Admin can give to staff; the vendor's account is created by the installer only. */
+    /** Templates the Admin can give to staff; the vendor's account is created by the installer or by the vendor (signed command). */
     val assignable: Boolean get() = this != VENDOR_SUPPORT
 }
 

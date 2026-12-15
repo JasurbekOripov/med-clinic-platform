@@ -52,12 +52,13 @@ abstract class TenantIntegrationTest : IntegrationTest() {
         freeBytes: Long = 200_000_000_000,
         installedLicenseId: UUID? = null,
         backup: String = "null",
+        commandResults: String = "[]",
     ) = mockMvc.post("/api/device/v1/heartbeats") {
         header("Authorization", "Bearer $token")
         contentType = MediaType.APPLICATION_JSON
         content = """{"heartbeatId":"$heartbeatId","sentAt":"$sentAt","appVersion":"1.0.1","uptimeSeconds":3600,
             "disks":[{"mount":"C:","totalBytes":500000000000,"freeBytes":$freeBytes}],
             "lastBackup":$backup,"errors":{"since":"$sentAt","errorCount":0,"warningCount":2},
-            "installedLicenseId":${installedLicenseId?.let { "\"$it\"" } ?: "null"}}"""
+            "installedLicenseId":${installedLicenseId?.let { "\"$it\"" } ?: "null"},"commandResults":$commandResults}"""
     }
 }

@@ -13,3 +13,11 @@ interface LicenseQueries {
 
     fun stateOf(clinicId: UUID, licenseId: UUID): LicenseRecordState
 }
+
+/**
+ * Signs Clinic Server commands with the license signing key, which every Clinic Server build already trusts.
+ * Owned by licensing so the private key never leaves this module.
+ */
+interface CommandSigning {
+    fun sign(payload: uz.medclinic.license.VendorCommandPayload): uz.medclinic.license.SignedVendorCommand
+}

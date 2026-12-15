@@ -181,6 +181,11 @@ class PairingService(
     }
 
     @Transactional(readOnly = true)
+    override fun activeDevices(clinicId: UUID): List<DeviceInfo> = devices.findActiveByClinic(clinicId).map {
+        DeviceInfo(it.id, it.clinicId, it.branchId, it.hostname, it.os, it.appVersion, it.pairedAt, it.lastSeenAt)
+    }
+
+    @Transactional(readOnly = true)
     override fun isActive(deviceId: UUID): Boolean = devices.findById(deviceId)?.status == DeviceStatus.ACTIVE
 
     override fun heartbeatIntervalSeconds(): Int = properties.heartbeatInterval.toSeconds().toInt()

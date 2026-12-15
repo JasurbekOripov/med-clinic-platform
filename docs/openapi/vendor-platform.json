@@ -824,6 +824,43 @@
         }
       }
     },
+    "/api/v1/clinics/{clinicId}/access/passwords" : {
+      "post" : {
+        "tags" : [ "clinic-access-controller" ],
+        "operationId" : "setPassword",
+        "parameters" : [ {
+          "name" : "clinicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetClinicPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountAccessView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/branches/{id}/status" : {
       "post" : {
         "tags" : [ "branch-controller" ],
@@ -1203,6 +1240,36 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LicenseCatalogResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinics/{clinicId}/access" : {
+      "get" : {
+        "tags" : [ "clinic-access-controller" ],
+        "operationId" : "status",
+        "parameters" : [ {
+          "name" : "clinicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AccountAccessView"
+                  }
                 }
               }
             }
@@ -1894,6 +1961,83 @@
         },
         "required" : [ "status", "version" ]
       },
+      "SetClinicPasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "account" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "OWNER", "VENDOR_SUPPORT" ]
+          },
+          "password" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "account" ]
+      },
+      "AccountAccessView" : {
+        "type" : "object",
+        "properties" : {
+          "account" : {
+            "type" : "string",
+            "enum" : [ "OWNER", "VENDOR_SUPPORT" ]
+          },
+          "commandId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "DONE", "SUPERSEDED", "EXPIRED" ]
+          },
+          "issuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "branches" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BranchAccessView"
+            }
+          }
+        },
+        "required" : [ "account", "branches", "commandId", "expiresAt", "issuedAt", "state" ]
+      },
+      "BranchAccessView" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "branchCode" : {
+            "type" : "string"
+          },
+          "branchName" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "APPLIED", "REJECTED", "WAITING", "NO_SERVER", "NOT_DELIVERED" ]
+          },
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "login" : {
+            "type" : [ "string", "null" ]
+          },
+          "reportedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "branchCode", "branchId", "branchName", "state" ]
+      },
       "PairingCodeResponse" : {
         "type" : "object",
         "properties" : {
@@ -2071,6 +2215,30 @@
         },
         "required" : [ "completedAt", "status" ]
       },
+      "CommandResult" : {
+        "type" : "object",
+        "properties" : {
+          "commandId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "APPLIED", "REJECTED" ]
+          },
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "login" : {
+            "type" : [ "string", "null" ]
+          },
+          "processedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "commandId", "outcome", "processedAt" ]
+      },
       "DiskUsage" : {
         "type" : "object",
         "properties" : {
@@ -2147,9 +2315,15 @@
           "installedLicenseId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
+          },
+          "commandResults" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommandResult"
+            }
           }
         },
-        "required" : [ "appVersion", "disks", "heartbeatId", "sentAt", "uptimeSeconds" ]
+        "required" : [ "appVersion", "commandResults", "disks", "heartbeatId", "sentAt", "uptimeSeconds" ]
       },
       "HeartbeatResponse" : {
         "type" : "object",
@@ -2164,9 +2338,15 @@
           },
           "license" : {
             "$ref" : "#/components/schemas/LicenseSyncInfo"
+          },
+          "commands" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SignedCommand"
+            }
           }
         },
-        "required" : [ "license", "nextHeartbeatInSeconds", "serverTime" ]
+        "required" : [ "commands", "license", "nextHeartbeatInSeconds", "serverTime" ]
       },
       "LicenseSyncInfo" : {
         "type" : "object",
@@ -2181,6 +2361,21 @@
           }
         },
         "required" : [ "installedLicenseStatus" ]
+      },
+      "SignedCommand" : {
+        "type" : "object",
+        "properties" : {
+          "keyId" : {
+            "type" : "string"
+          },
+          "payload" : {
+            "type" : "string"
+          },
+          "signature" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "keyId", "payload", "signature" ]
       },
       "PageResponseStaffResponse" : {
         "type" : "object",

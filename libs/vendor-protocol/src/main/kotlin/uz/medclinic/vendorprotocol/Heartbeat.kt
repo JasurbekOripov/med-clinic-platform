@@ -16,6 +16,8 @@ data class HeartbeatRequest(
     val lastBackup: BackupInfo? = null,
     val errors: ErrorCounters? = null,
     val installedLicenseId: UUID? = null,
+    /** Outcomes of vendor commands not yet acknowledged (added in protocol v1.2; older vendors ignore them). */
+    val commandResults: List<CommandResult> = emptyList(),
 )
 
 data class DiskUsage(
@@ -44,6 +46,8 @@ data class HeartbeatResponse(
     val serverTime: Instant,
     val nextHeartbeatInSeconds: Int,
     val license: LicenseSyncInfo,
+    /** Signed commands for this Clinic Server (added in protocol v1.2; older clinic servers ignore them). */
+    val commands: List<SignedCommand> = emptyList(),
 )
 
 /** Tells the Clinic Server whether its installed license is still the current one. */
@@ -68,3 +72,31 @@ enum class InstalledLicenseStatus {
     /** The device reported no installed license. */
     NONE,
 }
+
+/**
+ * A vendor command signed with the license key (payload: `uz.medclinic.license.VendorCommandPayload`). The Clinic
+ * Server verifies it offline with its build-time keyring; transport security is not relied on.
+ */
+data class SignedCommand(
+    val keyId: String,
+    /** base64url of the exact signed payload bytes. */
+    val payload: String,
+    /** base64url Ed25519 signature of the payload bytes. */
+    val signature: String,
+)
+
+enum class CommandOutcome { APPLIED, REJECTED }
+
+/**
+ * What a Clinic Server did with a command. Sent with every heartbeat until the vendor answers, so results reach the
+ * vendor even after the clinic was offline. Idempotent on the vendor side.
+ */
+data class CommandResult(
+    val commandId: UUID,
+    val outcome: CommandOutcome,
+    /** Stable reason when [outcome] is REJECTED, e.g. `command.bad_signature` or `vendor_access.disabled_by_clinic`. */
+    val code: String? = null,
+    /** Login whose password was set (APPLIED only), so the vendor can tell which account to sign in with. */
+    val login: String? = null,
+    val processedAt: Instant,
+)

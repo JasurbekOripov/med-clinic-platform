@@ -38,6 +38,9 @@ class SigningKeys(properties: LicensingProperties) {
     final val signer: LicenseSigner
     final val publicKey: PublicKey
 
+    /** Internal to licensing: also signs Clinic Server commands (see `CommandSigningService`). */
+    internal final val privateKey: java.security.PrivateKey
+
     init {
         val signing = properties.signing
         require(signing.privateKeyPath.isNotBlank()) { "vendor.licensing.signing.private-key-path must be set" }
@@ -47,7 +50,8 @@ class SigningKeys(properties: LicensingProperties) {
         check(Files.isReadable(privatePath) && Files.isReadable(publicPath)) {
             "License signing key files not found or not readable: $privatePath(.pub)"
         }
-        signer = LicenseSigner(keyId, Ed25519Keys.privateKeyFromPem(Files.readString(privatePath)))
+        privateKey = Ed25519Keys.privateKeyFromPem(Files.readString(privatePath))
+        signer = LicenseSigner(keyId, privateKey)
         publicKey = Ed25519Keys.publicKeyFromPem(Files.readString(publicPath))
         selfTest()
     }

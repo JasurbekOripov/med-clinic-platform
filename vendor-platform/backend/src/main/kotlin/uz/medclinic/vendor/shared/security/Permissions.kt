@@ -15,6 +15,9 @@ enum class Permission {
     MONITORING_VIEW,
     STAFF_MANAGE,
     AUDIT_VIEW,
+
+    /** Set a clinic owner's or the vendor superadmin's password on the clinic's servers. */
+    CLINIC_ACCESS_MANAGE,
 }
 
 object Permissions {
@@ -28,4 +31,5 @@ object Permissions {
     const val HAS_MONITORING_VIEW = "hasAuthority('MONITORING_VIEW')"
     const val HAS_STAFF_MANAGE = "hasAuthority('STAFF_MANAGE')"
     const val HAS_AUDIT_VIEW = "hasAuthority('AUDIT_VIEW')"
+    const val HAS_CLINIC_ACCESS_MANAGE = "hasAuthority('CLINIC_ACCESS_MANAGE')"
 }

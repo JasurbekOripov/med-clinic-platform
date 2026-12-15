@@ -53,8 +53,13 @@ Owner's decisions (2026-12):
   the request reached the server (network drop, server restarting) still starts on the lock screen. Open: the lock
   starts from the browser's idle timer, so a session left with the tab closed is not locked by the server; locking
   idle sessions on the server too would need a decision on what counts as activity.
-- Open: how the vendor resets the **Admin's** password if the owner forgets it (signed one-time code from the vendor
-  console, a tool on the clinic server, or both) — not decided yet.
+- Vendor access (owner's decision, 2026-12-15): the vendor sets the owner's password from the vendor console, and
+  signs in to any clinic as the superadmin `vendor.support`. The vendor sends a command signed with the license key;
+  the heartbeat brings it in, `vendorlink` checks it offline and `identity` (`VendorAccess`) applies it: owner = the
+  longest-standing active Admin; `vendor.support` is created if missing, but a clinic that deactivated it keeps it
+  off, and a `vendor.support` login held by an ordinary employee is never touched. The account's sessions end, its
+  login lockout is cleared, the audit log gets `staff.password_set_by_vendor` (actor `vendor-platform`, no hash).
+  Signing in is local, so it works without internet. Protocol: `docs/vendor-platform.md` §6 Commands.
 
 ## 3. Payment rules (apply to all modules)
 
@@ -104,7 +109,7 @@ Later milestones (M2–M9) follow the original plan; their module-specific quest
 | `identity` | role templates per clinic (Admin, Vendor support locked), custom roles, per-person granted/denied permissions, staff (never deleted), signatures, sessions (`CSESSION`), throttled login, last-Admin rule, license user limit (vendor account not counted) |
 | `settings` | clinic profile, logo, letterhead and receipt texts, working hours, idle lock minutes; public subset for the login page |
 | `audit` | append-only, rows carry `clinic_id`/`branch_id` from `ClinicContext` |
-| `vendorlink` | first-run setup (pair → first Admin), AES-GCM encrypted device token, heartbeat every minute (technical data only), automatic renewal/revocation, offline verification against build-time keys (`license/keyring.properties`), grace banner then stop, clock rollback guard (vendor time resets it), `.lic` upload |
+| `vendorlink` | first-run setup (pair → first Admin), AES-GCM encrypted device token, heartbeat every minute (technical data only), automatic renewal/revocation, offline verification against build-time keys (`license/keyring.properties`), grace banner then stop, clock rollback guard (vendor time resets it), `.lic` upload, signed vendor commands (owner / `vendor.support` password; `vendor_command` table: each id once, never older over newer, outcome reported until delivered) |
 | `imports` | Excel template in the user's language → preview with per-row problems → confirm valid rows; staff import with one-time passwords |
 
 Shared code lives in `libs/spring-support` (errors, paging, request ids, SPA serving, login throttle) and `libs/web-ui`

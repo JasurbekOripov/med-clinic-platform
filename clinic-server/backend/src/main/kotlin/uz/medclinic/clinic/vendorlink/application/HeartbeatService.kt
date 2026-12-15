@@ -25,13 +25,15 @@ import java.time.Duration
 /**
  * Every minute: tell the vendor this server is alive (technical numbers only, never patient data) and keep the
  * license in sync: a renewal is downloaded and installed, a revocation is applied. Offline is normal: the clinic
- * keeps working and the next successful heartbeat catches up.
+ * keeps working and the next successful heartbeat catches up. Signed commands from the vendor (owner and vendor
+ * superadmin passwords) arrive in the answer; their outcomes ride along in the following heartbeats until delivered.
  */
 @Service
 class HeartbeatService(
     private val repository: JdbcInstallationRepository,
     private val installation: InstallationService,
     private val licenses: LicenseService,
+    private val commands: VendorCommandService,
     private val client: VendorClient,
     private val cipher: SecretCipher,
     private val errors: ErrorCounter,
@@ -53,6 +55,7 @@ class HeartbeatService(
         if (!ClockGuard.rolledBack(now, repository.state().maxSeenTime, properties.clockRollbackTolerance)) repository.observeTime(now)
         val token = cipher.decrypt(current.deviceTokenEnc)
         val counters = errors.takeSnapshot()
+        val results = commands.pendingResults()
         val request = HeartbeatRequest(
             heartbeatId = Ids.newId(),
             sentAt = now,
@@ -62,6 +65,7 @@ class HeartbeatService(
             lastBackup = null, // backups arrive at milestone M9
             errors = ErrorCounters(counters.since, counters.errors, counters.warnings),
             installedLicenseId = licenses.installedLicenseId(),
+            commandResults = results,
         )
         val response = try {
             client.heartbeat(current.vendorUrl, token, request)
@@ -73,7 +77,9 @@ class HeartbeatService(
         if (Duration.between(response.serverTime, clock.instant()).abs() <= properties.clockRollbackTolerance) {
             repository.trustTime(clock.instant())
         }
+        commands.resultsDelivered(results)
         syncLicense(current.vendorUrl, token, request.installedLicenseId, response)
+        commands.process(response.commands, current.clinicId)
         return true
     }
 

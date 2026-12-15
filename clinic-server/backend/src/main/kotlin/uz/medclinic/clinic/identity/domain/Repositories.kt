@@ -28,6 +28,9 @@ interface StaffRepository {
     /** Active staff that count against the license user limit (the vendor's support account does not). */
     fun countActiveLicensed(): Long
     fun countActiveWithTemplate(template: RoleTemplate): Long
+
+    /** The longest-standing active account of [template]: for ADMIN, the clinic's owner. */
+    fun oldestActiveWithTemplate(template: RoleTemplate): StaffMember?
     fun idsWithRole(roleId: UUID): List<UUID>
     fun activeWith(permission: Permission): List<Pair<UUID, String>>
 

@@ -14,6 +14,23 @@ interface IdentitySetup {
     fun createFirstAdmin(fullName: String, login: String, password: String, vendorSupportPassword: String?): UUID
 }
 
+/**
+ * Password changes the Vendor Platform sends through the heartbeat (vendorlink verifies the signature first). Only a
+ * BCrypt hash arrives, never the password. Both calls run in the caller's transaction, end the account's sessions and
+ * clear its login lockout, and fail with a `vendor_access.*` [uz.medclinic.platform.domain.DomainException] that is
+ * reported back to the vendor.
+ */
+interface VendorAccess {
+    /** Sets the owner's password: the longest-standing active Admin. Returns that account's login. */
+    fun setOwnerPasswordHash(passwordHash: String, commandId: UUID): String
+
+    /**
+     * Sets the password of the vendor's superadmin account (`vendor.support`, all permissions, not counted in the
+     * license), creating it when missing. A clinic that deactivated it keeps it off. Returns its login.
+     */
+    fun setVendorSupportPasswordHash(passwordHash: String, commandId: UUID): String
+}
+
 data class NewStaff(val login: String, val fullName: String, val position: String?, val phone: String?, val roleId: UUID)
 
 data class CreatedStaff(val id: UUID, val login: String, val fullName: String, val temporaryPassword: String)

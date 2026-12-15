@@ -37,6 +37,9 @@ data class DeviceInfo(
 
 interface DeviceQueries {
     fun activeDevices(): List<DeviceInfo>
+
+    /** Active Clinic Servers of one clinic (one per branch at most). */
+    fun activeDevices(clinicId: UUID): List<DeviceInfo>
     fun isActive(deviceId: UUID): Boolean
 
     /** Heartbeat interval announced to Clinic Servers. */
