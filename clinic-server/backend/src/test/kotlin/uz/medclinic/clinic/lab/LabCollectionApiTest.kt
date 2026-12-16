@@ -137,6 +137,39 @@ class LabCollectionApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `tests of one section without a tube type share one number, even when taken at different moments`() {
+        val bio = id(post("/api/v1/lab/sections", """{"name":"Bioximiya"}""", lab).andExpect { status { isCreated() } })
+        val group = json(mockMvc.get("/api/v1/catalog/services") { with(asStaff(admin)) })[0].path("groupId").asString()
+        val calcium = service(group, "Kalsiy")
+        val rf = service(group, "Revmatoid faktor")
+        val caRow = "00000000-0000-7000-8000-000000000041"
+        val rfRow = "00000000-0000-7000-8000-000000000042"
+        post("/api/v1/lab/templates", """{"name":"Kalsiy","sectionId":"$bio","services":[{"serviceId":"$calcium"}],"rows":[{"id":"$caRow","kind":"NUMBER","name":"Ca"}]}""", lab)
+            .andExpect { status { isCreated() } }
+        post("/api/v1/lab/templates", """{"name":"RF","sectionId":"$bio","services":[{"serviceId":"$rf"}],"rows":[{"id":"$rfRow","kind":"NUMBER","name":"RF"}]}""", lab)
+            .andExpect { status { isCreated() } }
+        payVisit(calcium, rf)
+
+        // The lab enters each test on its own, a minute apart: each is marked taken at its own moment.
+        val work = json(mockMvc.get("/api/v1/lab/work") { with(asStaff(lab)) })
+        val ids = (0 until work.size()).map { work[it] }.associate { it.path("serviceName").asString() to (it.path("id").asString() to it.path("version").asInt()) }
+        for ((name, row) in listOf("Kalsiy" to caRow, "Revmatoid faktor" to rfRow)) {
+            val (id, version) = ids.getValue(name)
+            mockMvc.put("/api/v1/lab/results/$id") {
+                with(asStaff(lab)); contentType = MediaType.APPLICATION_JSON
+                content = """{"values":{"$row":{"number":2}},"version":$version}"""
+            }.andExpect { status { isOk() } }
+            clock.advance(java.time.Duration.ofMinutes(1))
+        }
+
+        val both = ids.values.joinToString(prefix = "[", postfix = "]") { "\"${it.first}\"" }
+        val labels = json(post("/api/v1/lab/collection/labels", """{"resultIds":$both}""", nurse))
+        assertThat(labels.size()).isEqualTo(1)
+        assertThat(labels[0].path("sectionName").asString()).isEqualTo("Bioximiya")
+        assertThat(labels[0].path("services").strings { it }).containsExactlyInAnyOrder("Kalsiy", "Revmatoid faktor")
+    }
+
+    @Test
     fun `one number per tube with a label per section, a reprint keeps it, a retake gets a new one, a scan finds the tests`() {
         // A second section shares the serum tube: the tube keeps one number, and each section gets its own label with it.
         val bio = id(post("/api/v1/lab/sections", """{"name":"Biokimyo"}""", lab).andExpect { status { isCreated() } })

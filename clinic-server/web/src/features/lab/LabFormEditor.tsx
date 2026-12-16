@@ -145,7 +145,8 @@ export function LabFormEditor({
         onSuccess: (form) => {
           setSaved(form);
           const done = () => { toast.success(t("common.saved")); onClose(); };
-          const request = canPrice ? pricesRequest(pricing, rows, form.priceMode != null, form.version) : null;
+          // Priced before this save: a new form comes back already sold as a whole (price 0), which is not a price the lab set.
+          const request = canPrice ? pricesRequest(pricing, rows, saved?.priceMode != null, form.version) : null;
           if (request) prices.mutate({ id: form.id, body: request }, { onSuccess: (priced) => { setSaved(priced); done(); } });
           else done();
         },
@@ -709,8 +710,9 @@ function PasteDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (rows: Fo
 }
 
 /**
- * How Reception sees this form: one price for the whole form, or a price per row or heading (each becomes a test
- * Reception picks in the section's category). Forms made before keep their hand-linked services ("LINKS").
+ * How Reception sees this form: one price for the whole form, a test in the section's category (owner's decision,
+ * 2026-12-15: one price per form). A form priced per row or heading, or linked by hand to several services, before
+ * that keeps its way until it is switched to one price.
  */
 function PricingPanel({
   pricing,
@@ -730,11 +732,12 @@ function PricingPanel({
   links: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const modes: Pricing["mode"][] = pricing.mode === "LINKS" ? ["FORM", "ROWS", "LINKS"] : ["FORM", "ROWS"];
+  // The older ways show only on a form that still uses them, so it can be switched to one price.
+  const modes: Pricing["mode"][] = pricing.mode === "FORM" ? ["FORM"] : ["FORM", pricing.mode];
   return (
     <div className="space-y-3">
       <div className="text-sm font-medium">{t("lab.pricing")}</div>
-      <div className="flex flex-wrap gap-2">
+      <div className={cn("flex flex-wrap gap-2", modes.length === 1 && "hidden")}>
         {modes.map((m) => (
           <button
             key={m}

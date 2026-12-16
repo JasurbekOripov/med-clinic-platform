@@ -282,7 +282,7 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
           }
         />
       )}
-      {printing && <PrintPortal><LabResultDocument result={r} clinic={clinic.data} /></PrintPortal>}
+      {printing && <PrintPortal><LabResultDocument results={[r]} clinic={clinic.data} /></PrintPortal>}
     </>
   );
 }

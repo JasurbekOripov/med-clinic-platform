@@ -22,6 +22,12 @@ interface LabPriceList {
      */
     fun saveService(serviceId: UUID?, groupId: UUID, name: String, price: Long, active: Boolean): UUID
 
+    /**
+     * The service a new form is sold as: the one named [name] in [groupId], left exactly as it is (the Admin may have
+     * priced it already), or a new one with price 0, off sale until someone prices it. Returns its id.
+     */
+    fun unpricedService(groupId: UUID, name: String): UUID
+
     /** Takes a service off sale: no form fills it any more, so Reception must not sell it. */
     fun deactivate(serviceId: UUID)
 

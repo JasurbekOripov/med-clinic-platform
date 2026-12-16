@@ -49,6 +49,12 @@ class LabTemplateService(
     fun servicesOf(list: List<LabTemplate>): Map<UUID, LabServiceInfo> =
         prices.find(list.flatMapTo(mutableSetOf()) { it.serviceIds }).associateBy { it.id }
 
+    /**
+     * A form filed under a section with no service linked by hand becomes its own test at once (owner's decision,
+     * 2026-12-15: "the lab creates a form and Reception sees it in its category, nobody links a service"): one service
+     * for the whole form in the section's category, price 0 and off sale until the Admin (Narxlar) or the lab (form
+     * editor) sets its price. A service of the same name already in that category is linked as it is.
+     */
     @Transactional
     fun create(
         name: String?, sectionId: UUID?, tubeTypeId: UUID?, services: List<ServiceLink>, rows: List<FormRow>, columns: List<FormColumn>, active: Boolean,
@@ -56,11 +62,17 @@ class LabTemplateService(
         val form = LabTemplate.validated(name, rows, columns)
         checkSection(sectionId, null)
         checkTube(tubeTypeId, null)
-        val links = services.map { it.copy(priceRow = null) }
+        val ownTest = sectionId != null && services.isEmpty()
+        val links = if (ownTest) {
+            listOf(ServiceLink(prices.unpricedService(categoryOf(sectionId), form.name)))
+        } else {
+            services.map { it.copy(priceRow = null) }
+        }
         checkServices(links, form.rows, null)
         val now = clock.instant()
         val template = LabTemplate(
-            Ids.newId(), form.name, sectionId, tubeTypeId, links, form.rows, form.columns, null, 1, Ids.newId(), active, now, now, null, 0,
+            Ids.newId(), form.name, sectionId, tubeTypeId, links, form.rows, form.columns, if (ownTest) PriceMode.FORM else null, 1, Ids.newId(),
+            active, now, now, null, 0,
         )
         templates.insert(template)
         audit.record(AuditEvent("lab_template.created", ENTITY, template.id, after = snapshot(template)))
@@ -110,7 +122,8 @@ class LabTemplateService(
         val tests = PricePlan.of(mode, form, formPrice, rowPrices)
         val links = tests.map { test ->
             val reuse = current.services.firstOrNull { it.priceRow == test.priceRow && (test.priceRow != null || it.rowIds == null) }
-            ServiceLink(prices.saveService(reuse?.serviceId, group, test.name, test.price, current.active), test.rowIds, test.priceRow)
+            // Price 0 is "not priced yet" (a new form's own test): it stays off sale.
+            ServiceLink(prices.saveService(reuse?.serviceId, group, test.name, test.price, current.active && test.price > 0), test.rowIds, test.priceRow)
         }
         checkServices(links, current.rows, current)
         (current.serviceIds - links.mapTo(mutableSetOf()) { it.serviceId }).forEach(prices::deactivate)
@@ -143,7 +156,9 @@ class LabTemplateService(
         val plan = PricePlan.resync(mode, form, links)
         val price = prices.find(plan.kept.mapTo(mutableSetOf()) { it.link.serviceId }).associate { it.id to it.price }
         val kept = plan.kept.map { k ->
-            k.link.copy(serviceId = prices.saveService(k.link.serviceId, group, k.name, price[k.link.serviceId] ?: 0, active))
+            val p = price[k.link.serviceId] ?: 0
+            // A test nobody has priced yet stays off sale: an edit of the form must not sell it for nothing.
+            k.link.copy(serviceId = prices.saveService(k.link.serviceId, group, k.name, p, active && p > 0))
         }
         plan.dropped.forEach(prices::deactivate)
         return kept

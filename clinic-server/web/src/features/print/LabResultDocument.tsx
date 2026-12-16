@@ -9,23 +9,35 @@ import { A4Page, LetterheadHeader, SignatureFooter } from "./Letterhead";
 
 /**
  * A4 lab result in the layout clinics already use: patient table (name, birth date and sex, test and result dates),
- * the test title, then indicator · result · norm · unit. The norm column lists every group's norm ("Erkak 130–160;
- * Ayol 120–140"); the flag (↑/↓, bold) is computed against the norm that applies to this patient.
+ * then per test its title and indicator · result · norm · unit. The norm column lists every group's norm ("Erkak
+ * 130–160; Ayol 120–140"); the flag (↑/↓, bold) is computed against the norm that applies to this patient.
+ *
+ * [results] are the tests of one visit and one lab section, printed together (owner's decision, 2026-12-15: one print
+ * for Bioximiya with its 2-3 tests): the patient table once, each test under its own title, and one signature per lab
+ * worker who made them ready.
  */
-export function LabResultDocument({ result, clinic }: { result: LabResult; clinic: PrintSettings | undefined }) {
+export function LabResultDocument({ results, clinic }: { results: LabResult[]; clinic: PrintSettings | undefined }) {
   const { t } = useTranslation();
-  const p = result.patient;
-  const state = result.state !== "NONE" ? (result.state === "CUSTOM" ? result.customState ?? "" : t(`lab.stateName.${result.state}`)) : null;
+  const first = results[0];
+  if (!first) return null;
+  const p = first.patient;
+  const states = [...new Set(results.map(stateOf(t)).filter((s): s is string => s != null))];
+  const ordered = results.map((r) => r.createdAt).sort()[0];
+  const ready = results.map((r) => r.readyAt).filter((x): x is string => x != null).sort().at(-1);
   const facts: [string, string][] = [
     [t("lab.patientName"), p?.fullName ?? "—"],
     [t("lab.birthAndSex"), p ? `${formatDate(p.birthDate)} (${t("patients.age", { count: ageOn(p.birthDate) })}) / ${t(`gender.${p.gender}`)}` : "—"],
     [t("patients.card"), p ? String(p.cardNo) : "—"],
-    [t("lab.orderedAt"), formatDateTime(result.createdAt)],
+    [t("lab.orderedAt"), formatDateTime(ordered)],
     // When the sample was taken stays on record (entry screen, audit) but is not printed (owner's decision, 2026-12-12).
-    [t("lab.readyAt"), result.readyAt ? formatDateTime(result.readyAt) : "—"],
+    [t("lab.readyAt"), ready ? formatDateTime(ready) : "—"],
     // The lab section (IFA, IXLA...) is internal to the lab and doctors: it is not printed for the patient.
-    ...(state ? [[t("lab.state"), state] as [string, string]] : []),
+    ...(states.length > 0 ? [[t("lab.state"), states.join("; ")] as [string, string]] : []),
   ];
+  // One signature per person who made a test ready, with that person's signature from one of their results.
+  const signers = new Map<string, LabResult>();
+  for (const r of results) if (r.readyByName && !signers.has(r.readyByName)) signers.set(r.readyByName, r);
+  if (signers.size === 0) signers.set("", first);
   return (
     <A4Page>
       <LetterheadHeader clinic={clinic} />
@@ -39,6 +51,24 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
           ))}
         </tbody>
       </table>
+      {results.map((result) => <TestBlock key={result.id} result={result} />)}
+      <p className="mt-3 font-sans text-[8.5pt] text-neutral-600">{t("lab.legend")}</p>
+      <div className="flex-1" />
+      {[...signers.values()].map((r) => (
+        <SignatureFooter key={r.id} role={t("lab.performedBy")} name={r.readyByName} signatureUrl={`/api/v1/lab/results/${r.id}/signature`} clinic={clinic} />
+      ))}
+    </A4Page>
+  );
+}
+
+const stateOf = (t: (k: string) => string) => (r: LabResult): string | null =>
+  r.state === "NONE" ? null : r.state === "CUSTOM" ? r.customState ?? null : t(`lab.stateName.${r.state}`);
+
+/** One test of the printout: its title, its table, the lab's comment and a correction note. */
+function TestBlock({ result }: { result: LabResult }) {
+  const { t } = useTranslation();
+  return (
+    <div className="break-inside-avoid-page">
       <h1 className="mt-5 text-center font-sans text-[13pt] font-bold uppercase tracking-wide">
         {result.templateName ?? result.serviceName} <span className="font-semibold">({t("lab.results")})</span>
       </h1>
@@ -78,10 +108,7 @@ export function LabResultDocument({ result, clinic }: { result: LabResult; clini
       {result.correctedAt && (
         <p className="mt-3 font-sans text-[9pt] text-neutral-700">{t("lab.correctedNote", { date: formatDateTime(result.correctedAt), reason: result.correctionReason })}</p>
       )}
-      <p className="mt-3 font-sans text-[8.5pt] text-neutral-600">{t("lab.legend")}</p>
-      <div className="flex-1" />
-      <SignatureFooter role={t("lab.performedBy")} name={result.readyByName} signatureUrl={`/api/v1/lab/results/${result.id}/signature`} clinic={clinic} />
-    </A4Page>
+    </div>
   );
 }
 

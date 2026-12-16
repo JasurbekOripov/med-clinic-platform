@@ -112,6 +112,47 @@ class LabCatalogApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `a new form in a section is its own test in that category, off sale until it has a price`() {
+        val admin = createStaff("admin2", RoleTemplate.ADMIN)
+        val section = json(post("/api/v1/lab/sections", """{"name":"Gormonlar"}""", lab)).path("id").asString()
+        val group = get("/api/v1/catalog/groups", reception).list().single { it.path("name").asString() == "Gormonlar" }.path("id").asString()
+        // A same-name service the Admin has priced already is linked as it is.
+        val priced = json(
+            post("/api/v1/catalog/services", """{"groupId":"$group","code":null,"name":"Prolaktin","price":70000,"active":true}""", admin)
+                .andExpect { status { isCreated() } },
+        ).path("id").asString()
+
+        val form = json(post("/api/v1/lab/templates", """{"name":"TTG","sectionId":"$section","rows":${rows()}}""", lab).andExpect { status { isCreated() } })
+        assertThat(form.path("priceMode").asString()).isEqualTo("FORM")
+        val ttg = service("TTG")!!
+        assertThat(ttg.path("groupId").asString()).isEqualTo(group)
+        assertThat(ttg.path("price").asLong()).isZero()
+        assertThat(ttg.path("active").asBoolean()).isFalse()
+        assertThat(form.path("services")[0].path("serviceId").asString()).isEqualTo(ttg.path("id").asString())
+
+        // Editing the form does not put an unpriced test on sale.
+        val edited = json(
+            put("/api/v1/lab/templates/${form.path("id").asString()}", """{"name":"TTG (IXLA)","sectionId":"$section","rows":${rows()},"version":0}""", lab)
+                .andExpect { status { isOk() } },
+        )
+        assertThat(service("TTG (IXLA)")!!.path("active").asBoolean()).isFalse()
+
+        // Once priced, it is on sale under its category.
+        put("/api/v1/lab/templates/${form.path("id").asString()}/prices", """{"mode":"FORM","formPrice":45000,"version":${edited.path("version").asInt()}}""", lab)
+            .andExpect { status { isOk() } }
+        assertThat(service("TTG (IXLA)")!!.path("active").asBoolean()).isTrue()
+
+        val prolaktin = json(post("/api/v1/lab/templates", """{"name":"Prolaktin","sectionId":"$section","rows":${rows()}}""", lab).andExpect { status { isCreated() } })
+        assertThat(prolaktin.path("services")[0].path("serviceId").asString()).isEqualTo(priced)
+        assertThat(service("Prolaktin")!!.path("price").asLong()).isEqualTo(70000)
+        assertThat(service("Prolaktin")!!.path("active").asBoolean()).isTrue()
+
+        // Without a section there is no category, so no test is made.
+        val loose = json(post("/api/v1/lab/templates", """{"name":"Bo'limsiz","rows":${rows()}}""", lab))
+        assertThat(loose.path("services").size()).isZero()
+    }
+
+    @Test
     fun `prices need the lab-price right and a section`() {
         val form = json(post("/api/v1/lab/templates", """{"name":"Bo'limsiz","rows":${rows()}}""", lab))
         val path = "/api/v1/lab/templates/${form.path("id").asString()}/prices"

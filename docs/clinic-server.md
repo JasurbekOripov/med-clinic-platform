@@ -185,6 +185,10 @@ not printed (owner's decision, 2026-12-12: it is for the lab and doctors only), 
 record and on the entry screen). The clinic's address and phone come from
 Sozlamalar and print in the letterhead only when filled in.
 
+One print per section (owner's decision, 2026-12-15): the patient page groups lab results by visit and lab section
+with one Print button per group; the page holds the patient table once, each ready test under its own title, and a
+signature line per lab worker who made one ready. The entry screen still prints its own result.
+
 A4 printouts (all of them) use a zero page margin so Chrome/Edge print no header or footer (page address such as
 "localhost:8081", date, title); the document keeps 15 mm margins itself, repeated on every page (owner's request,
 2026-12-12). Older browsers or Firefox may still print them: untick "Headers and footers" in the print dialog.
@@ -235,6 +239,9 @@ are numbered per section, since nothing says they share a container. A tube that
 label per section, all with the same number: a serum tube for Biokimyo and IFA gets two labels with one barcode, so the
 nurse never sticks two different numbers on one tube. A number once given never changes: a reprint shows the same one;
 a retake clears it for that result, so the new tube gets a new number while the other sections stay on the old tube.
+One barcode per section (owner's decision, 2026-12-15, after Bioximiya's three tests of one visit got three numbers
+because each was marked taken when its values were entered): forms without a tube type share one number per visit and
+section, whenever their samples were marked taken and also for a test paid later; only a retake gets a new number.
 Label, as the owner's current labels: the first name in full, large; Code 128 barcode (26 mm wide, centred, so scanners
 get their blank margin) with the number under it; **section** (bold, the only difference between the labels of one tube)
 · tube, date and time taken; the patient as surname and initials ("Amonov A. K.") and the card number. No material line (owner's choice). Numbers are on
@@ -251,7 +258,12 @@ Lab role template, V35 adds it to existing Lab roles; the Admin can take it away
 form: **Butun shakl** — one service and price for the whole form (a blood count), or **Har koʻrsatkich** — a price per
 row (ALT, AST...; a price on a heading prices the rows under it). The services are created, renamed and switched off
 by the server in the section's group (`catalog.api.LabPriceList`, audited as by the lab), so nobody makes a separate
-service to link. Forms linked by hand before stay as they were until the lab prices them. Ordering on Reception
+service to link. One price per form (owner's decision, 2026-12-15): the form editor offers only "Butun shakl"; per-row prices
+and several hand-linked services stay on forms that have them until switched, and a form linked by hand to one
+service for the whole form shows that service's price and keeps the service when priced. A form created under a section with no service linked by hand is its own test at once (owner's
+decision, 2026-12-15): one whole-form service in the section's category, price 0 and off sale until the Admin
+(Narxlar) or the lab sets its price (a same-name service already in the category is linked unchanged); an edit of the
+form never puts a price-0 test on sale. Forms linked by hand before stay as they were until the lab prices them. Ordering on Reception
 shows the categories as an accordion: a click opens the category's services in place, a second click closes it (owner's
 request, 2026-12-12); typing searches everything.
 

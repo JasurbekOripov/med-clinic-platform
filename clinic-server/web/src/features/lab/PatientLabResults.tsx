@@ -14,13 +14,31 @@ import { printDocument } from "@/features/print/print";
 import { PrintPortal } from "@/features/print/PrintPortal";
 import { flagMark, formatValue, isAbnormal, isCritical } from "./flags";
 
-/** Ready lab results on the patient page (the lab also sees unfinished ones); print on the letterhead. */
+/** The results of one visit and one lab section: printed together (owner's decision, 2026-12-15). */
+type SectionGroup = { key: string; sectionName: string | null; results: LabResult[] };
+
+/** Groups in the order the results come (newest first), keeping each group's results in that order too. */
+export function groupBySection(results: LabResult[]): SectionGroup[] {
+  const groups = new Map<string, SectionGroup>();
+  for (const r of results) {
+    const key = `${r.visitId}|${r.sectionName ?? ""}`;
+    const group = groups.get(key) ?? { key, sectionName: r.sectionName ?? null, results: [] };
+    group.results.push(r);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+/**
+ * Ready lab results on the patient page (the lab also sees unfinished ones), grouped by visit and lab section with one
+ * print per group: Bioximiya's tests of a visit print on one letterhead page.
+ */
 export function PatientLabResults({ patientId }: { patientId: string }) {
   const { t } = useTranslation();
   const { data, isPending, error, refetch } = usePatientLabResults(patientId, true);
   const clinic = usePrintSettings();
   const [open, setOpen] = React.useState<string | null>(null);
-  const [printing, setPrinting] = React.useState<LabResult | null>(null);
+  const [printing, setPrinting] = React.useState<LabResult[] | null>(null);
 
   React.useEffect(() => {
     if (!printing) return;
@@ -39,8 +57,22 @@ export function PatientLabResults({ patientId }: { patientId: string }) {
       <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
         <FlaskConical className="size-5 text-primary" aria-hidden /> {t("lab.results")}
       </h2>
-      <div className="space-y-3">
-        {data.map((r) => {
+      <div className="space-y-5">
+        {groupBySection(data).map((g) => {
+          const ready = g.results.filter((r) => r.status === "READY");
+          return (
+            <div key={g.key} className="space-y-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-0 flex-1 text-sm font-semibold text-muted-foreground">
+                  {g.sectionName ?? t("lab.noSection")} · {formatDateTime(g.results.map((r) => r.createdAt).sort()[0])}
+                </div>
+                {ready.length > 0 && (
+                  <Button size="sm" variant="secondary" disabled={clinic.isPending} onClick={() => setPrinting(ready)}>
+                    <Printer /> {t("common.print")}
+                  </Button>
+                )}
+              </div>
+        {g.results.map((r) => {
           const abnormal = r.rows.filter((x) => isAbnormal(x.flag)).length;
           const critical = r.rows.some((x) => isCritical(x.flag));
           const expanded = open === r.id;
@@ -54,9 +86,6 @@ export function PatientLabResults({ patientId }: { patientId: string }) {
                 {r.status !== "READY" && <Badge tone="amber">{t(`lab.status.${r.status}`)}</Badge>}
                 {critical && <Badge tone="red">{t("lab.flag.critical")}</Badge>}
                 {abnormal > 0 && <Badge tone="amber">{t("lab.abnormalCount", { count: abnormal })}</Badge>}
-                {r.status === "READY" && (
-                  <Button size="sm" variant="ghost" disabled={clinic.isPending} onClick={() => setPrinting(r)}><Printer /> {t("common.print")}</Button>
-                )}
               </div>
               {expanded && (
                 <table className="mt-3 w-full text-sm">
@@ -80,8 +109,11 @@ export function PatientLabResults({ patientId }: { patientId: string }) {
             </Card>
           );
         })}
+            </div>
+          );
+        })}
       </div>
-      {printing && <PrintPortal><LabResultDocument result={printing} clinic={clinic.data} /></PrintPortal>}
+      {printing && <PrintPortal><LabResultDocument results={printing} clinic={clinic.data} /></PrintPortal>}
     </section>
   );
 }

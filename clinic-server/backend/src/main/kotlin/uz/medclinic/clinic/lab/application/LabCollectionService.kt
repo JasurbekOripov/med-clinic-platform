@@ -98,11 +98,13 @@ class LabCollectionService(
     }
 
     /**
-     * Labels for the tubes of [resultIds]. One number per physical tube: per visit, tube type and collection, whatever
-     * the sections (the owner's lab numbers its tubes this way, 2026-12-13). Forms without a tube type are numbered per
-     * section, as nothing says they share a container. Then one label per section in the tube, all with that number.
-     * A number already given is reused and never changed (a reprint shows the same barcode); otherwise the next one is
-     * taken. The visit's results are locked first, so two nurses printing at once cannot give one tube two numbers.
+     * Labels for the tubes of [resultIds]. One number per visit and tube type, whatever the sections (the owner's lab
+     * numbers its tubes this way, 2026-12-13); forms without a tube type share one number per visit and section (owner,
+     * 2026-12-15: "Bioximiya gets one barcode, with its 2-3 tests"), also when their samples were marked taken at
+     * different moments or a test was paid later. A retake is a new tube and gets a new number. Then one label per
+     * section in the tube, all with that number. A number already given is reused and never changed (a reprint shows
+     * the same barcode); otherwise the next one is taken. The visit's results are locked first, so two nurses printing
+     * at once cannot give one tube two numbers.
      */
     @Transactional
     fun labels(resultIds: Set<UUID>): List<SampleLabel> {
@@ -114,10 +116,10 @@ class LabCollectionService(
         val now = clock.instant()
         val labelled = requested.map { it.visitId }.distinct().flatMap { visitId ->
             val wanted = requested.filter { it.visitId == visitId }.map { it.id }.toSet()
-            // Same tube, taken together (a test paid after its tube was taken goes into a tube of its own).
+            // Same tube type (or, without one, same section); a retaken sample is a tube of its own.
             val key = { r: LabResult ->
                 val form = forms[r.templateId]
-                Triple(form?.sectionId.takeIf { form?.tubeTypeId == null }, form?.tubeTypeId, r.collectedAt)
+                Triple(form?.sectionId.takeIf { form?.tubeTypeId == null }, form?.tubeTypeId, r.retakeAt)
             }
             val visit = results.lockVisit(visitId).filter { it.status != ResultStatus.CANCELLED }
             visit.filter { it.id in wanted }.groupBy(key).flatMap { (k, group) ->

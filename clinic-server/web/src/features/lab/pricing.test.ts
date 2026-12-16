@@ -12,8 +12,18 @@ describe("lab form pricing", () => {
       prices: [{ serviceId: "s1", rowIds: ["a"], priceRow: "a", name: "A", price: 5000, active: true }],
     });
     expect(p).toEqual({ mode: "ROWS", formPrice: null, rowPrices: { a: 5000 } });
-    expect(pricingOf({ priceMode: null, services: [{ serviceId: "s" }], prices: [] }).mode).toBe("LINKS");
+    expect(pricingOf({ priceMode: null, services: [{ serviceId: "s", rowIds: ["a"] }], prices: [] }).mode).toBe("LINKS");
+    expect(pricingOf({ priceMode: null, services: [{ serviceId: "s1" }, { serviceId: "s2" }], prices: [] }).mode).toBe("LINKS");
     expect(pricingOf(undefined).mode).toBe("FORM");
+  });
+
+  it("shows one service linked to the whole form as the form's one price", () => {
+    const p = pricingOf({
+      priceMode: null,
+      services: [{ serviceId: "s" }],
+      prices: [{ serviceId: "s", rowIds: null, priceRow: null, name: "Prolaktin", price: 70000, active: true }],
+    });
+    expect(p).toEqual({ mode: "FORM", formPrice: 70000, rowPrices: {} });
   });
 
   it("sends nothing for an unpriced new form, everything for a priced one", () => {

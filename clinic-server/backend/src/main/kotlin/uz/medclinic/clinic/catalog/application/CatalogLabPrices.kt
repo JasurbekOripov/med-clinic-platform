@@ -62,6 +62,14 @@ class CatalogLabPrices(
     }
 
     @Transactional
+    override fun unpricedService(groupId: UUID, name: String): UUID {
+        if (groups.findById(groupId) == null) throw NotFoundException(GROUP, groupId)
+        services.findAll().firstOrNull { it.details.groupId == groupId && it.details.name.equals(name.trim(), ignoreCase = true) }
+            ?.let { return it.id }
+        return saveService(null, groupId, name, 0, false)
+    }
+
+    @Transactional
     override fun deactivate(serviceId: UUID) {
         val current = services.findById(serviceId)?.takeIf { it.details.active } ?: return
         change(current, current.details.copy(active = false))
