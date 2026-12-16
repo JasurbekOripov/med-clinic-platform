@@ -54,6 +54,8 @@ class LabTemplateService(
      * 2026-12-15: "the lab creates a form and Reception sees it in its category, nobody links a service"): one service
      * for the whole form in the section's category, price 0 and off sale until the Admin (Narxlar) or the lab (form
      * editor) sets its price. A service of the same name already in that category is linked as it is.
+     * A form saved switched off waits: it becomes a test when it is switched on unpriced, or when it is priced (a
+     * loader that prices per row then gets only its row tests, no stray whole-form service).
      */
     @Transactional
     fun create(
@@ -62,12 +64,8 @@ class LabTemplateService(
         val form = LabTemplate.validated(name, rows, columns)
         checkSection(sectionId, null)
         checkTube(tubeTypeId, null)
-        val ownTest = sectionId != null && services.isEmpty()
-        val links = if (ownTest) {
-            listOf(ServiceLink(prices.unpricedService(categoryOf(sectionId), form.name)))
-        } else {
-            services.map { it.copy(priceRow = null) }
-        }
+        val ownTest = isOwnTest(sectionId, services, active)
+        val links = if (ownTest) ownTestLinks(sectionId!!, form.name) else services.map { it.copy(priceRow = null) }
         checkServices(links, form.rows, null)
         val now = clock.instant()
         val template = LabTemplate(
@@ -92,8 +90,10 @@ class LabTemplateService(
         val form = LabTemplate.validated(name, rows, columns)
         checkSection(sectionId, current)
         checkTube(tubeTypeId, current)
+        // A form saved switched off, with no service and no price, becomes its own test when it is switched on.
+        val ownTest = current.priceMode == null && isOwnTest(sectionId, services, active)
         val links = when (val mode = current.priceMode) {
-            null -> services.map { it.copy(priceRow = null) }
+            null -> if (ownTest) ownTestLinks(sectionId!!, form.name) else services.map { it.copy(priceRow = null) }
             else -> resync(mode, form, current.services, sectionId, active)
         }
         checkServices(links, form.rows, current)
@@ -101,7 +101,7 @@ class LabTemplateService(
         val updated = templates.update(
             current.copy(
                 name = form.name, sectionId = sectionId, tubeTypeId = tubeTypeId, services = links, rows = form.rows, columns = form.columns,
-                active = active, updatedAt = clock.instant(),
+                priceMode = if (ownTest) PriceMode.FORM else current.priceMode, active = active, updatedAt = clock.instant(),
             ),
             changedForm, CurrentActor.get().actorId,
         )
@@ -163,6 +163,10 @@ class LabTemplateService(
         plan.dropped.forEach(prices::deactivate)
         return kept
     }
+
+    private fun isOwnTest(sectionId: UUID?, services: List<ServiceLink>, active: Boolean) = sectionId != null && services.isEmpty() && active
+
+    private fun ownTestLinks(sectionId: UUID, name: String) = listOf(ServiceLink(prices.unpricedService(categoryOf(sectionId), name)))
 
     /** A priced form is sold from its section's category, so it needs a section. */
     private fun categoryOf(sectionId: UUID?): UUID {

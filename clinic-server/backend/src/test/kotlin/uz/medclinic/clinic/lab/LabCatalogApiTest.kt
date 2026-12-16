@@ -150,6 +150,18 @@ class LabCatalogApiTest : IntegrationTest() {
         // Without a section there is no category, so no test is made.
         val loose = json(post("/api/v1/lab/templates", """{"name":"Bo'limsiz","rows":${rows()}}""", lab))
         assertThat(loose.path("services").size()).isZero()
+
+        // Saved switched off, a form waits: no test until it is switched on (or priced).
+        val off = json(post("/api/v1/lab/templates", """{"name":"Kortizol","sectionId":"$section","rows":${rows()},"active":false}""", lab))
+        assertThat(off.path("services").size()).isZero()
+        assertThat(service("Kortizol")).isNull()
+        val on = json(
+            put("/api/v1/lab/templates/${off.path("id").asString()}", """{"name":"Kortizol","sectionId":"$section","rows":${rows()},"active":true,"version":0}""", lab)
+                .andExpect { status { isOk() } },
+        )
+        assertThat(on.path("priceMode").asString()).isEqualTo("FORM")
+        assertThat(on.path("services")[0].path("serviceId").asString()).isEqualTo(service("Kortizol")!!.path("id").asString())
+        assertThat(service("Kortizol")!!.path("active").asBoolean()).isFalse()
     }
 
     @Test

@@ -260,7 +260,10 @@ row (ALT, AST...; a price on a heading prices the rows under it). The services a
 by the server in the section's group (`catalog.api.LabPriceList`, audited as by the lab), so nobody makes a separate
 service to link. One price per form (owner's decision, 2026-12-15): the form editor offers only "Butun shakl"; per-row prices
 and several hand-linked services stay on forms that have them until switched, and a form linked by hand to one
-service for the whole form shows that service's price and keeps the service when priced. A form created under a section with no service linked by hand is its own test at once (owner's
+service for the whole form shows that service's price and keeps the service when priced (the per-test forms loaded by
+`add-lab-forms` keep their row prices: the owner keeps those categories and tests as they are). A form created switched on
+under a section with no service linked by hand is its own test at once (a form saved switched off becomes one when it
+is switched on unpriced, or gets the services of its first pricing) (owner's
 decision, 2026-12-15): one whole-form service in the section's category, price 0 and off sale until the Admin
 (Narxlar) or the lab sets its price (a same-name service already in the category is linked unchanged); an edit of the
 form never puts a price-0 test on sale. Forms linked by hand before stay as they were until the lab prices them. Ordering on Reception
