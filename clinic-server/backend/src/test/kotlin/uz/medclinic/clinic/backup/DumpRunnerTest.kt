@@ -3,6 +3,8 @@ package uz.medclinic.clinic.backup
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import uz.medclinic.clinic.backup.application.BackupCrypto
 import uz.medclinic.clinic.backup.application.DbTarget
@@ -18,6 +20,8 @@ import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 
+// The stand-in for pg_dump is a shell script (fake-pg-dump.sh): it runs on Linux and macOS, not on Windows.
+@DisabledOnOs(OS.WINDOWS)
 class DumpRunnerTest {
     private val fake = Path.of("src/test/resources/backup/fake-pg-dump.sh").toAbsolutePath().toString()
     private val target = DbTarget("db", 5432, "clinic", "medclinic", "secret")

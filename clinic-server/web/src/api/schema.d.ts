@@ -1524,6 +1524,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/visits/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/setup/status": {
         parameters: {
             query?: never;
@@ -2139,7 +2155,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search_1"];
+        get: operations["search_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3520,6 +3536,41 @@ export interface components {
             login: string;
             password: string;
         };
+        PageResponseVisitListResponse: {
+            items: components["schemas"]["VisitListResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        VisitListPatient: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            cardNo: number;
+            fullName: string;
+            phone: string;
+        };
+        VisitListResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            visitNo: number;
+            patient?: components["schemas"]["VisitListPatient"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            services: string[];
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            paid: number;
+            /** Format: int64 */
+            unpaid: number;
+        };
         StockMoveResponse: {
             /** Format: uuid */
             id: string;
@@ -3979,8 +4030,8 @@ export interface components {
             stale: boolean;
         };
         CsrfToken: {
-            parameterName: string;
             token: string;
+            parameterName: string;
             headerName: string;
         };
         CsrfResponse: {
@@ -7436,6 +7487,36 @@ export interface operations {
             };
         };
     };
+    search_1: {
+        parameters: {
+            query?: {
+                q?: string;
+                from?: string;
+                to?: string;
+                payment?: "PAID" | "UNPAID";
+                minAmount?: number;
+                maxAmount?: number;
+                sort?: "NEWEST" | "OLDEST" | "AMOUNT_DESC" | "AMOUNT_ASC";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseVisitListResponse"];
+                };
+            };
+        };
+    };
     status: {
         parameters: {
             query?: never;
@@ -8245,7 +8326,7 @@ export interface operations {
             };
         };
     };
-    search_1: {
+    search_2: {
         parameters: {
             query?: {
                 entityType?: string;

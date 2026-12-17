@@ -3,6 +3,8 @@ package uz.medclinic.clinic.backup
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.OS
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -42,6 +44,8 @@ class BackupApiTest : IntegrationTest() {
         with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = if (key == null) "{}" else """{"recoveryKey":"$key"}"""
     }
 
+    // The stand-in for pg_dump is a shell script (fake-pg-dump.sh): it runs on Linux and macOS, not on Windows.
+    @DisabledOnOs(OS.WINDOWS)
     @Test
     fun `no plain backup is ever written, the backup made after the key is created opens only with that key`() {
         mockMvc.get("/api/v1/backups/health") { with(asStaff(admin)) }.andExpect { jsonPath("$.stale") { value(true) } }

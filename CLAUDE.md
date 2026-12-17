@@ -69,6 +69,9 @@ Read `docs/ARCHITECTURE.md` (system rules) and the component doc (`docs/vendor-p
 
 ### Commands
 - Backend + libs tests (Docker needed for Testcontainers): `./gradlew test`
+- Clinic backend tests on Windows without Docker (e.g. the clinic server): `deploy\windows\test-backend.ps1` (throwaway
+  PostgreSQL from the installed clinic's binaries, own port; `-Tests '*Lab*'` to narrow). `DumpRunnerTest` needs a shell
+  (`fake-pg-dump.sh`) and fails on Windows.
 - Web (pnpm workspace at the repo root): `pnpm install` once, then `pnpm -r test` / `pnpm -r typecheck`;
   per app `cd vendor-platform/web && pnpm dev` (proxies /api to :8080) / `pnpm build`
 - Shared web UI lives in `libs/web-ui` (imported as `@medclinic/web-ui/...`); shared Spring code in `libs/spring-support`
