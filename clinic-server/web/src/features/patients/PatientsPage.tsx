@@ -27,7 +27,9 @@ const SORTS: { value: VisitSort; key: string }[] = [
 /**
  * Reception's main screen: one big search box (name in any script, phone or card number), arrow keys to pick,
  * Enter to open, F2 for a new patient. No mouse needed. Staff who register or take money also get filters (days,
- * paid or not, amount, order): with any filter set the page lists the matching visits instead of patients.
+ * paid or not, amount, order), open and set to today when the page opens (owner, 2026-12-17). While the search box
+ * is empty and a filter is set, the page lists the matching visits; typing searches all patients, so a returning
+ * patient is always found.
  */
 export function PatientsPage() {
   const { t } = useTranslation();
@@ -41,12 +43,12 @@ export function PatientsPage() {
   const [page, setPage] = React.useState(0);
   const [active, setActive] = React.useState(0);
   const [creating, setCreating] = React.useState(false);
-  const [filters, setFilters] = React.useState<VisitFilters>(NO_FILTERS);
-  const [showFilters, setShowFilters] = React.useState(false);
-  const byVisits = canFilter && filtersOn(filters);
+  const [filters, setFilters] = React.useState<VisitFilters>(() => ({ ...NO_FILTERS, ...preset("today", todayInTashkent()) }));
+  const [showFilters, setShowFilters] = React.useState(true);
+  const byVisits = canFilter && filtersOn(filters) && !q;
 
   const patients = usePatients({ q: q || undefined, page });
-  const visits = useVisitSearch(searchOf(filters, q, page), byVisits);
+  const visits = useVisitSearch(searchOf(filters, "", page), byVisits);
   const current = byVisits ? visits : patients;
   const patientItems = patients.data?.items ?? [];
   const visitItems = visits.data?.items ?? [];
