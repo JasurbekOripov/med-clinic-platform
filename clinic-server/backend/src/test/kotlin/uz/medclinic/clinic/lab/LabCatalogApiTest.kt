@@ -167,6 +167,23 @@ class LabCatalogApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `the lab's first price switches a form on, a later price change keeps the lab's choice`() {
+        val section = json(post("/api/v1/lab/sections", """{"name":"Siydik"}""", lab)).path("id").asString()
+        val form = json(post("/api/v1/lab/templates", """{"name":"Umumiy siydik","sectionId":"$section","rows":${rows()},"active":false}""", lab))
+        val id = form.path("id").asString()
+        val priced = json(put("/api/v1/lab/templates/$id/prices", """{"mode":"FORM","formPrice":56000,"version":${form.path("version").asInt()}}""", lab).andExpect { status { isOk() } })
+        assertThat(priced.path("active").asBoolean()).isTrue()
+        assertThat(service("Umumiy siydik")!!.path("active").asBoolean()).isTrue()
+
+        // The lab switches it off (reagent ran out): a new price does not switch it back on.
+        val off = json(put("/api/v1/lab/templates/$id", """{"name":"Umumiy siydik","sectionId":"$section","rows":${rows()},"active":false,"version":${priced.path("version").asInt()}}""", lab))
+        assertThat(service("Umumiy siydik")!!.path("active").asBoolean()).isFalse()
+        val repriced = json(put("/api/v1/lab/templates/$id/prices", """{"mode":"FORM","formPrice":60000,"version":${off.path("version").asInt()}}""", lab))
+        assertThat(repriced.path("active").asBoolean()).isFalse()
+        assertThat(service("Umumiy siydik")!!.path("active").asBoolean()).isFalse()
+    }
+
+    @Test
     fun `prices need the lab-price right and a section`() {
         val form = json(post("/api/v1/lab/templates", """{"name":"Bo'limsiz","rows":${rows()}}""", lab))
         val path = "/api/v1/lab/templates/${form.path("id").asString()}/prices"

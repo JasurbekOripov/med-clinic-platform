@@ -114,6 +114,10 @@ class LabTemplateService(
      * test, one full price, no separate price for fields"). Its service is made in the section's category, or the
      * existing one renamed and repriced. A form priced per row before is switched to one price here: the row services
      * it no longer fills leave the price list. Prices are audited by the price list.
+     *
+     * The lab runs its part itself (owner, 2026-12-17: "if the price is set from the laboratory it should also be
+     * active"): the first real price of a form nobody had priced switches the form on, so its test is on sale at
+     * once. A priced form the lab has switched off stays off when only its price changes.
      */
     @Transactional
     fun setPrices(id: UUID, version: Int, mode: PriceMode?, formPrice: Long?, rowPrices: Map<UUID, Long>): LabTemplate {
@@ -123,14 +127,18 @@ class LabTemplateService(
         val group = categoryOf(current.sectionId)
         val form = ValidForm(current.name, current.rows, current.columns)
         val tests = PricePlan.of(mode, form, formPrice, rowPrices)
+        val wasUnpriced = prices.find(current.serviceIds).none { it.price > 0 }
+        val active = current.active || (wasUnpriced && tests.any { it.price > 0 })
         val links = tests.map { test ->
             val reuse = current.services.firstOrNull { it.priceRow == test.priceRow && (test.priceRow != null || it.rowIds == null) }
             // Price 0 is "not priced yet" (a new form's own test): it stays off sale.
-            ServiceLink(prices.saveService(reuse?.serviceId, group, test.name, test.price, current.active && test.price > 0), test.rowIds, test.priceRow)
+            ServiceLink(prices.saveService(reuse?.serviceId, group, test.name, test.price, active && test.price > 0), test.rowIds, test.priceRow)
         }
         checkServices(links, current.rows, current)
         (current.serviceIds - links.mapTo(mutableSetOf()) { it.serviceId }).forEach(prices::retire)
-        val updated = templates.update(current.copy(services = links, priceMode = mode, updatedAt = clock.instant()), false, CurrentActor.get().actorId)
+        val updated = templates.update(
+            current.copy(services = links, priceMode = mode, active = active, updatedAt = clock.instant()), false, CurrentActor.get().actorId,
+        )
         audit.record(AuditEvent("lab_template.priced", ENTITY, id, before = snapshot(current), after = snapshot(updated)))
         return updated
     }

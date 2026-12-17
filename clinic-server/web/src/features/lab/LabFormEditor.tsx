@@ -144,6 +144,7 @@ export function LabFormEditor({
     );
   };
   const busy = save.isPending || prices.isPending;
+  const wasPriced = (saved?.prices ?? []).some((p) => (p.price ?? 0) > 0);
   const sectionName = (sections.data ?? []).find((s) => s.id === sectionId)?.name;
   // A form with columns holds text rows only: turning columns on makes the other rows text rows.
   const setColumnsOn = (on: boolean) => {
@@ -197,7 +198,11 @@ export function LabFormEditor({
         </div>
         <PricingPanel
           pricing={pricing}
-          onChange={setPricing}
+          onChange={(p) => {
+            // The first real price switches the form on (the server does the same): the test is on sale at once.
+            if (!wasPriced && (p.formPrice ?? 0) > 0) setActive(true);
+            setPricing(p);
+          }}
           canPrice={canPrice}
           sectionName={sectionName}
           error={err("formPrice") ?? err("mode") ?? err("sectionId")}
