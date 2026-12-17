@@ -98,13 +98,14 @@ class LabCollectionService(
     }
 
     /**
-     * Labels for the tubes of [resultIds]. One number per visit and tube type, whatever the sections (the owner's lab
-     * numbers its tubes this way, 2026-12-13); forms without a tube type share one number per visit and section (owner,
-     * 2026-12-15: "Bioximiya gets one barcode, with its 2-3 tests"), also when their samples were marked taken at
-     * different moments or a test was paid later. A retake is a new tube and gets a new number. Then one label per
-     * section in the tube, all with that number. A number already given is reused and never changed (a reprint shows
-     * the same barcode); otherwise the next one is taken. The visit's results are locked first, so two nurses printing
-     * at once cannot give one tube two numbers.
+     * Labels for the tubes of [resultIds]. One number per patient, day and tube type, whatever the sections (the
+     * owner's lab numbers its tubes this way, 2026-12-13); forms without a tube type share one number per patient, day
+     * and section (owner, 2026-12-15 and 2026-12-17: "Bioximiya gets one barcode, with its 2-3 tests; one in another
+     * category gets its own"), also when the tests came in different visits of that day, were marked taken at
+     * different moments or paid later. The day is the Tashkent day the sample was taken. A retake is a new tube and
+     * gets a new number. Then one label per section in the tube, all with that number. A number already given is
+     * reused and never changed (a reprint shows the same barcode); otherwise the next one is taken. The patient's
+     * recent results are locked first, so two nurses printing at once cannot give one tube two numbers.
      */
     @Transactional
     fun labels(resultIds: Set<UUID>): List<SampleLabel> {
@@ -114,16 +115,20 @@ class LabCollectionService(
         val tubeById = tubes.findAll().associateBy { it.id }
         val sectionNames = sections.findAll().associate { it.id to it.name }
         val now = clock.instant()
-        val labelled = requested.map { it.visitId }.distinct().flatMap { visitId ->
-            val wanted = requested.filter { it.visitId == visitId }.map { it.id }.toSet()
-            // Same tube type (or, without one, same section); a retaken sample is a tube of its own.
-            val key = { r: LabResult ->
-                val form = forms[r.templateId]
-                Triple(form?.sectionId.takeIf { form?.tubeTypeId == null }, form?.tubeTypeId, r.retakeAt)
-            }
-            val visit = results.lockVisit(visitId).filter { it.status != ResultStatus.CANCELLED }
-            visit.filter { it.id in wanted }.groupBy(key).flatMap { (k, group) ->
-                val no = visit.firstOrNull { key(it) == k && it.sampleNo != null }?.sampleNo ?: results.nextSampleNo()
+        // Same day, same tube type (or, without one, same section); a retaken sample is a tube of its own.
+        val key = { r: LabResult ->
+            val form = forms[r.templateId]
+            listOf(TashkentTime.dateOf(r.collectedAt ?: now), form?.sectionId.takeIf { form?.tubeTypeId == null }, form?.tubeTypeId, r.retakeAt)
+        }
+        val labelled = requested.map { it.patientId }.distinct().flatMap { patientId ->
+            val wanted = requested.filter { it.patientId == patientId }.map { it.id }.toSet()
+            // Reprints of older labels keep their numbers anyway; a week covers samples taken on one day.
+            val since = requested.filter { it.id in wanted }.minOf { it.createdAt }.minus(LOCK_WINDOW)
+            val recent = results.lockPatient(patientId, since).filter { it.status != ResultStatus.CANCELLED }
+            recent.filter { it.id in wanted }.groupBy(key).flatMap { (k, group) ->
+                val no = group.firstNotNullOfOrNull { it.sampleNo }
+                    ?: recent.firstOrNull { key(it) == k && it.sampleNo != null }?.sampleNo
+                    ?: results.nextSampleNo()
                 group.map { current ->
                     val updated = current.labelled(no, now)
                     if (updated == current) return@map current
@@ -150,5 +155,6 @@ class LabCollectionService(
 
     private companion object {
         const val ENTITY = "lab_result"
+        val LOCK_WINDOW: java.time.Duration = java.time.Duration.ofDays(7)
     }
 }

@@ -134,8 +134,7 @@ refunded services) and order (newest, oldest, amount). The bar is open and set t
 2026-12-17). While the search box is empty and a filter is set, the list shows the matching **visits** (date, visit
 number, patient, services, total, paid or the amount still owed); typing searches all patients as before, so a
 returning patient is always found. Enter or a click opens the patient. `GET /api/v1/visits/search` (same permissions, so doctors, lab and nurses never get unpaid
-visits); text search goes through `PatientQueries.matching`. The web type is written by hand in `src/api/types.ts`
-until `docs/openapi/clinic-server.json` is regenerated.
+visits); text search goes through `PatientQueries.matching`.
 
 M2 decisions (owner, 2026-11): consultation price differs per doctor, lab price is the same for everyone; one queue per
 doctor/room with daily ticket numbers; pay first, then the patient appears in the queue (basic cashier in M2: take
@@ -250,8 +249,12 @@ label per section, all with the same number: a serum tube for Biokimyo and IFA g
 nurse never sticks two different numbers on one tube. A number once given never changes: a reprint shows the same one;
 a retake clears it for that result, so the new tube gets a new number while the other sections stay on the old tube.
 One barcode per section (owner's decision, 2026-12-15, after Bioximiya's three tests of one visit got three numbers
-because each was marked taken when its values were entered): forms without a tube type share one number per visit and
-section, whenever their samples were marked taken and also for a test paid later; only a retake gets a new number.
+because each was marked taken when its values were entered): forms without a tube type share one number per patient,
+day (Tashkent day the sample was taken) and section, whenever their samples were marked taken, also for a test paid
+later and for tests of several visits of that day (owner, 2026-12-17, after one patient's two visits a minute apart got
+two TORCH numbers); tests of another section get their own number; only a retake gets a new number. Forms with a tube
+type share one number per patient, day and tube type. The patient's results of the last week are locked while numbers
+are given (`LabResultRepository.lockPatient`).
 Label, as the owner's current labels: the first name in full, large; Code 128 barcode (26 mm wide, centred, so scanners
 get their blank margin) with the number under it; **section** (bold, the only difference between the labels of one tube)
 · tube, date and time taken; the patient as surname and initials ("Amonov A. K.") and the card number. No material line (owner's choice). Numbers are on

@@ -170,6 +170,35 @@ class LabCollectionApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `one barcode per section for the patient's day, across visits, and another section gets its own`() {
+        val bio = id(post("/api/v1/lab/sections", """{"name":"Bioximiya"}""", lab).andExpect { status { isCreated() } })
+        val urine = id(post("/api/v1/lab/sections", """{"name":"Siydik"}""", lab).andExpect { status { isCreated() } })
+        val group = json(mockMvc.get("/api/v1/catalog/services") { with(asStaff(admin)) })[0].path("groupId").asString()
+        val calcium = service(group, "Kalsiy")
+        val rf = service(group, "Revmatoid faktor")
+        val oam = service(group, "Umumiy siydik")
+        val rows = { id: String -> """[{"id":"$id","kind":"NUMBER","name":"X"}]""" }
+        post("/api/v1/lab/templates", """{"name":"Kalsiy","sectionId":"$bio","services":[{"serviceId":"$calcium"}],"rows":${rows("00000000-0000-7000-8000-000000000051")}}""", lab)
+        post("/api/v1/lab/templates", """{"name":"RF","sectionId":"$bio","services":[{"serviceId":"$rf"}],"rows":${rows("00000000-0000-7000-8000-000000000052")}}""", lab)
+        post("/api/v1/lab/templates", """{"name":"OAM","sectionId":"$urine","services":[{"serviceId":"$oam"}],"rows":${rows("00000000-0000-7000-8000-000000000053")}}""", lab)
+
+        // Two visits a minute apart (Reception added a test afterwards), each labelled on its own.
+        payVisit(calcium)
+        val first = json(mockMvc.get("/api/v1/lab/work") { with(asStaff(lab)) })[0].path("id").asString()
+        val firstLabels = json(post("/api/v1/lab/collection/labels", """{"resultIds":["$first"]}""", nurse))
+        clock.advance(java.time.Duration.ofMinutes(1))
+        payVisit(rf, oam)
+        val work = json(mockMvc.get("/api/v1/lab/work") { with(asStaff(lab)) })
+        val later = (0 until work.size()).map { work[it].path("id").asString() }.filter { it != first }
+        val laterLabels = json(post("/api/v1/lab/collection/labels", """{"resultIds":${later.joinToString(prefix = "[", postfix = "]") { "\"$it\"" }}}""", nurse))
+
+        val bioNo = firstLabels[0].path("sampleNo").asLong()
+        val bySection = (0 until laterLabels.size()).associate { laterLabels[it].path("sectionName").asString() to laterLabels[it].path("sampleNo").asLong() }
+        assertThat(bySection["Bioximiya"]).isEqualTo(bioNo)
+        assertThat(bySection["Siydik"]).isNotEqualTo(bioNo)
+    }
+
+    @Test
     fun `one number per tube with a label per section, a reprint keeps it, a retake gets a new one, a scan finds the tests`() {
         // A second section shares the serum tube: the tube keeps one number, and each section gets its own label with it.
         val bio = id(post("/api/v1/lab/sections", """{"name":"Biokimyo"}""", lab).andExpect { status { isCreated() } })

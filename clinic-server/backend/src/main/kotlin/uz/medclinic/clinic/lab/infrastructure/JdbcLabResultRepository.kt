@@ -108,6 +108,11 @@ class JdbcLabResultRepository(private val jdbc: JdbcClient, private val clinic: 
         jdbc.sql("select * from lab_result where visit_id = :v order by created_at, id for update").param("v", visitId).query(::map).list(),
     )
 
+    override fun lockPatient(patientId: UUID, since: Instant): List<LabResult> = withItems(
+        jdbc.sql("select * from lab_result where patient_id = :p and created_at >= :since order by created_at, id for update")
+            .param("p", patientId).param("since", since.toDb()).query(::map).list(),
+    )
+
     override fun nextSampleNo(): Long = jdbc.sql("select nextval('lab_sample_seq')").query(Long::class.java).single()
 
     override fun findBySampleNo(no: Long): List<LabResult> =

@@ -249,6 +249,12 @@ interface LabResultRepository {
     /** Every result of the visit, locked: label numbers are given under this lock, so two printers never split a tube. */
     fun lockVisit(visitId: UUID): List<LabResult>
 
+    /**
+     * Every result of the patient created since [since], locked: a tube can hold tests of several visits of one day,
+     * so label numbers are given under this lock.
+     */
+    fun lockPatient(patientId: UUID, since: Instant): List<LabResult>
+
     /** The next tube label number (database sequence: unique, never reused). */
     fun nextSampleNo(): Long
 
