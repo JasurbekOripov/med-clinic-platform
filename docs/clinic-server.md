@@ -305,7 +305,9 @@ Cancel and retake (owner's request, 2026-12-12): the lab (`LAB_WORK`) can **canc
 **retake** (new sample), each with a reason (required, up to 500 characters, audited). A cancelled result is closed:
 it shows on the work list for that day with the reason and cannot be edited (`lab.result_cancelled`); the payment is
 not changed (a refund is a cashier action). A retake clears the values and the sample time, so the tube appears
-again under Namuna olish with the reason; the reason stays on the result.
+again under Namuna olish with the reason; the reason stays on the result. A **ready** result can also be sent to
+retake (owner, 2026-12-17: a doubtful result is redone on a new sample; button next to "Tuzatish"): it stops being
+ready, so doctors and Reception no longer see it until the new one is ready; the dropped values stay in the audit row.
 
 The clinic's own Word blanks were turned into 19 draft forms (outside the program, in a script the clinic runs with
 its own login); the program still ships no medical defaults.

@@ -104,6 +104,7 @@ export function ResultEntry({ id, onClose }: { id: string; onClose: () => void }
             <Badge tone={isReady ? "green" : isCancelled ? "red" : r.status === "DRAFT" ? "amber" : "gray"}>{t(`lab.status.${r.status}`)}</Badge>
             {isReady && !correcting && (
               <>
+                <Button variant="secondary" onClick={() => setStopping("retake")}><RotateCcw /> {t("lab.retake")}</Button>
                 <Button variant="secondary" onClick={() => setCorrecting(true)}><Wrench /> {t("lab.correct")}</Button>
                 <Button onClick={() => setPrinting(true)} disabled={clinic.isPending}><Printer /> {t("common.print")}</Button>
               </>

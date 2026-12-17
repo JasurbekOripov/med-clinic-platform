@@ -139,12 +139,15 @@ data class LabResult(
 
     /**
      * The sample cannot be used (haemolysed, clotted, too little): the values entered from it are dropped and the
-     * analysis goes back to "sample to take", with the reason for the nurse. Only before it is ready.
+     * analysis goes back to "sample to take", with the reason for the nurse. Also after it is ready (owner, 2026-12-17:
+     * a doubtful result is redone on a new sample): it is no longer ready, so doctors and Reception stop seeing it until
+     * the new one is; the dropped values stay in the audit row.
      */
     fun retake(reason: String?, now: Instant): LabResult {
-        requireOpen()
+        if (status == ResultStatus.CANCELLED) throw DomainException("lab.result_cancelled")
         return copy(
             status = ResultStatus.WAITING, values = emptyMap(), comment = null, templateVersionId = null, enteredBy = null,
+            readyBy = null, readyByName = null, readyAt = null, correctedAt = null, correctionReason = null,
             collectedAt = null, collectedBy = null, collectedByName = null, retakeAt = now, retakeReason = reasonOf(reason), sampleNo = null,
             updatedAt = now,
         )

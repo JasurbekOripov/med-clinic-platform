@@ -195,6 +195,21 @@ class LabCatalogApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `a ready result can still be sent for a new sample - it is no longer ready until redone`() {
+        val altService = pricedForm().path("prices")[0].path("serviceId").asString()
+        val id = orderAndPay(altService)
+        put("/api/v1/lab/results/$id", """{"values":{"$alt":{"number":20}},"version":0}""", lab).andExpect { status { isOk() } }
+        val ready = json(post("/api/v1/lab/results/$id/ready", """{"version":1}""", lab).andExpect { status { isOk() } })
+        assertThat(ready.path("status").asString()).isEqualTo("READY")
+
+        val retaken = json(post("/api/v1/lab/results/$id/retake", """{"reason":"Natija shubhali","version":${ready.path("version").asInt()}}""", lab).andExpect { status { isOk() } })
+        assertThat(retaken.path("status").asString()).isEqualTo("WAITING")
+        assertThat(retaken.path("readyAt").isNull).isTrue()
+        assertThat(retaken.path("rows").list().all { it.path("value").isNull }).isTrue()
+        assertThat(get("/api/v1/lab/collection", nurse)[0].path("tubes")[0].path("retakeReason").asString()).isEqualTo("Natija shubhali")
+    }
+
+    @Test
     fun `the lab asks for a new sample or cancels, always with a reason`() {
         val altService = pricedForm().path("prices")[0].path("serviceId").asString()
         val id = orderAndPay(altService)
