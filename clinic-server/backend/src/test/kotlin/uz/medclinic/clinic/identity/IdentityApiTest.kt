@@ -137,6 +137,9 @@ class IdentityApiTest : IntegrationTest() {
             jsonPath("$.code") { value("auth.screen_locked") }
         }
         mockMvc.get("/api/v1/settings/public") { with(session.apply()) }.andExpect { status { isOk() } }
+        // What the page loads before the lock screen can show.
+        mockMvc.get("/api/v1/setup/status") { with(session.apply()) }.andExpect { status { isOk() } }
+        mockMvc.get("/api/v1/license/status") { with(session.apply()) }.andExpect { status { isOk() } }
 
         // Unlocking is a fresh sign-in with the password: a new, unlocked session.
         val unlocked = login("reception")

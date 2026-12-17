@@ -56,9 +56,11 @@ class ScreenLockFilter(private val problems: ProblemWriter) : OncePerRequestFilt
     }
 
     private companion object {
+        // The setup status is read before anything else on every page load: refused, a reload showed only the error
+        // instead of the lock screen (2026-12-17).
         val ALLOWED = setOf(
             "/api/v1/auth/me", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/lock", "/api/v1/auth/csrf",
-            "/api/v1/license/status", "/api/v1/settings/public", "/api/v1/settings/logo",
+            "/api/v1/license/status", "/api/v1/settings/public", "/api/v1/settings/logo", "/api/v1/setup/status",
         )
     }
 }
