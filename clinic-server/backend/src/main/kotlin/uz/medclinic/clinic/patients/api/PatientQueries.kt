@@ -24,4 +24,10 @@ interface PatientQueries {
 
     /** Bulk lookup for lists (unknown or deleted ids are simply missing from the result). */
     fun findAll(ids: Collection<UUID>): Map<UUID, PatientSummary>
+
+    /**
+     * Patients the search box finds for [text] (name in any script, phone or card number, as on the patients page),
+     * best matches first, at most [limit].
+     */
+    fun matching(text: String, limit: Int): List<UUID>
 }

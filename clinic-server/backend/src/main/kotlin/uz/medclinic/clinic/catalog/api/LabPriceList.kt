@@ -31,5 +31,11 @@ interface LabPriceList {
     /** Takes a service off sale: no form fills it any more, so Reception must not sell it. */
     fun deactivate(serviceId: UUID)
 
+    /**
+     * No form fills the service any more: one nobody priced (price 0) leaves the price list (soft delete; past visits
+     * keep their own copy), a priced one only goes off sale, as with [deactivate].
+     */
+    fun retire(serviceId: UUID)
+
     fun find(ids: Set<UUID>): List<LabServiceInfo>
 }

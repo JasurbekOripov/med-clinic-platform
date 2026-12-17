@@ -5,12 +5,16 @@ import org.springframework.stereotype.Repository
 import uz.medclinic.clinic.shared.ClinicContext
 import uz.medclinic.clinic.visits.domain.Allowance
 import uz.medclinic.clinic.visits.domain.Cancellation
+import uz.medclinic.clinic.visits.domain.PaymentState
 import uz.medclinic.clinic.visits.domain.ItemStatus
 import uz.medclinic.clinic.visits.domain.Visit
 import uz.medclinic.clinic.visits.domain.VisitAgent
 import uz.medclinic.clinic.visits.domain.VisitDiscount
+import uz.medclinic.clinic.visits.domain.VisitFilter
 import uz.medclinic.clinic.visits.domain.VisitItem
 import uz.medclinic.clinic.visits.domain.VisitRepository
+import uz.medclinic.clinic.visits.domain.VisitSort
+import uz.medclinic.clinic.visits.domain.VisitSummary
 import uz.medclinic.platform.persistence.instant
 import uz.medclinic.platform.persistence.instantOrNull
 import uz.medclinic.platform.persistence.longOrNull
@@ -85,6 +89,47 @@ class JdbcVisitRepository(private val jdbc: JdbcClient, private val clinic: Clin
         val visits = jdbc.sql("select v.* from visit v where $where order by v.created_at desc, v.id desc limit :limit offset :offset")
             .param("limit", limit).param("offset", offset).query(::mapVisit).list()
         return withItems(visits) to total
+    }
+
+    override fun search(filter: VisitFilter, offset: Long, limit: Int): Pair<List<VisitSummary>, Long> {
+        val conditions = mutableListOf<String>()
+        filter.payment?.let { conditions += if (it == PaymentState.PAID) "total > 0 and paid = total" else "total > paid" }
+        filter.minAmount?.let { conditions += "total >= :minAmount" }
+        filter.maxAmount?.let { conditions += "total <= :maxAmount" }
+        val where = conditions.joinToString(" and ").ifEmpty { "true" }
+        val order = when (filter.sort) {
+            VisitSort.NEWEST -> "created_at desc, id desc"
+            VisitSort.OLDEST -> "created_at, id"
+            VisitSort.AMOUNT_DESC -> "total desc, created_at desc, id desc"
+            VisitSort.AMOUNT_ASC -> "total, created_at desc, id desc"
+        }
+        // Totals as the visit computes them: services the patient still gets (UNPAID or PAID), after discount.
+        val matching = """
+            with t as (
+              select v.id, v.visit_no, v.patient_id, v.created_at,
+                     coalesce(sum(i.price - i.discount) filter (where i.status in ('UNPAID', 'PAID')), 0) as total,
+                     coalesce(sum(i.price - i.discount) filter (where i.status = 'PAID'), 0) as paid,
+                     array_agg(i.service_name order by i.created_at, i.id) filter (where i.status in ('UNPAID', 'PAID')) as services
+              from visit v left join visit_item i on i.visit_id = v.id
+              where (cast(:from as timestamptz) is null or v.created_at >= cast(:from as timestamptz))
+                and (cast(:to as timestamptz) is null or v.created_at < cast(:to as timestamptz))
+                and (:anyPatient or v.patient_id = any(:patientIds))
+              group by v.id
+            )
+            select * from t where $where
+        """
+        fun bind(sql: String) = jdbc.sql(sql)
+            .param("from", filter.from.toDbOrNull()).param("to", filter.to.toDbOrNull())
+            .param("anyPatient", filter.patientIds == null).param("patientIds", (filter.patientIds ?: emptyList()).toTypedArray())
+            .param("minAmount", filter.minAmount).param("maxAmount", filter.maxAmount)
+        val total = bind("select count(*) from ($matching) m").query(Long::class.java).single()
+        val rows = bind("$matching order by $order limit :limit offset :offset").param("limit", limit).param("offset", offset)
+            .query { rs, _ ->
+                @Suppress("UNCHECKED_CAST")
+                val names = (rs.getArray("services")?.array as? Array<String>)?.toList().orEmpty()
+                VisitSummary(rs.uuid("id"), rs.getLong("visit_no"), rs.uuid("patient_id"), rs.instant("created_at"), rs.getLong("total"), rs.getLong("paid"), names)
+            }.list()
+        return rows to total
     }
 
     private fun load(sql: String, id: UUID): Visit? =

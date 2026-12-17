@@ -183,4 +183,44 @@ interface VisitRepository {
 
     /** Visits with at least one unpaid service, newest first. */
     fun findUnpaid(offset: Long, limit: Int): Pair<List<Visit>, Long>
+
+    /** Reception's visit list with filters; amounts count only services the patient still gets. */
+    fun search(filter: VisitFilter, offset: Long, limit: Int): Pair<List<VisitSummary>, Long>
+}
+
+enum class PaymentState {
+    /** Everything the patient still gets is paid. */
+    PAID,
+
+    /** At least something is still to pay. */
+    UNPAID,
+}
+
+enum class VisitSort { NEWEST, OLDEST, AMOUNT_DESC, AMOUNT_ASC }
+
+/**
+ * [patientIds] null: any patient; [from] inclusive and [to] exclusive; amounts in UZS on the visit's total
+ * (after discount, without cancelled or refunded services).
+ */
+data class VisitFilter(
+    val patientIds: Collection<UUID>?,
+    val from: Instant?,
+    val to: Instant?,
+    val payment: PaymentState?,
+    val minAmount: Long?,
+    val maxAmount: Long?,
+    val sort: VisitSort,
+)
+
+data class VisitSummary(
+    val id: UUID,
+    val visitNo: Long,
+    val patientId: UUID,
+    val createdAt: Instant,
+    val total: Long,
+    val paid: Long,
+    /** Names of the services the patient still gets, in the order they were added. */
+    val services: List<String>,
+) {
+    val unpaid: Long get() = total - paid
 }

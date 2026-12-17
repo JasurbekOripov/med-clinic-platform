@@ -465,7 +465,7 @@
   {
    "name": "Биохимический анализ крови",
    "section": "Биохимия",
-   "price": "ROWS",
+   "price": "FORM",
    "source": "Биохимия бланк - копия.docx; analyzer test list (photo)",
    "rows": [
     {
@@ -478,8 +478,7 @@
        "low": 3.0,
        "high": 6.4
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -491,14 +490,12 @@
        "low": 66,
        "high": 87
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
      "name": "Альбумин",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     },
     {
      "kind": "NUMBER",
@@ -510,8 +507,7 @@
        "low": 1.7,
        "high": 8.3
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -523,8 +519,7 @@
        "low": 2.4,
        "high": 7.0
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -542,8 +537,7 @@
        "low": 44,
        "high": 80
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -555,8 +549,7 @@
        "low": 0.8,
        "high": 1.0
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -568,8 +561,7 @@
        "low": 30,
        "high": 90
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -587,8 +579,7 @@
        "low": 10,
        "high": 32
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -606,49 +597,41 @@
        "low": 10,
        "high": 31
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
      "name": "ГГТ",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     },
     {
      "kind": "NUMBER",
      "name": "Щелочная фосфатаза (ALP)",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     },
     {
      "kind": "NUMBER",
      "name": "ЛДГ",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     },
     {
      "kind": "NUMBER",
      "name": "КФК (CK-NAC)",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     },
     {
      "kind": "NUMBER",
      "name": "Тимоловая проба",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     },
     {
      "kind": "NUMBER",
      "name": "Гликированный гемоглобин (HbA1c)",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     },
     {
      "kind": "HEADER",
-     "name": "Билирубин (общий, прямой, непрямой)",
-     "price": true
+     "name": "Билирубин (общий, прямой, непрямой)"
     },
     {
      "kind": "NUMBER",
@@ -700,8 +683,7 @@
        "low": 2.02,
        "high": 2.6
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -713,32 +695,27 @@
        "low": 3.6,
        "high": 5.5
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
      "name": "Натрий",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     },
     {
      "kind": "NUMBER",
      "name": "Магний",
-     "decimals": 2,
-     "price": true
+     "decimals": 2
     },
     {
      "kind": "NUMBER",
      "name": "Фосфор",
-     "decimals": 2,
-     "price": true
+     "decimals": 2
     },
     {
      "kind": "NUMBER",
      "name": "Железо",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     },
     {
      "kind": "HEADER",
@@ -754,39 +731,34 @@
        "high": 5.7,
        "text": "до 5.7"
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
      "name": "Триглицериды (TG)",
-     "decimals": 2,
-     "price": true
+     "decimals": 2
     },
     {
      "kind": "NUMBER",
      "name": "HDL-холестерин (ЛПВП)",
-     "decimals": 2,
-     "price": true
+     "decimals": 2
     },
     {
      "kind": "NUMBER",
      "name": "LDL-холестерин (ЛПНП)",
-     "decimals": 2,
-     "price": true
+     "decimals": 2
     },
     {
      "kind": "NUMBER",
      "name": "Гомоцистеин",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     }
    ]
   },
   {
    "name": "Анализ гормонов",
    "section": "Гормоны (ИХЛА)",
-   "price": "ROWS",
+   "price": "FORM",
    "source": "Анализ гормонов.docx and single-hormone forms",
    "rows": [
     {
@@ -836,8 +808,7 @@
        "low": 5.0,
        "high": 5.7
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -886,8 +857,7 @@
        "low": 10,
        "high": 150
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -936,8 +906,7 @@
        "high": 10000,
        "text": "до 10000"
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -985,8 +954,7 @@
        "low": 0,
        "high": 4.6
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -998,8 +966,7 @@
        "low": 0.3,
        "high": 4.0
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1011,8 +978,7 @@
        "low": 1.2,
        "high": 3.2
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1024,8 +990,7 @@
        "low": 60,
        "high": 160
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1037,8 +1002,7 @@
        "high": 30,
        "text": "<30"
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1161,8 +1125,7 @@
        "low": 1000,
        "high": 50000
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1243,8 +1206,7 @@
        "low": 156,
        "high": 722
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1298,8 +1260,7 @@
        "low": 6.0,
        "high": 80
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1311,8 +1272,7 @@
        "low": 140,
        "high": 600
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1324,8 +1284,7 @@
        "low": 12.6,
        "high": 42.3
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1337,8 +1296,7 @@
        "low": 200,
        "high": 900
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1350,8 +1308,7 @@
        "low": 2.3,
        "high": 13.3
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1382,8 +1339,7 @@
        "state": "PREGNANCY_T3",
        "text": "16"
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1401,51 +1357,44 @@
        "high": 150,
        "text": "до 150"
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
      "name": "Соматотропный гормон (СТГ)",
-     "decimals": 2,
-     "price": true
+     "decimals": 2
     },
     {
      "kind": "NUMBER",
      "name": "Прокальцитонин",
-     "decimals": 2,
-     "price": true
+     "decimals": 2
     },
     {
      "kind": "NUMBER",
      "name": "Антимюллеров гормон (АМГ)",
-     "decimals": 2,
-     "price": true
+     "decimals": 2
     },
     {
      "kind": "NUMBER",
      "name": "АКТГ",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     },
     {
      "kind": "NUMBER",
      "name": "Инсулин",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     },
     {
      "kind": "NUMBER",
      "name": "IgE общий (аллергия)",
-     "decimals": 1,
-     "price": true
+     "decimals": 1
     }
    ]
   },
   {
    "name": "Опухолевые маркеры",
    "section": "Онкомаркеры",
-   "price": "ROWS",
+   "price": "FORM",
    "source": "опухолевые маркеры 12/2.docx, ПСА.docx, Д-демир.docx",
    "rows": [
     {
@@ -1458,8 +1407,7 @@
        "low": 0,
        "high": 10
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1500,8 +1448,7 @@
        "sex": "FEMALE",
        "text": "0,45"
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1512,14 +1459,12 @@
       {
        "text": ">10.0 (аденокарцинома простаты <10)"
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
      "name": "СА 15-3 — онкомаркер молочной железы",
-     "decimals": 2,
-     "price": true
+     "decimals": 2
     },
     {
      "kind": "NUMBER",
@@ -1556,8 +1501,7 @@
        "high": 80,
        "text": "до 80"
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
@@ -1569,14 +1513,12 @@
        "low": 0,
        "high": 1.5
       }
-     ],
-     "price": true
+     ]
     },
     {
      "kind": "NUMBER",
      "name": "CYFRA 21-1 — мочевого пузыря",
-     "decimals": 2,
-     "price": true
+     "decimals": 2
     },
     {
      "kind": "NUMBER",
@@ -1588,21 +1530,19 @@
        "low": 0,
        "high": 250
       }
-     ],
-     "price": true
+     ]
     }
    ]
   },
   {
    "name": "TORCH-инфекции",
    "section": "TORCH-инфекции (ИХЛА)",
-   "price": "ROWS",
+   "price": "FORM",
    "source": "Тorch инфекция.docx (IgG norm 0,9; no IgM norm printed)",
    "rows": [
     {
      "kind": "HEADER",
-     "name": "Toxoplasma",
-     "price": true
+     "name": "Toxoplasma"
     },
     {
      "kind": "NUMBER",
@@ -1621,8 +1561,7 @@
     },
     {
      "kind": "HEADER",
-     "name": "Herpes Simplex",
-     "price": true
+     "name": "Herpes Simplex"
     },
     {
      "kind": "NUMBER",
@@ -1641,8 +1580,7 @@
     },
     {
      "kind": "HEADER",
-     "name": "Cytomegalovirus",
-     "price": true
+     "name": "Cytomegalovirus"
     },
     {
      "kind": "NUMBER",
@@ -1661,8 +1599,7 @@
     },
     {
      "kind": "HEADER",
-     "name": "Chlamydia trachomatis",
-     "price": true
+     "name": "Chlamydia trachomatis"
     },
     {
      "kind": "NUMBER",
@@ -1681,8 +1618,7 @@
     },
     {
      "kind": "HEADER",
-     "name": "Ureaplasma urealyticum",
-     "price": true
+     "name": "Ureaplasma urealyticum"
     },
     {
      "kind": "NUMBER",
@@ -1701,8 +1637,7 @@
     },
     {
      "kind": "HEADER",
-     "name": "Mycoplasma hominis",
-     "price": true
+     "name": "Mycoplasma hominis"
     },
     {
      "kind": "NUMBER",
@@ -1721,8 +1656,7 @@
     },
     {
      "kind": "HEADER",
-     "name": "Rubella",
-     "price": true
+     "name": "Rubella"
     },
     {
      "kind": "NUMBER",
@@ -1744,43 +1678,36 @@
   {
    "name": "Серологический анализ крови (экспресс-тест)",
    "section": "Серология",
-   "price": "ROWS",
+   "price": "FORM",
    "source": "АНАЛИЗ КРОВИ 1.docx; order form",
    "rows": [
     {
      "kind": "POS_NEG",
-     "name": "Гепатит A (HAV)",
-     "price": true
+     "name": "Гепатит A (HAV)"
     },
     {
      "kind": "POS_NEG",
-     "name": "HBsAg (гепатит B)",
-     "price": true
+     "name": "HBsAg (гепатит B)"
     },
     {
      "kind": "POS_NEG",
-     "name": "Anti-HCV (гепатит C)",
-     "price": true
+     "name": "Anti-HCV (гепатит C)"
     },
     {
      "kind": "POS_NEG",
-     "name": "ВИЧ 1/2 (строго с паспортом)",
-     "price": true
+     "name": "ВИЧ 1/2 (строго с паспортом)"
     },
     {
      "kind": "POS_NEG",
-     "name": "Реакция Вассермана (RW)",
-     "price": true
+     "name": "Реакция Вассермана (RW)"
     },
     {
      "kind": "POS_NEG",
-     "name": "COVID-19 IgG",
-     "price": true
+     "name": "COVID-19 IgG"
     },
     {
      "kind": "POS_NEG",
-     "name": "COVID-19 IgM",
-     "price": true
+     "name": "COVID-19 IgM"
     }
    ]
   },
@@ -1806,26 +1733,23 @@
   {
    "name": "Ревмопробы",
    "section": "Ревмопробы",
-   "price": "ROWS",
+   "price": "FORM",
    "source": "РЕВМОПРОБА БЛАНК.docx",
    "rows": [
     {
      "kind": "TEXT",
      "name": "Ревматоидный фактор (RF)",
-     "normal": "<30 МЕд/мл",
-     "price": true
+     "normal": "<30 МЕд/мл"
     },
     {
      "kind": "TEXT",
      "name": "С-реактивный белок (CRP)",
-     "normal": "<5 мг/л",
-     "price": true
+     "normal": "<5 мг/л"
     },
     {
      "kind": "TEXT",
      "name": "Антистрептолизин-О (ASLO)",
-     "normal": "<200 Ед/мл",
-     "price": true
+     "normal": "<200 Ед/мл"
     }
    ]
   },

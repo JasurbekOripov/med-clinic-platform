@@ -89,6 +89,9 @@ class PatientService(
     @Transactional(readOnly = true)
     override fun findAll(ids: Collection<UUID>): Map<UUID, PatientSummary> = patients.findAllById(ids.toSet()).associate { it.id to summary(it) }
 
+    @Transactional(readOnly = true)
+    override fun matching(text: String, limit: Int): List<UUID> = patients.search(PatientSearch.parse(text), 0, limit).first.map { it.id }
+
     private fun summary(p: Patient) = PatientSummary(
         p.id, p.cardNo, p.details.fullName, p.details.gender.name, p.details.birthDate, p.details.phone.e164, p.details.lastName, p.details.firstName,
     )

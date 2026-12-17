@@ -3,7 +3,7 @@
 # validated and audited exactly as when the lab builds a form in the browser.
 #
 # - Each lab section becomes a price-list category; each form is priced as the lab does it on the form's price
-#   screen: the whole form as one test (FORM) or one test per row or heading (ROWS). The price is 0 for now.
+#   screen: the whole form as one test, one price (owner, 2026-12-16: no separate price per indicator). The price is 0.
 # - New forms are saved INACTIVE, so their tests cannot be ordered yet. The lab opens each form, sets its prices
 #   and switches it on; only then do its tests appear for Reception and doctors.
 # - Safe to run again: a form that already exists (same name, case and spaces ignored) is left as it is; if it was
@@ -43,7 +43,7 @@ foreach ($f in $forms) {
     if ($seenForms.ContainsKey((Key $f.name))) { $problems += "form twice in the file: '$($f.name)'" }
     $seenForms[(Key $f.name)] = $true
     if ([string]::IsNullOrWhiteSpace($f.section)) { $problems += "form '$($f.name)' has no section" }
-    if (@('FORM', 'ROWS') -notcontains $f.price) { $problems += "form '$($f.name)': price must be FORM or ROWS" }
+    if ($f.price -ne 'FORM') { $problems += "form '$($f.name)': price must be FORM (one price per form)" }
     if (@($f.rows).Count -eq 0) { $problems += "form '$($f.name)' has no rows" }
 }
 if ($problems) { throw "Nothing was changed. Fix the file first:`n  " + ($problems -join "`n  ") }
@@ -97,24 +97,11 @@ function Test-Placeholder($t) {
         $null -eq (Prop $t 'priceMode') -and $links.Count -le 1 -and -not ($links | Where-Object { $null -ne (Prop $_ 'rowIds') })
 }
 
-# Prices at 0 the way the file says: the whole form, or each marked row/heading (found by id, or by name in a form
-# that already exists).
+# The whole form as one test at price 0 (the server takes one price per form only). The ids are no longer used.
 function Set-ZeroPrices($template, $f, [string[]]$pricedIds) {
-    if ($f.price -eq 'FORM') {
-        $body = @{ mode = 'FORM'; formPrice = 0; rowPrices = @{}; version = $template.version }
-        $count = 1
-    } else {
-        if (-not $pricedIds) {
-            $wanted = @(@($f.rows) | Where-Object { Prop $_ 'price' } | ForEach-Object { Key $_.name })
-            $pricedIds = @(@($template.rows) | Where-Object { $wanted -contains (Key $_.name) } | ForEach-Object { $_.id })
-        }
-        $rowPrices = @{}
-        foreach ($id in $pricedIds) { $rowPrices[$id] = 0 }
-        $body = @{ mode = 'ROWS'; formPrice = $null; rowPrices = $rowPrices; version = $template.version }
-        $count = $rowPrices.Count
-    }
+    $body = @{ mode = 'FORM'; formPrice = 0; rowPrices = @{}; version = $template.version }
     Invoke-Api PUT "/api/v1/lab/templates/$($template.id)/prices" $body | Out-Null
-    $count
+    1
 }
 
 # --- sign in ----------------------------------------------------------------------------------------------

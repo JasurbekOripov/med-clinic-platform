@@ -67,16 +67,15 @@ class LabCatalogApiTest : IntegrationTest() {
 
     private fun service(name: String): JsonNode? = get("/api/v1/catalog/services", reception).list().firstOrNull { it.path("name").asString() == name }
 
-    /** A section, and a form in it priced per row: TORCH (heading) and ALT. Returns the form. */
+    /** A section, and a form in it sold as one test for 15 000. Returns the priced form. */
     private fun pricedForm(): JsonNode {
         val section = json(post("/api/v1/lab/sections", """{"name":"Bioximiya"}""", lab).andExpect { status { isCreated() } })
         val form = json(post("/api/v1/lab/templates", """{"name":"Biokimyo","sectionId":"${section.path("id").asString()}","rows":${rows()}}""", lab))
         return json(
-            put("/api/v1/lab/templates/${form.path("id").asString()}/prices", """{"mode":"ROWS","rowPrices":{"$torch":90000,"$alt":15000},"version":0}""", lab)
+            put("/api/v1/lab/templates/${form.path("id").asString()}/prices", """{"mode":"FORM","formPrice":15000,"version":${form.path("version").asInt()}}""", lab)
                 .andExpect { status { isOk() } },
         )
     }
-
     private fun orderAndPay(serviceId: String): String {
         val v = json(post("/api/v1/visits", """{"patientId":"$patientId","services":[{"serviceId":"$serviceId"}]}""", reception))
         val item = v.path("items")[0].path("id").asString()
@@ -86,31 +85,34 @@ class LabCatalogApiTest : IntegrationTest() {
     }
 
     @Test
-    fun `a section is a reception category and the lab's prices make its tests`() {
+    fun `a section is a reception category and the lab's one price makes its test`() {
         val priced = pricedForm()
         val group = get("/api/v1/catalog/groups", reception).list().single { it.path("name").asString() == "Bioximiya" }
-        assertThat(priced.path("priceMode").asString()).isEqualTo("ROWS")
-        assertThat(priced.path("prices").list().map { it.path("name").asString() to it.path("price").asLong() })
-            .containsExactlyInAnyOrder("TORCH" to 90000L, "ALT" to 15000L)
-        val altService = service("ALT")!!
-        assertThat(altService.path("groupId").asString()).isEqualTo(group.path("id").asString())
-        assertThat(altService.path("price").asLong()).isEqualTo(15000)
+        assertThat(priced.path("priceMode").asString()).isEqualTo("FORM")
+        assertThat(priced.path("prices").list().map { it.path("name").asString() to it.path("price").asLong() }).containsExactly("Biokimyo" to 15000L)
+        val formService = service("Biokimyo")!!
+        assertThat(formService.path("groupId").asString()).isEqualTo(group.path("id").asString())
+        assertThat(formService.path("active").asBoolean()).isTrue()
 
-        // Ordering ALT alone gives the lab only the ALT row.
-        val resultId = orderAndPay(altService.path("id").asString())
+        // One price, one test: the lab gets the whole form.
+        val resultId = orderAndPay(formService.path("id").asString())
         val result = get("/api/v1/lab/results/$resultId", lab)
-        assertThat(result.path("rows").list().map { it.path("row").path("name").asString() }).containsExactly("Boshqa", "ALT")
+        assertThat(result.path("rows").list().map { it.path("row").path("name").asString() }).contains("TOXO IgG", "ALT")
 
-        // Renaming the row renames its service; a price taken away takes TORCH off sale.
+        // Renaming the form renames its test and keeps the price; a new price replaces it.
         val id = priced.path("id").asString()
-        val edited = json(put("/api/v1/lab/templates/$id", """{"name":"Biokimyo","sectionId":"${priced.path("sectionId").asString()}","rows":${rows("ALT (ALAT)")},"version":${priced.path("version").asInt()}}""", lab))
-        assertThat(service("ALT (ALAT)")!!.path("price").asLong()).isEqualTo(15000)
-        put("/api/v1/lab/templates/$id/prices", """{"mode":"ROWS","rowPrices":{"$alt":16000},"version":${edited.path("version").asInt()}}""", lab).andExpect { status { isOk() } }
-        assertThat(service("TORCH")!!.path("active").asBoolean()).isFalse()
-        assertThat(service("ALT (ALAT)")!!.path("price").asLong()).isEqualTo(16000)
+        val edited = json(put("/api/v1/lab/templates/$id", """{"name":"Biokimyo (qon)","sectionId":"${priced.path("sectionId").asString()}","rows":${rows()},"version":${priced.path("version").asInt()}}""", lab))
+        assertThat(service("Biokimyo (qon)")!!.path("price").asLong()).isEqualTo(15000)
+        put("/api/v1/lab/templates/$id/prices", """{"mode":"FORM","formPrice":16000,"version":${edited.path("version").asInt()}}""", lab).andExpect { status { isOk() } }
+        assertThat(service("Biokimyo (qon)")!!.path("price").asLong()).isEqualTo(16000)
         assertThat(jdbc.sql("select count(*) from audit_log where action = 'service.updated'").query(Long::class.java).single()).isPositive()
-    }
 
+        // No separate price per indicator (owner, 2026-12-16).
+        put("/api/v1/lab/templates/$id/prices", """{"mode":"ROWS","rowPrices":{"$alt":16000},"version":${edited.path("version").asInt() + 1}}""", lab).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.fieldErrors[0].code") { value("lab.one_price_per_form") }
+        }
+    }
     @Test
     fun `a new form in a section is its own test in that category, off sale until it has a price`() {
         val admin = createStaff("admin2", RoleTemplate.ADMIN)
@@ -177,7 +179,7 @@ class LabCatalogApiTest : IntegrationTest() {
 
     @Test
     fun `the lab asks for a new sample or cancels, always with a reason`() {
-        val altService = pricedForm().path("prices").list().single { it.path("name").asString() == "ALT" }.path("serviceId").asString()
+        val altService = pricedForm().path("prices")[0].path("serviceId").asString()
         val id = orderAndPay(altService)
         put("/api/v1/lab/results/$id", """{"values":{"$alt":{"number":20}},"version":0}""", lab).andExpect { status { isOk() } }
 

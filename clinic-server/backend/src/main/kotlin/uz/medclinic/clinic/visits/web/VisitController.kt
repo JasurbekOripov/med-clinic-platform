@@ -2,6 +2,7 @@ package uz.medclinic.clinic.visits.web
 
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Size
+import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
@@ -13,17 +14,23 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import uz.medclinic.clinic.patients.api.PatientQueries
 import uz.medclinic.clinic.shared.CurrentPermissions
 import uz.medclinic.clinic.shared.Permission
 import uz.medclinic.clinic.shared.Permissions
 import uz.medclinic.clinic.visits.application.ServiceOrder
 import uz.medclinic.clinic.visits.application.VisitService
 import uz.medclinic.clinic.visits.domain.ItemStatus
+import uz.medclinic.clinic.visits.domain.PaymentState
 import uz.medclinic.clinic.visits.domain.Visit
 import uz.medclinic.clinic.visits.domain.VisitItem
+import uz.medclinic.clinic.visits.domain.VisitSort
 import uz.medclinic.platform.domain.NotFoundException
+import uz.medclinic.platform.domain.PageQuery
 import uz.medclinic.platform.domain.ValidationException
+import uz.medclinic.platform.web.PageResponse
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 data class VisitItemResponse(
@@ -84,14 +91,53 @@ data class UpdateVisitRequest(val discountTypeId: UUID? = null, val agentId: UUI
 
 data class AllowRequest(@field:Size(min = 1, max = 100) val itemIds: Set<UUID> = emptySet(), @field:Size(max = 500) val reason: String?, val version: Int?)
 
-/**
- * Visits at the reception desk. Anyone who may see patients may read visits, but staff who neither register nor take
+data class VisitListPatient(val id: UUID, val cardNo: Long, val fullName: String, val phone: String)
+
+/** One visit of Reception's list: who, when, what, how much and whether it is paid. */
+data class VisitListResponse(
+    val id: UUID,
+    val visitNo: Long,
+    val patient: VisitListPatient?,
+    val createdAt: Instant,
+    val services: List<String>,
+    val total: Long,
+    val paid: Long,
+    val unpaid: Long,
+)
+
+/** * Visits at the reception desk. Anyone who may see patients may read visits, but staff who neither register nor take
  * money (doctors, lab, nurses) only get paid services and those the Admin allowed: the owner's rule that unpaid
  * patients are invisible to them is enforced here, on the server.
  */
 @RestController
 @RequestMapping("/api/v1/visits")
-class VisitController(private val visits: VisitService) {
+class VisitController(private val visits: VisitService, private val patients: PatientQueries) {
+    /**
+     * Reception's visit list with filters (patients page). Only for staff who register or take money: it shows unpaid
+     * visits, which doctors, lab and nurses must not see.
+     */
+    @GetMapping("/search")
+    @PreAuthorize("hasAnyAuthority('VISIT_CREATE', 'PAYMENT_ACCEPT')")
+    fun search(
+        @RequestParam(required = false) q: String?,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate?,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate?,
+        @RequestParam(required = false) payment: PaymentState?,
+        @RequestParam(required = false) minAmount: Long?,
+        @RequestParam(required = false) maxAmount: Long?,
+        @RequestParam(required = false) sort: VisitSort?,
+        @RequestParam(required = false) page: Int?,
+        @RequestParam(required = false) size: Int?,
+    ): PageResponse<VisitListResponse> {
+        val result = visits.search(q, from, to, payment, minAmount, maxAmount, sort ?: VisitSort.NEWEST, PageQuery.of(page, size))
+        val people = patients.findAll(result.items.map { it.patientId })
+        return PageResponse.of(result) { v ->
+            VisitListResponse(
+                v.id, v.visitNo, people[v.patientId]?.let { VisitListPatient(it.id, it.cardNo, it.fullName, it.phone) },
+                v.createdAt, v.services, v.total, v.paid, v.unpaid,
+            )
+        }
+    }
     @GetMapping
     @PreAuthorize(Permissions.HAS_PATIENT_VIEW)
     fun byPatient(@RequestParam patientId: UUID): List<VisitResponse> = visits.byPatient(patientId).mapNotNull(::view)

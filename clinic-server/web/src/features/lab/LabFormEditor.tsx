@@ -10,13 +10,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Input, MoneyInput, Select, Textarea } from "@medclinic/web-ui/components/ui/input";
 import { fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { cn } from "@medclinic/web-ui/lib/utils";
-import { useLabPrices, useLabSections, useLabTemplateMutations, useLabTemplates, useLabTubes, useServiceGroups, useServices } from "@/api/hooks";
+import { useLabPrices, useLabSections, useLabTemplateMutations, useLabTubes } from "@/api/hooks";
 import type { FormColumn, FormRow, LabTemplate, PhysioState, ReferenceRange, RowKind } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
-import { type Pricing, pricesRequest, pricingOf, totalOf } from "./pricing";
+import { type Pricing, pricesRequest, pricingOf } from "./pricing";
 import { decimalsOf, formatRangeText, newRange, parseDecimal, parsePastedRows } from "./rangeText";
 import { refLabel } from "./refLabel";
-import { ServicePicker } from "./ServicePicker";
 import { TubeDot } from "./TubeChip";
 import { type Links, pruneLinks } from "./serviceLinks";
 import { uuid } from "./uuid";
@@ -76,9 +75,6 @@ export function LabFormEditor({
   const prices = useLabPrices();
   const { can } = usePermissions();
   const canPrice = can("LAB_PRICES_MANAGE") || can("PRICE_LIST_MANAGE");
-  const all = useLabTemplates();
-  const services = useServices();
-  const groups = useServiceGroups();
   const source = template ?? initial;
   const [name, setName] = React.useState(source?.name ?? "");
   const [links, setLinks] = React.useState<Links>(() => new Map((source?.services ?? []).map((l) => [l.serviceId, l.rowIds ?? null])));
@@ -113,11 +109,6 @@ export function LabFormEditor({
     });
   const addRow = (kind: RowKind) => setRows((rs) => [...rs.filter((r) => !isBlank(r)), newRow(kind)]);
 
-  const takenBy = new Map((all.data ?? []).filter((x) => x.id !== template?.id).flatMap((x) => x.services.map((s) => [s.serviceId, x.name] as const)));
-  const groupName = new Map((groups.data ?? []).map((g) => [g.id, g.name]));
-  const labServices = (services.data ?? [])
-    .filter((s) => !s.perDoctor && (s.active || links.has(s.id)))
-    .map((s) => ({ id: s.id, name: s.name, groupName: groupName.get(s.groupId) }));
 
   // A norm line left without numbers or text says nothing: drop it instead of storing an empty norm.
   // Saving is two steps: the form (LAB_TEMPLATES_MANAGE), then its prices (LAB_PRICES_MANAGE), which make the services.
@@ -145,8 +136,7 @@ export function LabFormEditor({
         onSuccess: (form) => {
           setSaved(form);
           const done = () => { toast.success(t("common.saved")); onClose(); };
-          // Priced before this save: a new form comes back already sold as a whole (price 0), which is not a price the lab set.
-          const request = canPrice ? pricesRequest(pricing, rows, saved?.priceMode != null, form.version) : null;
+          const request = canPrice ? pricesRequest(pricing, form.version) : null;
           if (request) prices.mutate({ id: form.id, body: request }, { onSuccess: (priced) => { setSaved(priced); done(); } });
           else done();
         },
@@ -155,20 +145,6 @@ export function LabFormEditor({
   };
   const busy = save.isPending || prices.isPending;
   const sectionName = (sections.data ?? []).find((s) => s.id === sectionId)?.name;
-  const setRowPrice = (rowId: string, price: number | null) => setPricing((p) => ({ ...p, rowPrices: { ...p.rowPrices, [rowId]: price } }));
-  const priceCell = (row: FormRow) =>
-    pricing.mode === "ROWS" ? (
-      <td className="px-2 py-2">
-        <MoneyInput
-          aria-label={`${row.name} — ${t("lab.price")}`}
-          value={pricing.rowPrices[row.id] ?? null}
-          disabled={!canPrice}
-          onValueChange={(v) => setRowPrice(row.id, v)}
-          className="h-9 w-32 text-right"
-        />
-        {err(`rowPrices.${row.id}`) && <p className="mt-1 text-xs font-medium text-danger">{err(`rowPrices.${row.id}`)}</p>}
-      </td>
-    ) : null;
   // A form with columns holds text rows only: turning columns on makes the other rows text rows.
   const setColumnsOn = (on: boolean) => {
     if (!on) return setColumns([]);
@@ -224,9 +200,7 @@ export function LabFormEditor({
           onChange={setPricing}
           canPrice={canPrice}
           sectionName={sectionName}
-          total={totalOf(pricing, rows)}
-          error={err("formPrice") ?? err("mode") ?? (pricing.mode !== "LINKS" ? err("sectionId") : undefined)}
-          links={<ServicePicker services={labServices} rows={rows} links={links} onChange={setLinks} takenBy={takenBy} errorAt={err} />}
+          error={err("formPrice") ?? err("mode") ?? err("sectionId")}
         />
       </Card>
 
@@ -244,7 +218,6 @@ export function LabFormEditor({
               <th className="w-28 px-2 py-2">{t("lab.unit")}</th>
               <th className="w-48 px-2 py-2">{t("lab.refFor")}</th>
               <th className="w-56 px-2 py-2">{t("lab.norm")}</th>
-              {pricing.mode === "ROWS" && <th className="w-36 px-2 py-2">{t("lab.price")}</th>}
             <th className="w-28 px-2 py-2" />
             </tr>
           </thead>
@@ -298,7 +271,6 @@ export function LabFormEditor({
                     <td className="px-2 py-2">{nameInput}</td>
                     <td className="px-2 py-2">{kindSelect}</td>
                     <td colSpan={3} />
-                    {priceCell(row)}
                     <td className="px-2 py-2">{tools}</td>
                   </tr>
                 </tbody>
@@ -367,7 +339,6 @@ export function LabFormEditor({
                         </label>
                       )}
                     </td>
-                    {priceCell(row)}
                     <td className="px-2 py-2">{tools}</td>
                   </tr>
                 </tbody>
@@ -420,7 +391,6 @@ export function LabFormEditor({
                         />
                         {problem && <p className="mt-1 text-xs font-medium text-danger">{problem}</p>}
                       </td>
-                      {j === 0 ? priceCell(row) : pricing.mode === "ROWS" && <td />}
                       <td className="px-2 py-2">
                         {j === 0 ? (
                           tools
@@ -435,7 +405,7 @@ export function LabFormEditor({
                 })}
                 <tr>
                   <td colSpan={4} />
-                  <td colSpan={pricing.mode === "ROWS" ? 4 : 3} className="px-2 pb-2">
+                  <td colSpan={3} className="px-2 pb-2">
                     <button
                       type="button"
                       className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
@@ -710,63 +680,33 @@ function PasteDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (rows: Fo
 }
 
 /**
- * How Reception sees this form: one price for the whole form, a test in the section's category (owner's decision,
- * 2026-12-15: one price per form). A form priced per row or heading, or linked by hand to several services, before
- * that keeps its way until it is switched to one price.
+ * How Reception sees this form: one price for the whole form, one test in the section's category (owner's decision,
+ * 2026-12-16: "one lab test, one full price, no separate price for fields"). A form priced per row before shows no
+ * price until the lab enters one; saving it then sells the whole form as one test.
  */
 function PricingPanel({
   pricing,
   onChange,
   canPrice,
   sectionName,
-  total,
   error,
-  links,
 }: {
   pricing: Pricing;
   onChange: (p: Pricing) => void;
   canPrice: boolean;
   sectionName?: string;
-  total: number;
   error?: string;
-  links: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  // The older ways show only on a form that still uses them, so it can be switched to one price.
-  const modes: Pricing["mode"][] = pricing.mode === "FORM" ? ["FORM"] : ["FORM", pricing.mode];
   return (
     <div className="space-y-3">
       <div className="text-sm font-medium">{t("lab.pricing")}</div>
-      <div className={cn("flex flex-wrap gap-2", modes.length === 1 && "hidden")}>
-        {modes.map((m) => (
-          <button
-            key={m}
-            type="button"
-            disabled={!canPrice}
-            onClick={() => onChange({ ...pricing, mode: m })}
-            className={cn(
-              "rounded-full border px-3 py-1 text-sm font-medium disabled:opacity-60",
-              pricing.mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
-            )}
-          >
-            {t(`lab.priceMode.${m}`)}
-          </button>
-        ))}
-      </div>
-      {pricing.mode === "FORM" && (
-        <Field label={t("lab.formPrice")} hint={t("lab.formPriceHint")}>
-          <MoneyInput value={pricing.formPrice} disabled={!canPrice} onValueChange={(formPrice) => onChange({ ...pricing, formPrice })} suffix={t("common.sum")} />
-        </Field>
-      )}
-      {pricing.mode === "ROWS" && (
-        <p className="text-sm text-muted-foreground">{t("lab.rowPricesHint", { total: total.toLocaleString("ru-RU") })}</p>
-      )}
-      {pricing.mode === "LINKS" && links}
-      {pricing.mode !== "LINKS" && (
-        <p className={cn("text-xs", sectionName ? "text-muted-foreground" : "font-medium text-amber-700")}>
-          {sectionName ? t("lab.categoryHint", { section: sectionName }) : t("lab.needSection")}
-        </p>
-      )}
+      <Field label={t("lab.formPrice")} hint={t("lab.formPriceHint")}>
+        <MoneyInput value={pricing.formPrice} disabled={!canPrice} onValueChange={(formPrice) => onChange({ formPrice })} suffix={t("common.sum")} />
+      </Field>
+      <p className={cn("text-xs", sectionName ? "text-muted-foreground" : "font-medium text-amber-700")}>
+        {sectionName ? t("lab.categoryHint", { section: sectionName }) : t("lab.needSection")}
+      </p>
       {!canPrice && <p className="text-xs text-muted-foreground">{t("lab.noPriceRight")}</p>}
       {error && <p className="text-xs font-medium text-danger">{error}</p>}
     </div>

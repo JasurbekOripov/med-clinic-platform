@@ -77,21 +77,16 @@ class LabFormsDataApiTest : IntegrationTest() {
             val sectionId = sections.getOrPut(section) {
                 read(post("/api/v1/lab/sections", """{"name":${json.writeValueAsString(section)}}""", admin).andExpect { status { isCreated() } }).path("id").asString()
             }
-            val (request, priced) = build(form, sectionId)
+            val (request, _) = build(form, sectionId)
             val created = read(
                 post("/api/v1/lab/templates", json.writeValueAsString(request), admin).andExpect { status { isCreated() } },
             )
             assertThat(created.path("name").asString()).describedAs("form name").isEqualTo(form.path("name").asString())
             val prices = json.createObjectNode().put("version", created.path("version").asInt())
-            if (form.path("price").asString() == "FORM") {
-                prices.put("mode", "FORM").put("formPrice", 0)
-                expectedTests += 1
-            } else {
-                prices.put("mode", "ROWS")
-                val rowPrices = prices.putObject("rowPrices")
-                priced.forEach { rowPrices.put(it, 0) }
-                expectedTests += priced.size
-            }
+            // One price per form (owner, 2026-12-16): every form is one test.
+            assertThat(form.path("price").asString()).describedAs("price of ${form.path("name").asString()}").isEqualTo("FORM")
+            prices.put("mode", "FORM").put("formPrice", 0)
+            expectedTests += 1
             put("/api/v1/lab/templates/${created.path("id").asString()}/prices", json.writeValueAsString(prices), admin)
                 .andExpect { status { isOk() } }
         }

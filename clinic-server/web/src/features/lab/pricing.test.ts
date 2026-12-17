@@ -1,20 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { FormRow } from "@/api/types";
 import { pricesRequest, pricingOf } from "./pricing";
 
-const row = (id: string): FormRow => ({ id, kind: "TEXT", name: id, decimals: 0, options: [], normalPositive: false, ranges: [], columnNorms: {} });
-
-describe("lab form pricing", () => {
-  it("reads the prices of a priced form", () => {
+describe("lab form pricing: one price per form", () => {
+  it("reads the price of a form sold as a whole", () => {
     const p = pricingOf({
-      priceMode: "ROWS",
-      services: [],
-      prices: [{ serviceId: "s1", rowIds: ["a"], priceRow: "a", name: "A", price: 5000, active: true }],
+      priceMode: "FORM",
+      services: [{ serviceId: "s" }],
+      prices: [{ serviceId: "s", rowIds: null, priceRow: null, name: "Umumiy siydik", price: 30000, active: true }],
     });
-    expect(p).toEqual({ mode: "ROWS", formPrice: null, rowPrices: { a: 5000 } });
-    expect(pricingOf({ priceMode: null, services: [{ serviceId: "s", rowIds: ["a"] }], prices: [] }).mode).toBe("LINKS");
-    expect(pricingOf({ priceMode: null, services: [{ serviceId: "s1" }, { serviceId: "s2" }], prices: [] }).mode).toBe("LINKS");
-    expect(pricingOf(undefined).mode).toBe("FORM");
+    expect(p).toEqual({ formPrice: 30000 });
+    expect(pricingOf(undefined)).toEqual({ formPrice: null });
   });
 
   it("shows one service linked to the whole form as the form's one price", () => {
@@ -23,19 +18,22 @@ describe("lab form pricing", () => {
       services: [{ serviceId: "s" }],
       prices: [{ serviceId: "s", rowIds: null, priceRow: null, name: "Prolaktin", price: 70000, active: true }],
     });
-    expect(p).toEqual({ mode: "FORM", formPrice: 70000, rowPrices: {} });
+    expect(p).toEqual({ formPrice: 70000 });
   });
 
-  it("sends nothing for an unpriced new form, everything for a priced one", () => {
-    expect(pricesRequest({ mode: "FORM", formPrice: null, rowPrices: {} }, [], false, 0)).toBeNull();
-    expect(pricesRequest({ mode: "FORM", formPrice: 9000, rowPrices: {} }, [], false, 3)).toEqual({ mode: "FORM", formPrice: 9000, rowPrices: {}, version: 3 });
-    expect(pricesRequest({ mode: "LINKS", formPrice: 1, rowPrices: {} }, [], true, 0)).toBeNull();
+  it("shows no price for a form priced per row or linked to several services, until the lab enters one", () => {
+    const rows = pricingOf({
+      priceMode: "ROWS",
+      services: [{ serviceId: "s1", rowIds: ["a"], priceRow: "a" }],
+      prices: [{ serviceId: "s1", rowIds: ["a"], priceRow: "a", name: "ALT", price: 5000, active: true }],
+    });
+    expect(rows).toEqual({ formPrice: null });
+    expect(pricingOf({ priceMode: null, services: [{ serviceId: "s1" }, { serviceId: "s2" }], prices: [] })).toEqual({ formPrice: null });
   });
 
-  it("drops empty prices and rows that were deleted", () => {
-    const req = pricesRequest({ mode: "ROWS", formPrice: null, rowPrices: { a: 100, b: null, gone: 5 } }, [row("a"), row("b")], true, 1);
-    expect(req).toEqual({ mode: "ROWS", rowPrices: { a: 100 }, version: 1 });
-    expect(pricesRequest({ mode: "ROWS", formPrice: null, rowPrices: {} }, [row("a")], false, 1)).toBeNull();
-    expect(pricesRequest({ mode: "ROWS", formPrice: null, rowPrices: {} }, [row("a")], true, 1)).toEqual({ mode: "ROWS", rowPrices: {}, version: 1 });
+  it("sends one price for the whole form, nothing when none was entered", () => {
+    expect(pricesRequest({ formPrice: null }, 0)).toBeNull();
+    expect(pricesRequest({ formPrice: 9000 }, 3)).toEqual({ mode: "FORM", formPrice: 9000, rowPrices: {}, version: 3 });
+    expect(pricesRequest({ formPrice: 0 }, 1)).toEqual({ mode: "FORM", formPrice: 0, rowPrices: {}, version: 1 });
   });
 });

@@ -674,7 +674,9 @@
       "agent_locked": "Toʻlov boʻlgandan keyin agentni oʻzgartirib boʻlmaydi.",
       "too_many_items": "Bir tashrifda {{max}} tadan koʻp xizmat boʻlmaydi.",
       "item_not_found": "Xizmat topilmadi.",
-      "item_not_refundable": "Faqat toʻlangan xizmatni qaytarish mumkin"
+      "item_not_refundable": "Faqat toʻlangan xizmatni qaytarish mumkin",
+      "search_dates": "“Gacha” sanasi “dan” sanasidan oldin boʻlmasin",
+      "search_amounts": "Eng katta summa eng kichigidan kam boʻlmasin"
     },
     "payment": {
       "amount_changed": "Tashrif oʻzgargan, summa endi boshqa. Roʻyxat yangilandi — qayta tekshiring.",
@@ -732,6 +734,7 @@
       "tube_in_use": "Probirka {{count}} ta shaklda tanlangan (masalan, “{{form}}”). Avval shakllarni oʻzgartiring.",
       "unknown_tube": "Probirka topilmadi yoki faol emas",
       "sample_in_work": "Laboratoriya bu namuna bilan ishlay boshlagan, bekor qilib boʻlmaydi",
+      "one_price_per_form": "Laboratoriya tahlili butun shakl uchun bitta narx bilan sotiladi",
       "section_required": "Narx qoʻyish uchun boʻlimni tanlang",
       "header_empty": "Bu sarlavha ostida koʻrsatkich yoʻq",
       "price_name_twice": "Bir xil nomli ikki tahlil: nomini oʻzgartiring",
@@ -834,7 +837,34 @@
     "confirmDelete": "{{name}} oʻchirilsinmi? Karta arxivda saqlanadi, lekin qidiruvda koʻrinmaydi.",
     "deleted": "Bemor oʻchirildi",
     "history": "Tashriflar tarixi",
-    "notes": "Izoh"
+    "notes": "Izoh",
+    "filters": {
+      "title": "Filtrlar",
+      "from": "Sanadan",
+      "to": "Sanagacha",
+      "today": "Bugun",
+      "week": "Oxirgi 7 kun",
+      "month": "Shu oy",
+      "payment": "Toʻlov",
+      "paymentAll": "Hammasi",
+      "paymentPaid": "Toʻlangan",
+      "paymentUnpaid": "Toʻlanmagan",
+      "minAmount": "Summadan",
+      "maxAmount": "Summagacha",
+      "sort": "Tartib",
+      "sortNewest": "Avval yangilari",
+      "sortOldest": "Avval eskilari",
+      "sortAmountDesc": "Summa: kattadan",
+      "sortAmountAsc": "Summa: kichikdan",
+      "clear": "Filtrlarni tozalash",
+      "found": "{{count}} ta tashrif",
+      "empty": "Bu filtrlar boʻyicha tashrif topilmadi",
+      "visitNo": "Tashrif №{{no}}",
+      "paid": "Toʻlangan",
+      "unpaid": "Toʻlanmagan: {{amount}} soʻm",
+      "nothing": "Xizmat yoʻq",
+      "total": "Jami"
+    }
   },
   "catalog": {
     "title": "Narxlar roʻyxati",
@@ -1373,14 +1403,8 @@
     "retakeNeeded": "Qayta olish: {{reason}}",
     "price": "Narx",
     "pricing": "Narx va qabulxona",
-    "priceMode": {
-      "FORM": "Butun shakl — bitta narx",
-      "ROWS": "Har bir koʻrsatkich — oʻz narxi",
-      "LINKS": "Narxlar roʻyxatidan bogʻlash"
-    },
     "formPrice": "Shakl narxi",
     "formPriceHint": "Qabulxona shaklni bitta tahlil sifatida tanlaydi",
-    "rowPricesHint": "Narxni jadvaldagi “Narx” ustunida kiriting: koʻrsatkichga yoki sarlavhaga (ostidagi hammasi). Narxsiz qator alohida sotilmaydi. Jami: {{total}} soʻm",
     "categoryHint": "Qabulxona bu tahlillarni “{{section}}” toifasida koʻradi",
     "needSection": "Narx qoʻyish uchun boʻlimni tanlang: boʻlim — qabulxonadagi toifa",
     "noPriceRight": "Narxlarni oʻzgartirish huquqingiz yoʻq",

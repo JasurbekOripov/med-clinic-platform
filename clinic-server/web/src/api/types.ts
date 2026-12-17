@@ -45,7 +45,30 @@ export type VisitItem = S["VisitItemResponse"];
 export type VisitItemStatus = VisitItem["status"];
 export type CreateVisitRequest = S["CreateVisitRequest"];
 export type UnpaidVisit = S["UnpaidVisitResponse"];
-export type Payment = S["PaymentResponse"];
+// Reception's visit list (GET /api/v1/visits/search). Written by hand until docs/openapi/clinic-server.json is
+// regenerated (OpenApiExportTest needs Docker); keep in step with VisitListResponse in VisitController.kt.
+export type PaymentState = "PAID" | "UNPAID";
+export type VisitSort = "NEWEST" | "OLDEST" | "AMOUNT_DESC" | "AMOUNT_ASC";
+export type VisitListItem = {
+  id: string;
+  visitNo: number;
+  patient?: { id: string; cardNo: number; fullName: string; phone: string } | null;
+  createdAt: string;
+  services: string[];
+  total: number;
+  paid: number;
+  unpaid: number;
+};
+export type VisitSearch = {
+  q?: string;
+  from?: string;
+  to?: string;
+  payment?: PaymentState;
+  minAmount?: number;
+  maxAmount?: number;
+  sort?: VisitSort;
+  page: number;
+};export type Payment = S["PaymentResponse"];
 export type PaymentMethod = NonNullable<Payment["method"]>;
 export type PrintSettings = S["PrintSettingsResponse"];
 export type TicketSlip = S["TicketSlip"];

@@ -23,18 +23,26 @@ import uz.medclinic.clinic.visits.api.ItemState
 import uz.medclinic.clinic.visits.api.VisitOrdering
 import uz.medclinic.clinic.visits.domain.ItemStatus
 import uz.medclinic.clinic.visits.domain.OrderedService
+import uz.medclinic.clinic.visits.domain.PaymentState
 import uz.medclinic.clinic.visits.domain.Visit
 import uz.medclinic.clinic.visits.domain.VisitAgent
 import uz.medclinic.clinic.visits.domain.VisitDiscount
 import uz.medclinic.clinic.visits.domain.VisitItem
+import uz.medclinic.clinic.visits.domain.VisitFilter
 import uz.medclinic.clinic.visits.domain.VisitRepository
+import uz.medclinic.clinic.visits.domain.VisitSort
+import uz.medclinic.clinic.visits.domain.VisitSummary
 import uz.medclinic.common.Ids
+import uz.medclinic.common.TashkentTime
 import uz.medclinic.platform.domain.NotFoundException
+import uz.medclinic.platform.domain.Page
+import uz.medclinic.platform.domain.PageQuery
 import uz.medclinic.platform.domain.ValidationException
 import uz.medclinic.platform.domain.VersionConflictException
 import uz.medclinic.platform.security.CurrentActor
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 data class ServiceOrder(val serviceId: UUID, val doctorId: UUID?)
@@ -156,6 +164,26 @@ class VisitService(
     @Transactional(readOnly = true)
     fun byPatient(patientId: UUID): List<Visit> = visits.findByPatient(patientId, HISTORY_LIMIT)
 
+    /**
+     * Reception's visit list: [text] finds patients as the patients page does (name, phone or card number), the days
+     * are Tashkent calendar days ([to] included), amounts are the visit's total in UZS.
+     */
+    @Transactional(readOnly = true)
+    fun search(
+        text: String?, from: LocalDate?, to: LocalDate?, payment: PaymentState?, minAmount: Long?, maxAmount: Long?, sort: VisitSort, page: PageQuery,
+    ): Page<VisitSummary> {
+        if (from != null && to != null && to < from) throw ValidationException("to", "visit.search_dates")
+        if (minAmount != null && maxAmount != null && maxAmount < minAmount) throw ValidationException("maxAmount", "visit.search_amounts")
+        val patientIds = text?.trim()?.takeIf { it.isNotEmpty() }?.let { patients.matching(it, SEARCH_PATIENTS) }
+        if (patientIds != null && patientIds.isEmpty()) return Page(emptyList(), page.page, page.size, 0)
+        val filter = VisitFilter(
+            patientIds, from?.let(TashkentTime::startOfDay), to?.let(TashkentTime::endOfDayExclusive), payment,
+            minAmount?.takeIf { it > 0 }, maxAmount, sort,
+        )
+        val (items, total) = visits.search(filter, page.offset, page.size)
+        return Page(items, page.page, page.size, total)
+    }
+
     // ---- VisitBilling (cashier)
 
     @Transactional(readOnly = true)
@@ -244,5 +272,8 @@ class VisitService(
     private companion object {
         const val ENTITY = "visit"
         const val HISTORY_LIMIT = 200
+
+        /** Patients a text search narrows the visit list to (best matches first). */
+        const val SEARCH_PATIENTS = 500
     }
 }

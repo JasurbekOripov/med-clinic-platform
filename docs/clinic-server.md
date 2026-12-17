@@ -127,6 +127,15 @@ Development and tests use `clinic.vendor.dev-keyring`, honoured only in the dev/
 
 Web: keyboard-first patients screen (type → ↑/↓ → Enter, F2 = new patient), patient page with a visits-history placeholder.
 
+Patients screen filters (owner, 2026-12-16: "search in the patients page and filters like paid/unpaid, by date, by
+price"): staff with `VISIT_CREATE` or `PAYMENT_ACCEPT` get a filter bar — days (today, last 7 days, this month, or
+from/to, Tashkent calendar days), paid / unpaid, amount from/to (the visit's total after discount, without cancelled or
+refunded services) and order (newest, oldest, amount). With any filter set the list shows the matching **visits**
+(date, visit number, patient, services, total, paid or the amount still owed), still narrowed by the search box; Enter
+or a click opens the patient. `GET /api/v1/visits/search` (same permissions, so doctors, lab and nurses never get unpaid
+visits); text search goes through `PatientQueries.matching`. The web type is written by hand in `src/api/types.ts`
+until `docs/openapi/clinic-server.json` is regenerated.
+
 M2 decisions (owner, 2026-11): consultation price differs per doctor, lab price is the same for everyone; one queue per
 doctor/room with daily ticket numbers; pay first, then the patient appears in the queue (basic cashier in M2: take
 payment, receipt; shifts, refunds and debts in M5); one discount per visit chosen from the Admin's list; no automatic
@@ -258,10 +267,13 @@ Lab role template, V35 adds it to existing Lab roles; the Admin can take it away
 form: **Butun shakl** — one service and price for the whole form (a blood count), or **Har koʻrsatkich** — a price per
 row (ALT, AST...; a price on a heading prices the rows under it). The services are created, renamed and switched off
 by the server in the section's group (`catalog.api.LabPriceList`, audited as by the lab), so nobody makes a separate
-service to link. One price per form (owner's decision, 2026-12-15): the form editor offers only "Butun shakl"; per-row prices
-and several hand-linked services stay on forms that have them until switched, and a form linked by hand to one
-service for the whole form shows that service's price and keeps the service when priced (the per-test forms loaded by
-`add-lab-forms` keep their row prices: the owner keeps those categories and tests as they are). A form created switched on
+service to link. One price per form (owner's decisions, 2026-12-15 and 2026-12-16: "one lab test, one full price, no
+separate price for fields"): the form editor shows one price field only and the server refuses `ROWS`
+(`lab.one_price_per_form`). A form priced per row, or linked by hand to several services, before shows no price until
+the lab enters one; saving it then sells the whole form as one test, and the row services it no longer fills leave the
+price list (`LabPriceList.retire`: soft delete when never priced, otherwise off sale; past visits keep their own copy).
+A form linked by hand to one service for the whole form shows that service's price and keeps the service when priced.
+`add-lab-forms` and `lab-forms.json` price every form as one test. A form created switched on
 under a section with no service linked by hand is its own test at once (a form saved switched off becomes one when it
 is switched on unpriced, or gets the services of its first pricing) (owner's
 decision, 2026-12-15): one whole-form service in the section's category, price 0 and off sale until the Admin

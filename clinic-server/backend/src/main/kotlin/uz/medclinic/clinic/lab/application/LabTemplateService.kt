@@ -110,13 +110,16 @@ class LabTemplateService(
     }
 
     /**
-     * The lab prices the form (LAB_PRICES_MANAGE): the services are made in the section's category, or the existing
-     * ones renamed and repriced; a service no longer priced is taken off sale. Prices are audited by the price list.
+     * The lab prices the form (LAB_PRICES_MANAGE): one price for the whole form (owner's decision, 2026-12-16: "one lab
+     * test, one full price, no separate price for fields"). Its service is made in the section's category, or the
+     * existing one renamed and repriced. A form priced per row before is switched to one price here: the row services
+     * it no longer fills leave the price list. Prices are audited by the price list.
      */
     @Transactional
     fun setPrices(id: UUID, version: Int, mode: PriceMode?, formPrice: Long?, rowPrices: Map<UUID, Long>): LabTemplate {
-        val current = load(id, version)
         if (mode == null) throw ValidationException("mode", "validation.not_null")
+        if (mode != PriceMode.FORM) throw ValidationException("mode", "lab.one_price_per_form")
+        val current = load(id, version)
         val group = categoryOf(current.sectionId)
         val form = ValidForm(current.name, current.rows, current.columns)
         val tests = PricePlan.of(mode, form, formPrice, rowPrices)
@@ -126,7 +129,7 @@ class LabTemplateService(
             ServiceLink(prices.saveService(reuse?.serviceId, group, test.name, test.price, current.active && test.price > 0), test.rowIds, test.priceRow)
         }
         checkServices(links, current.rows, current)
-        (current.serviceIds - links.mapTo(mutableSetOf()) { it.serviceId }).forEach(prices::deactivate)
+        (current.serviceIds - links.mapTo(mutableSetOf()) { it.serviceId }).forEach(prices::retire)
         val updated = templates.update(current.copy(services = links, priceMode = mode, updatedAt = clock.instant()), false, CurrentActor.get().actorId)
         audit.record(AuditEvent("lab_template.priced", ENTITY, id, before = snapshot(current), after = snapshot(updated)))
         return updated

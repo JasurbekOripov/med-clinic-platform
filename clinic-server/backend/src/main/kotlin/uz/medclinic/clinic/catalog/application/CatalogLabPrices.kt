@@ -75,6 +75,14 @@ class CatalogLabPrices(
         change(current, current.details.copy(active = false))
     }
 
+    @Transactional
+    override fun retire(serviceId: UUID) {
+        val current = services.findById(serviceId) ?: return
+        if (current.details.price != 0L) return deactivate(serviceId)
+        services.update(current.deleted(clock.instant()))
+        audit.record(AuditEvent("service.deleted", SERVICE, current.id, before = snapshot(current)))
+    }
+
     @Transactional(readOnly = true)
     override fun find(ids: Set<UUID>): List<LabServiceInfo> =
         if (ids.isEmpty()) emptyList()

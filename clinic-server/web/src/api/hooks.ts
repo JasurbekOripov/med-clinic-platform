@@ -75,6 +75,8 @@ import type {
   Ticket,
   TicketSlip,
   UnpaidVisit,
+  VisitListItem,
+  VisitSearch,
   VendorLink,
   Visit,
   Ward,
@@ -93,6 +95,7 @@ export const keys = {
   vendorLink: ["vendor-link"] as const,
   audit: (params: object) => ["audit", params] as const,
   patients: (params: object) => ["patients", params] as const,
+  visitSearch: (params: object) => ["visits", "search", params] as const,
   patient: (id: string) => ["patient", id] as const,
   serviceGroups: ["catalog", "groups"] as const,
   services: ["catalog", "services"] as const,
@@ -388,6 +391,16 @@ export function usePatients(params: { q?: string; page: number }) {
     queryKey: keys.patients(params),
     queryFn: () => http.get<Page<Patient>>(`/api/v1/patients${query({ ...params, size: 30 })}`),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Reception's visit list with filters; only for staff who may see unpaid visits (the server checks). */
+export function useVisitSearch(params: VisitSearch, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.visitSearch(params),
+    queryFn: () => http.get<Page<VisitListItem>>(`/api/v1/visits/search${query({ ...params, size: 30 })}`),
+    placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

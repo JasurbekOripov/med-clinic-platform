@@ -1,34 +1,56 @@
-import { Plus, Search, UserRound } from "lucide-react";
+import { Plus, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { EmptyState, ErrorState, PageHeader, Pagination, Spinner } from "@medclinic/web-ui/components/Common";
+import { Badge } from "@medclinic/web-ui/components/ui/badge";
 import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Card } from "@medclinic/web-ui/components/ui/card";
-import { Input } from "@medclinic/web-ui/components/ui/input";
-import { formatDate, formatPhone } from "@medclinic/web-ui/lib/format";
+import { Input, MoneyInput, Select } from "@medclinic/web-ui/components/ui/input";
+import { formatDate, formatDateTime, formatPhone, todayInTashkent } from "@medclinic/web-ui/lib/format";
+import { formatAmount } from "@medclinic/web-ui/lib/money";
 import { cn } from "@medclinic/web-ui/lib/utils";
-import { usePatients } from "@/api/hooks";
+import { usePatients, useVisitSearch } from "@/api/hooks";
+import type { VisitListItem, VisitSort } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 import { ageOn } from "./age";
 import { PatientDialog } from "./PatientDialog";
+import { filtersOn, NO_FILTERS, preset, searchOf, type VisitFilters } from "./visitFilters";
+
+const SORTS: { value: VisitSort; key: string }[] = [
+  { value: "NEWEST", key: "sortNewest" },
+  { value: "OLDEST", key: "sortOldest" },
+  { value: "AMOUNT_DESC", key: "sortAmountDesc" },
+  { value: "AMOUNT_ASC", key: "sortAmountAsc" },
+];
 
 /**
  * Reception's main screen: one big search box (name in any script, phone or card number), arrow keys to pick,
- * Enter to open, F2 for a new patient. No mouse needed.
+ * Enter to open, F2 for a new patient. No mouse needed. Staff who register or take money also get filters (days,
+ * paid or not, amount, order): with any filter set the page lists the matching visits instead of patients.
  */
 export function PatientsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { can } = usePermissions();
   const canCreate = can("PATIENT_EDIT");
+  // Unpaid visits are Reception and Cashier business (the server refuses the list to anyone else).
+  const canFilter = can("VISIT_CREATE") || can("PAYMENT_ACCEPT");
   const [text, setText] = React.useState("");
   const [q, setQ] = React.useState("");
   const [page, setPage] = React.useState(0);
   const [active, setActive] = React.useState(0);
   const [creating, setCreating] = React.useState(false);
-  const { data, isPending, error, refetch, isFetching } = usePatients({ q: q || undefined, page });
-  const items = data?.items ?? [];
+  const [filters, setFilters] = React.useState<VisitFilters>(NO_FILTERS);
+  const [showFilters, setShowFilters] = React.useState(false);
+  const byVisits = canFilter && filtersOn(filters);
+
+  const patients = usePatients({ q: q || undefined, page });
+  const visits = useVisitSearch(searchOf(filters, q, page), byVisits);
+  const current = byVisits ? visits : patients;
+  const patientItems = patients.data?.items ?? [];
+  const visitItems = visits.data?.items ?? [];
+  const count = byVisits ? visitItems.length : patientItems.length;
 
   React.useEffect(() => {
     const id = setTimeout(() => {
@@ -38,6 +60,12 @@ export function PatientsPage() {
     }, 200);
     return () => clearTimeout(id);
   }, [text]);
+
+  const changeFilters = (patch: Partial<VisitFilters>) => {
+    setFilters((f) => ({ ...f, ...patch }));
+    setPage(0);
+    setActive(0);
+  };
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -50,17 +78,21 @@ export function PatientsPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [canCreate]);
 
+  const open = (i: number) => {
+    const id = byVisits ? visitItems[i]?.patient?.id : patientItems[i]?.id;
+    if (id) navigate(`/patients/${id}`);
+    return Boolean(id);
+  };
+
   const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActive((a) => Math.min(a + 1, items.length - 1));
+      setActive((a) => Math.min(a + 1, count - 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === "Enter") {
-      const target = items[active];
-      if (target) navigate(`/patients/${target.id}`);
-      else if (canCreate && text.trim()) setCreating(true);
+      if (!open(active) && !byVisits && canCreate && text.trim()) setCreating(true);
     } else if (e.key === "Escape") {
       setText("");
     }
@@ -78,33 +110,63 @@ export function PatientsPage() {
           )
         }
       />
-      <div className="relative mb-2">
-        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input
-          autoFocus
-          type="search"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={onSearchKey}
-          placeholder={t("patients.searchPlaceholder")}
-          aria-label={t("common.search")}
-          className="h-14 rounded-xl pl-12 text-lg shadow-sm"
-        />
+      <div className="mb-2 flex gap-2">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            autoFocus
+            type="search"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={onSearchKey}
+            placeholder={t("patients.searchPlaceholder")}
+            aria-label={t("common.search")}
+            className="h-14 rounded-xl pl-12 text-lg shadow-sm"
+          />
+        </div>
+        {canFilter && (
+          <Button
+            variant={showFilters || byVisits ? "primary" : "secondary"}
+            className="h-14 rounded-xl px-5"
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters((s) => !s)}
+          >
+            <SlidersHorizontal /> {t("patients.filters.title")}
+          </Button>
+        )}
       </div>
-      <p className="mb-5 text-xs text-muted-foreground">{t("patients.searchHint")}</p>
+      <p className="mb-3 text-xs text-muted-foreground">{t("patients.searchHint")}</p>
+
+      {canFilter && showFilters && <FilterBar filters={filters} onChange={changeFilters} onClear={() => changeFilters(NO_FILTERS)} />}
 
       <Card>
-        {isPending ? (
+        {current.isPending ? (
           <Spinner />
-        ) : error ? (
-          <ErrorState error={error} onRetry={() => void refetch()} />
-        ) : items.length === 0 ? (
+        ) : current.error ? (
+          <ErrorState error={current.error} onRetry={() => void current.refetch()} />
+        ) : byVisits ? (
+          visitItems.length === 0 ? (
+            <EmptyState text={t("patients.filters.empty")} />
+          ) : (
+            <>
+              <div className="px-5 pt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t("patients.filters.found", { count: visits.data?.totalItems ?? visitItems.length })}
+              </div>
+              <ul className={cn("divide-y divide-border p-2", visits.isFetching && "opacity-70")} role="listbox" aria-label={t("patients.title")}>
+                {visitItems.map((v, i) => (
+                  <VisitRow key={v.id} visit={v} selected={i === active} onHover={() => setActive(i)} onOpen={() => open(i)} />
+                ))}
+              </ul>
+              <Pagination page={page} totalPages={visits.data?.totalPages ?? 1} onPage={setPage} />
+            </>
+          )
+        ) : patientItems.length === 0 ? (
           <EmptyState text={t("patients.empty")} action={canCreate ? <p className="text-sm">{t("patients.emptyHint")}</p> : undefined} />
         ) : (
           <>
             {!q && <div className="px-5 pt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("patients.recent")}</div>}
-            <ul className={cn("divide-y divide-border p-2", isFetching && "opacity-70")} role="listbox" aria-label={t("patients.title")}>
-              {items.map((p, i) => (
+            <ul className={cn("divide-y divide-border p-2", patients.isFetching && "opacity-70")} role="listbox" aria-label={t("patients.title")}>
+              {patientItems.map((p, i) => (
                 <li key={p.id} role="option" aria-selected={i === active}>
                   <button
                     type="button"
@@ -131,11 +193,118 @@ export function PatientsPage() {
                 </li>
               ))}
             </ul>
-            <Pagination page={page} totalPages={data.totalPages} onPage={setPage} />
+            <Pagination page={page} totalPages={patients.data?.totalPages ?? 1} onPage={setPage} />
           </>
         )}
       </Card>
       <PatientDialog open={creating} onOpenChange={setCreating} initialSearch={q} />
     </>
+  );
+}
+
+function FilterBar({ filters, onChange, onClear }: { filters: VisitFilters; onChange: (p: Partial<VisitFilters>) => void; onClear: () => void }) {
+  const { t } = useTranslation();
+  const today = todayInTashkent();
+  const label = "mb-1 block text-xs font-medium text-muted-foreground";
+  return (
+    <Card className="mb-4 space-y-3 p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {(["today", "week", "month"] as const).map((k) => {
+          const range = preset(k, today);
+          const on = filters.from === range.from && filters.to === range.to;
+          return (
+            <button
+              key={k}
+              type="button"
+              onClick={() => onChange(on ? { from: "", to: "" } : range)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-sm font-medium",
+                on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
+              )}
+            >
+              {t(`patients.filters.${k}`)}
+            </button>
+          );
+        })}
+        {filtersOn(filters) && (
+          <Button variant="ghost" size="sm" className="ml-auto" onClick={onClear}>
+            <X /> {t("patients.filters.clear")}
+          </Button>
+        )}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <label className="text-sm">
+          <span className={label}>{t("patients.filters.from")}</span>
+          <Input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => onChange({ from: e.target.value })} />
+        </label>
+        <label className="text-sm">
+          <span className={label}>{t("patients.filters.to")}</span>
+          <Input type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => onChange({ to: e.target.value })} />
+        </label>
+        <label className="text-sm">
+          <span className={label}>{t("patients.filters.payment")}</span>
+          <Select value={filters.payment} onChange={(e) => onChange({ payment: e.target.value as VisitFilters["payment"] })}>
+            <option value="">{t("patients.filters.paymentAll")}</option>
+            <option value="PAID">{t("patients.filters.paymentPaid")}</option>
+            <option value="UNPAID">{t("patients.filters.paymentUnpaid")}</option>
+          </Select>
+        </label>
+        <label className="text-sm">
+          <span className={label}>{t("patients.filters.minAmount")}</span>
+          <MoneyInput value={filters.minAmount} onValueChange={(minAmount) => onChange({ minAmount })} suffix={t("common.sum")} />
+        </label>
+        <label className="text-sm">
+          <span className={label}>{t("patients.filters.maxAmount")}</span>
+          <MoneyInput value={filters.maxAmount} onValueChange={(maxAmount) => onChange({ maxAmount })} suffix={t("common.sum")} />
+        </label>
+        <label className="text-sm">
+          <span className={label}>{t("patients.filters.sort")}</span>
+          <Select value={filters.sort} onChange={(e) => onChange({ sort: e.target.value as VisitSort })}>
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>{t(`patients.filters.${s.key}`)}</option>
+            ))}
+          </Select>
+        </label>
+      </div>
+    </Card>
+  );
+}
+
+function VisitRow({ visit, selected, onHover, onOpen }: { visit: VisitListItem; selected: boolean; onHover: () => void; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const p = visit.patient;
+  return (
+    <li role="option" aria-selected={selected}>
+      <button
+        type="button"
+        onMouseEnter={onHover}
+        onClick={onOpen}
+        disabled={!p}
+        className={cn("flex w-full items-center gap-4 rounded-lg px-4 py-3 text-left transition-colors", selected ? "bg-primary/10" : "hover:bg-muted")}
+      >
+        <div className="w-36 shrink-0 text-sm">
+          <div className="font-medium tabular-nums">{formatDateTime(visit.createdAt)}</div>
+          <div className="text-xs text-muted-foreground">{t("patients.filters.visitNo", { no: visit.visitNo })}</div>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-base font-medium">{p?.fullName ?? "—"}</div>
+          <div className="truncate text-sm text-muted-foreground">
+            {p ? `${t("patients.card")} ${p.cardNo} · ${formatPhone(p.phone)} · ` : ""}
+            {visit.services.length > 0 ? visit.services.join(", ") : t("patients.filters.nothing")}
+          </div>
+        </div>
+        <div className="shrink-0 text-right">
+          <div className="font-semibold tabular-nums">
+            {formatAmount(visit.total)} <span className="text-xs font-normal text-muted-foreground">{t("common.sum")}</span>
+          </div>
+          {visit.total > 0 &&
+            (visit.unpaid > 0 ? (
+              <Badge tone="red">{t("patients.filters.unpaid", { amount: formatAmount(visit.unpaid) })}</Badge>
+            ) : (
+              <Badge tone="green">{t("patients.filters.paid")}</Badge>
+            ))}
+        </div>
+      </button>
+    </li>
   );
 }

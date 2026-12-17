@@ -162,4 +162,42 @@ class VisitCashierApiTest : IntegrationTest() {
                 jsonPath("$.total") { value(245000) }
             }
     }
+
+    @Test
+    fun `reception filters visits by patient, day, payment and amount`() {
+        // Visit 1: 196 000, paid in full. Visit 2: 36 000, unpaid.
+        val paidVisit = createVisit()
+        val items = (0 until paidVisit.path("items").size()).joinToString(",") { "\"${paidVisit.path("items")[it].path("id").asString()}\"" }
+        post("/api/v1/cashier/payments", """{"visitId":"${paidVisit.path("id").asString()}","itemIds":[$items],"method":"CASH","amount":196000}""", cashier)
+            .andExpect { status { isCreated() } }
+        json(post("/api/v1/visits", """{"patientId":"$patientId","discountTypeId":"$pensioner","services":[{"serviceId":"$bloodTest"}]}""", reception))
+
+        fun search(params: String, as_: StaffMember = reception) = json(mockMvc.get("/api/v1/visits/search?$params") { with(asStaff(as_)) }.andExpect { status { isOk() } })
+        fun numbers(page: JsonNode) = (0 until page.path("items").size()).map { page.path("items")[it].path("visitNo").asLong() }
+
+        assertThat(numbers(search(""))).containsExactly(2L, 1L)
+        assertThat(numbers(search("payment=UNPAID"))).containsExactly(2L)
+        assertThat(numbers(search("payment=PAID"))).containsExactly(1L)
+        assertThat(numbers(search("minAmount=100000"))).containsExactly(1L)
+        assertThat(numbers(search("maxAmount=50000"))).containsExactly(2L)
+        assertThat(numbers(search("sort=AMOUNT_DESC"))).containsExactly(1L, 2L)
+        assertThat(numbers(search("q=Karimova"))).containsExactly(2L, 1L)
+        assertThat(numbers(search("q=Nobody"))).isEmpty()
+        val today = uz.medclinic.common.TashkentTime.dateOf(clock.instant())
+        assertThat(numbers(search("from=$today&to=$today"))).containsExactly(2L, 1L)
+        assertThat(numbers(search("from=${today.plusDays(1)}"))).isEmpty()
+
+        val unpaid = search("payment=UNPAID").path("items")[0]
+        assertThat(unpaid.path("total").asLong()).isEqualTo(36_000)
+        assertThat(unpaid.path("unpaid").asLong()).isEqualTo(36_000)
+        assertThat(unpaid.path("services")[0].asString()).isEqualTo("Qon tahlili")
+        assertThat(unpaid.path("patient").path("fullName").asString()).contains("Karimova")
+        assertThat(search("").path("totalItems").asLong()).isEqualTo(2)
+
+        mockMvc.get("/api/v1/visits/search?from=$today&to=${today.minusDays(1)}") { with(asStaff(reception)) }
+            .andExpect { jsonPath("$.fieldErrors[0].code") { value("visit.search_dates") } }
+        // Doctors must not see unpaid visits.
+        mockMvc.get("/api/v1/visits/search") { with(asStaff(doctor)) }.andExpect { status { isForbidden() } }
+        search("payment=PAID", cashier)
+    }
 }
