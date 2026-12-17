@@ -1,4 +1,4 @@
-import { FolderPlus, Pencil, Percent, Plus, Search, Stethoscope, Trash2 } from "lucide-react";
+import { FolderPlus, Layers, Pencil, Percent, Plus, Search, Stethoscope, Trash2 } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -13,48 +13,66 @@ import { Input, MoneyInput, Select } from "@medclinic/web-ui/components/ui/input
 import { fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { formatAmount } from "@medclinic/web-ui/lib/money";
 import { cn } from "@medclinic/web-ui/lib/utils";
+import { useSearchParams } from "react-router";
 import {
   useDiscountMutations,
   useDiscountTypes,
   useDoctors,
+  useServiceDepartmentMutations,
+  useServiceDepartments,
   useServiceGroupMutations,
   useServiceGroups,
   useServiceMutations,
   useServices,
 } from "@/api/hooks";
-import type { DiscountType, ServiceGroup, ServiceItem } from "@/api/types";
+import type { DiscountType, ServiceDepartment, ServiceGroup, ServiceItem } from "@/api/types";
+import { CONSULTATION, type Department, departmentOf, departmentsList, LAB, placementOf } from "./departments";
 import { matchesSearch } from "./search";
 
-type Tab = "services" | "discounts";
+/** The menu's "Narxlar" items open the page on a department (`?d=LAB`) or on the discounts (`?d=discounts`). */
+export const DISCOUNTS = "discounts";
 
-/** Admin's price list: groups of services (consultations may have an own price per doctor) and discount types. */
+/**
+ * Admin's price list, one department at a time (owner, 2026-12-17): consultations (own price per doctor), the
+ * laboratory, the Admin's departments (Fizioterapiya, UZI, ...) and "other services"; plus the discount types.
+ */
 export function PriceListPage() {
   const { t } = useTranslation();
-  const [tab, setTab] = React.useState<Tab>("services");
+  const [params, setParams] = useSearchParams();
+  const groups = useServiceGroups();
+  const own = useServiceDepartments();
+  const [managing, setManaging] = React.useState(false);
+  const chosen = params.get("d") ?? CONSULTATION;
+  const list = departmentsList(own.data ?? [], groups.data ?? [], t);
+  const current = chosen === DISCOUNTS ? undefined : (list.find((d) => d.key === chosen) ?? list[0]!);
+  const go = (key: string) => setParams({ d: key }, { replace: true });
   return (
     <>
-      <PageHeader title={t("catalog.title")} subtitle={t("catalog.subtitle")} />
+      <PageHeader
+        title={current ? `${t("catalog.title")} · ${current.label}` : t("catalog.discounts")}
+        subtitle={current?.key === LAB ? t("catalog.labDeptHint") : t("catalog.subtitle")}
+        actions={<Button variant="secondary" onClick={() => setManaging(true)}><Layers /> {t("catalog.departments")}</Button>}
+      />
       <div className="mb-5">
         <Segmented
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "services", label: t("catalog.services") },
-            { value: "discounts", label: t("catalog.discounts") },
-          ]}
+          value={current?.key ?? DISCOUNTS}
+          onChange={go}
+          options={[...list.map((d) => ({ value: d.key, label: d.label })), { value: DISCOUNTS, label: t("catalog.discounts") }]}
         />
       </div>
-      {tab === "services" ? <ServicesTab /> : <DiscountsTab />}
+      {current ? <ServicesTab department={current} departments={list} /> : <DiscountsTab />}
+      {managing && <DepartmentsDialog departments={own.data ?? []} onClose={() => setManaging(false)} />}
     </>
   );
 }
 
 // ---------------------------------------------------------------- services
 
-function ServicesTab() {
+function ServicesTab({ department, departments }: { department: Department; departments: Department[] }) {
   const { t } = useTranslation();
-  const groups = useServiceGroups();
+  const allGroups = useServiceGroups();
   const services = useServices();
+  const groups = { ...allGroups, data: allGroups.data?.filter((g) => departmentOf(g) === department.key) };
   const { remove: removeGroup } = useServiceGroupMutations();
   const { remove: removeService } = useServiceMutations();
   const [text, setText] = React.useState("");
@@ -62,9 +80,9 @@ function ServicesTab() {
   const [serviceDialog, setServiceDialog] = React.useState<{ service?: ServiceItem; groupId?: string } | null>(null);
   const [deleting, setDeleting] = React.useState<{ kind: "group"; item: ServiceGroup } | { kind: "service"; item: ServiceItem } | null>(null);
 
-  if (groups.isPending || services.isPending) return <Spinner />;
+  if (groups.isPending || services.isPending || !groups.data) return <Spinner />;
   if (groups.error || services.error) {
-    return <ErrorState error={groups.error ?? services.error} onRetry={() => void Promise.all([groups.refetch(), services.refetch()])} />;
+    return <ErrorState error={groups.error ?? services.error} onRetry={() => void Promise.all([allGroups.refetch(), services.refetch()])} />;
   }
 
   const visible = services.data.filter((s) => matchesSearch(text, s.name, s.code));
@@ -149,12 +167,21 @@ function ServicesTab() {
         </div>
       )}
 
-      {groupDialog && <GroupDialog group={groupDialog === "new" ? undefined : groupDialog} nextOrder={groups.data.length} onClose={() => setGroupDialog(null)} />}
+      {groupDialog && (
+        <GroupDialog
+          group={groupDialog === "new" ? undefined : groupDialog}
+          department={department.key}
+          departments={departments}
+          nextOrder={groups.data.length}
+          onClose={() => setGroupDialog(null)}
+        />
+      )}
       {serviceDialog && (
         <ServiceDialog
           service={serviceDialog.service}
           groupId={serviceDialog.groupId}
           groups={groups.data}
+          consultations={department.key === CONSULTATION}
           onClose={() => setServiceDialog(null)}
         />
       )}
@@ -176,10 +203,17 @@ function ServicesTab() {
   );
 }
 
-function GroupDialog({ group, nextOrder, onClose }: { group?: ServiceGroup; nextOrder: number; onClose: () => void }) {
+function GroupDialog({ group, department, departments, nextOrder, onClose }: {
+  group?: ServiceGroup;
+  department: string;
+  departments: Department[];
+  nextOrder: number;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const { save } = useServiceGroupMutations();
   const [name, setName] = React.useState(group?.name ?? "");
+  const [place, setPlace] = React.useState(group ? departmentOf(group) : department);
   const server = fieldErrors(t, save.error);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -190,13 +224,20 @@ function GroupDialog({ group, nextOrder, onClose }: { group?: ServiceGroup; next
           onSubmit={(e) => {
             e.preventDefault();
             save.mutate(
-              { id: group?.id, body: { name, sortOrder: group?.sortOrder ?? nextOrder, version: group?.version } },
+              { id: group?.id, body: { name, sortOrder: group?.sortOrder ?? nextOrder, ...placementOf(place), version: group?.version } },
               { onSuccess: () => { toast.success(t("common.saved")); onClose(); } },
             );
           }}
         >
           <Field label={t("catalog.groupName")} error={server.name} hint={t("catalog.groupNameHint")}>
             <Input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label={t("catalog.department")} error={server.departmentId} hint={t("catalog.departmentHint")}>
+            <Select value={place} onChange={(e) => setPlace(e.target.value)}>
+              {[...departments, ...(departments.some((d) => d.key === "OTHER") ? [] : [{ key: "OTHER", label: t("catalog.dept.OTHER") }])].map((d) => (
+                <option key={d.key} value={d.key}>{d.label}</option>
+              ))}
+            </Select>
           </Field>
           <FormError error={save.error} />
           <DialogFooter>
@@ -209,7 +250,14 @@ function GroupDialog({ group, nextOrder, onClose }: { group?: ServiceGroup; next
   );
 }
 
-function ServiceDialog({ service, groupId, groups, onClose }: { service?: ServiceItem; groupId?: string; groups: ServiceGroup[]; onClose: () => void }) {
+function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
+  service?: ServiceItem;
+  groupId?: string;
+  groups: ServiceGroup[];
+  /** New services of the consultations department start with an own price per doctor. */
+  consultations: boolean;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const { save } = useServiceMutations();
   const doctors = useDoctors();
@@ -217,7 +265,7 @@ function ServiceDialog({ service, groupId, groups, onClose }: { service?: Servic
   const [code, setCode] = React.useState(service?.code ?? "");
   const [name, setName] = React.useState(service?.name ?? "");
   const [price, setPrice] = React.useState<number | null>(service?.price ?? null);
-  const [perDoctor, setPerDoctor] = React.useState(service?.perDoctor ?? false);
+  const [perDoctor, setPerDoctor] = React.useState(service?.perDoctor ?? consultations);
   const [active, setActive] = React.useState(service?.active ?? true);
   const [doctorPrices, setDoctorPrices] = React.useState<Record<string, number | null>>(
     Object.fromEntries((service?.doctorPrices ?? []).map((d) => [d.staffId, d.price])),
@@ -320,6 +368,81 @@ function ServiceDialog({ service, groupId, groups, onClose }: { service?: Servic
             <Button type="submit" disabled={save.isPending || !name.trim() || price === null || !group}>{t("common.save")}</Button>
           </DialogFooter>
         </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------- departments
+
+/** The Admin's own departments: add, rename, delete (only an empty one). Laboratoriya and Konsultatsiyalar are fixed. */
+function DepartmentsDialog({ departments, onClose }: { departments: ServiceDepartment[]; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { save, remove } = useServiceDepartmentMutations();
+  const [name, setName] = React.useState("");
+  const [editing, setEditing] = React.useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = React.useState<ServiceDepartment | null>(null);
+  const server = fieldErrors(t, save.error);
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    save.mutate({ body: { name, sortOrder: departments.length } }, { onSuccess: () => { setName(""); toast.success(t("common.saved")); } });
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogTitle>{t("catalog.departments")}</DialogTitle>
+        <p className="mt-2 text-sm text-muted-foreground">{t("catalog.departmentsHint")}</p>
+        <ul className="mt-4 divide-y divide-border rounded-lg border border-border">
+          <li className="px-4 py-2.5 text-sm text-muted-foreground">{t("catalog.dept.CONSULTATION")} · {t("catalog.builtIn")}</li>
+          <li className="px-4 py-2.5 text-sm text-muted-foreground">{t("catalog.dept.LAB")} · {t("catalog.builtIn")}</li>
+          {departments.map((d) => (
+            <li key={d.id} className="flex items-center gap-2 px-4 py-2">
+              {editing?.id === d.id ? (
+                <form
+                  className="flex flex-1 items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    save.mutate(
+                      { id: d.id, body: { name: editing.name, sortOrder: d.sortOrder, version: d.version } },
+                      { onSuccess: () => { setEditing(null); toast.success(t("common.saved")); } },
+                    );
+                  }}
+                >
+                  <Input autoFocus value={editing.name} maxLength={100} onChange={(e) => setEditing({ id: d.id, name: e.target.value })} className="h-9" />
+                  <Button type="submit" size="sm" disabled={save.isPending || !editing.name.trim()}>{t("common.save")}</Button>
+                </form>
+              ) : (
+                <>
+                  <span className="flex-1 font-medium">{d.name}</span>
+                  <Button size="icon" variant="ghost" aria-label={t("common.edit")} onClick={() => setEditing({ id: d.id, name: d.name })}><Pencil /></Button>
+                  <Button size="icon" variant="ghost" aria-label={t("common.delete")} onClick={() => setDeleting(d)}><Trash2 /></Button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+        <form className="mt-4 flex items-start gap-2" onSubmit={add}>
+          <Field label={t("catalog.newDepartment")} error={server.name} className="flex-1">
+            <Input value={name} maxLength={100} placeholder={t("catalog.departmentExample")} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Button type="submit" className="mt-7" disabled={save.isPending || !name.trim()}><Plus /> {t("catalog.addDepartment")}</Button>
+        </form>
+        <FormError error={save.error && !server.name ? save.error : remove.error} />
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={onClose}>{t("common.close")}</Button>
+        </DialogFooter>
+        <ConfirmDialog
+          open={deleting !== null}
+          onOpenChange={(o) => !o && setDeleting(null)}
+          title={deleting ? t("catalog.confirmDeleteDepartment", { name: deleting.name }) : ""}
+          confirmLabel={t("common.delete")}
+          danger
+          onConfirm={async () => {
+            if (!deleting) return;
+            await remove.mutateAsync({ id: deleting.id, version: deleting.version });
+            toast.success(t("common.saved"));
+          }}
+        />
       </DialogContent>
     </Dialog>
   );

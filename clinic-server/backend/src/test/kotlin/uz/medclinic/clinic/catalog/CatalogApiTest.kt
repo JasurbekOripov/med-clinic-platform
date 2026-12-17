@@ -59,6 +59,31 @@ class CatalogApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `groups sit in a department - consultations, laboratory or one the admin adds, which empties before it goes`() {
+        val consult = body(post("/api/v1/catalog/groups", """{"name":"Konsultatsiyalar","area":"CONSULTATION"}""").andReturn().response.contentAsString)
+        assertThat(consult.path("area").asString()).isEqualTo("CONSULTATION")
+        val physio = body(post("/api/v1/catalog/departments", """{"name":"Fizioterapiya"}""").andExpect { status { isCreated() } }.andReturn().response.contentAsString)
+        val physioId = physio.path("id").asString()
+        post("/api/v1/catalog/departments", """{"name":"fizioterapiya"}""").andExpect { jsonPath("$.code") { value("catalog.department_name_taken") } }
+        post("/api/v1/catalog/groups", """{"name":"X","area":"DEPARTMENT"}""").andExpect { jsonPath("$.fieldErrors[0].field") { value("departmentId") } }
+
+        val procedures = body(post("/api/v1/catalog/groups", """{"name":"Muolajalar","area":"DEPARTMENT","departmentId":"$physioId"}""").andReturn().response.contentAsString)
+        assertThat(procedures.path("departmentId").asString()).isEqualTo(physioId)
+        // A rename alone keeps the department; the department cannot go while it holds a group.
+        mockMvc.put("/api/v1/catalog/groups/${procedures.path("id").asString()}") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = """{"name":"Muolaja","version":0}"""
+        }.andExpect { jsonPath("$.departmentId") { value(physioId) } }
+        mockMvc.delete("/api/v1/catalog/departments/$physioId?version=0") { with(asStaff(admin)) }
+            .andExpect { jsonPath("$.code") { value("catalog.department_not_empty") } }
+        val moved = body(mockMvc.put("/api/v1/catalog/groups/${procedures.path("id").asString()}") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = """{"name":"Muolaja","noDepartment":true,"version":1}"""
+        }.andReturn().response.contentAsString)
+        assertThat(moved.path("area").isMissingNode || moved.path("area").isNull).isTrue()
+        mockMvc.delete("/api/v1/catalog/departments/$physioId?version=0") { with(asStaff(admin)) }.andExpect { status { isNoContent() } }
+        post("/api/v1/catalog/departments", """{"name":"UZI"}""", as_ = createStaff("reception", RoleTemplate.RECEPTION)).andExpect { status { isForbidden() } }
+    }
+
+    @Test
     fun `only price list managers change prices, reception and cashier read them`() {
         val reception = createStaff("reception", RoleTemplate.RECEPTION)
         val cashier = createStaff("cashier", RoleTemplate.CASHIER)

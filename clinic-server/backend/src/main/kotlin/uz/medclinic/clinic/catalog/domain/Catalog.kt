@@ -32,7 +32,31 @@ private class Errors {
     }
 }
 
-data class ServiceGroup(
+/**
+ * Which department of the price list a group is in (owner, 2026-12-17): the built-in laboratory and consultations, or
+ * one the Admin added ([DEPARTMENT], with its id). A group with none is listed under "other services".
+ */
+enum class GroupArea { LAB, CONSULTATION, DEPARTMENT }
+
+/** Where a group sits: [departmentId] is set exactly when [area] is [GroupArea.DEPARTMENT]. */
+data class Placement(val area: GroupArea?, val departmentId: UUID?) {
+    init {
+        require((area == GroupArea.DEPARTMENT) == (departmentId != null)) { "a department id goes with DEPARTMENT only" }
+    }
+
+    companion object {
+        val NONE = Placement(null, null)
+        val LAB = Placement(GroupArea.LAB, null)
+
+        fun of(area: GroupArea?, departmentId: UUID?): Placement {
+            if (area == GroupArea.DEPARTMENT && departmentId == null) throw ValidationException("departmentId", "validation.not_null")
+            return Placement(area, departmentId.takeIf { area == GroupArea.DEPARTMENT })
+        }
+    }
+}
+
+/** A department the Admin adds to the price list (Fizioterapiya, UZI, ...), shown under "Narxlar" in the menu. */
+data class ServiceDepartment(
     val id: UUID,
     val name: String,
     val sortOrder: Int,
@@ -42,6 +66,23 @@ data class ServiceGroup(
     val version: Int,
 ) {
     fun renamed(name: String, sortOrder: Int, now: Instant) = copy(name = name, sortOrder = sortOrder, updatedAt = now)
+
+    fun deleted(now: Instant) = copy(deletedAt = now, updatedAt = now)
+}
+
+data class ServiceGroup(
+    val id: UUID,
+    val name: String,
+    val sortOrder: Int,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val deletedAt: Instant?,
+    val version: Int,
+    val placement: Placement = Placement.NONE,
+) {
+    fun renamed(name: String, sortOrder: Int, now: Instant) = copy(name = name, sortOrder = sortOrder, updatedAt = now)
+
+    fun placed(placement: Placement, now: Instant) = copy(placement = placement, updatedAt = now)
 
     fun deleted(now: Instant) = copy(deletedAt = now, updatedAt = now)
 
@@ -146,6 +187,14 @@ object DiscountMath {
         require(amount >= 0 && percent in 0..100)
         return Math.addExact(Math.multiplyExact(amount, percent.toLong()), 50) / 100
     }
+}
+
+interface ServiceDepartmentRepository {
+    fun insert(department: ServiceDepartment)
+    fun findById(id: UUID): ServiceDepartment?
+    fun findAll(): List<ServiceDepartment>
+    fun update(department: ServiceDepartment): ServiceDepartment
+    fun countGroups(departmentId: UUID): Long
 }
 
 interface ServiceGroupRepository {

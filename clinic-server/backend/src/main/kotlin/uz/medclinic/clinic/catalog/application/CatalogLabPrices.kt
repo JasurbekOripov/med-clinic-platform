@@ -7,6 +7,7 @@ import uz.medclinic.clinic.audit.api.AuditRecorder
 import uz.medclinic.clinic.catalog.api.LabPriceList
 import uz.medclinic.clinic.catalog.api.LabServiceInfo
 import uz.medclinic.clinic.catalog.domain.ServiceDetails
+import uz.medclinic.clinic.catalog.domain.Placement
 import uz.medclinic.clinic.catalog.domain.ServiceGroup
 import uz.medclinic.clinic.catalog.domain.ServiceGroupRepository
 import uz.medclinic.clinic.catalog.domain.ServiceItem
@@ -24,19 +25,22 @@ class CatalogLabPrices(
     private val audit: AuditRecorder,
     private val clock: Clock,
 ) : LabPriceList {
+    /** The lab's section prices in this group, so it is a laboratory group (owner, 2026-12-17: departments). */
     @Transactional
     override fun category(groupId: UUID?, name: String): UUID {
         val clean = ServiceGroup.validName(name)
-        groupId?.let(groups::findById)?.let { group ->
-            if (group.name != clean) {
-                val renamed = groups.update(group.renamed(clean, group.sortOrder, clock.instant()))
-                audit.record(AuditEvent("service_group.updated", GROUP, group.id, before = snapshot(group), after = snapshot(renamed)))
+        val existing = groupId?.let(groups::findById) ?: groups.findAll().firstOrNull { it.name.equals(clean, ignoreCase = true) }
+        if (existing != null) {
+            val wanted = (if (existing.id == groupId) existing.renamed(clean, existing.sortOrder, clock.instant()) else existing)
+                .placed(Placement.LAB, clock.instant())
+            if (wanted.name != existing.name || wanted.placement != existing.placement) {
+                val saved = groups.update(wanted)
+                audit.record(AuditEvent("service_group.updated", GROUP, existing.id, before = snapshot(existing), after = snapshot(saved)))
             }
-            return group.id
+            return existing.id
         }
-        groups.findAll().firstOrNull { it.name.equals(clean, ignoreCase = true) }?.let { return it.id }
         val now = clock.instant()
-        val group = ServiceGroup(Ids.newId(), clean, 0, now, now, null, 0)
+        val group = ServiceGroup(Ids.newId(), clean, 0, now, now, null, 0, Placement.LAB)
         groups.insert(group)
         audit.record(AuditEvent("service_group.created", GROUP, group.id, after = snapshot(group)))
         return group.id
@@ -94,7 +98,7 @@ class CatalogLabPrices(
         audit.record(AuditEvent("service.updated", SERVICE, current.id, before = snapshot(current), after = snapshot(updated)))
     }
 
-    private fun snapshot(g: ServiceGroup) = mapOf("name" to g.name, "sortOrder" to g.sortOrder)
+    private fun snapshot(g: ServiceGroup) = mapOf("name" to g.name, "sortOrder" to g.sortOrder, "area" to g.placement.area)
 
     private fun snapshot(s: ServiceItem) = mapOf(
         "groupId" to s.details.groupId, "code" to s.details.code, "name" to s.details.name, "price" to s.details.price,

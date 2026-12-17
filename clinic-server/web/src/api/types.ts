@@ -24,6 +24,10 @@ export type PatientRequest = S["PatientRequest"];
 export type DuplicateCandidate = S["DuplicateResponse"];
 export type Gender = Patient["gender"];
 export type ServiceGroup = S["ServiceGroupResponse"];
+export type ServiceGroupRequest = S["ServiceGroupRequest"];
+export type ServiceDepartment = S["ServiceDepartmentResponse"];
+/** Where a group sits in the price list: built-in department, an Admin's department, or none. */
+export type GroupArea = NonNullable<ServiceGroup["area"]>;
 export type ServiceItem = S["ServiceResponse"];
 export type ServiceRequest = S["ServiceRequest"];
 export type Doctor = S["DoctorResponse"];

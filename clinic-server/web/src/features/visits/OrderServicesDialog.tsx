@@ -2,15 +2,16 @@ import { ChevronDown, ChevronRight, Folder, FolderOpen, Plus, Search, Stethoscop
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { FormError, Spinner } from "@medclinic/web-ui/components/Common";
+import { FormError, Segmented, Spinner } from "@medclinic/web-ui/components/Common";
 import { Field } from "@medclinic/web-ui/components/Field";
 import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@medclinic/web-ui/components/ui/dialog";
 import { Input, Select } from "@medclinic/web-ui/components/ui/input";
 import { formatAmount } from "@medclinic/web-ui/lib/money";
 import { cn } from "@medclinic/web-ui/lib/utils";
-import { useAddVisitService, useAgents, useCreateVisit, useDiscountTypes, useDoctors, useServiceGroups, useServices } from "@/api/hooks";
+import { useAddVisitService, useAgents, useCreateVisit, useDiscountTypes, useDoctors, useServiceDepartments, useServiceGroups, useServices } from "@/api/hooks";
 import type { ServiceItem, Visit } from "@/api/types";
+import { departmentOf, departmentsList } from "@/features/catalog/departments";
 import { matchesSearch } from "@/features/catalog/search";
 import { discountOf, priceFor } from "./pricing";
 
@@ -30,6 +31,7 @@ export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
   const { t } = useTranslation();
   const services = useServices();
   const groups = useServiceGroups();
+  const departments = useServiceDepartments();
   const doctors = useDoctors();
   const discounts = useDiscountTypes();
   const agents = useAgents();
@@ -55,12 +57,20 @@ export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
     () => (text ? (services.data ?? []).filter((s) => s.active && matchesSearch(text, s.name, s.code, groupName.get(s.groupId))).slice(0, 50) : []),
     [services.data, text, groupName],
   );
-  // Categories with something to sell, in the price list's order, each with its services.
-  const categories = React.useMemo(() => {
+  // Categories with something to sell, in the price list's order, each with its services and department.
+  const allCategories = React.useMemo(() => {
     const byGroup = new Map<string, ServiceItem[]>();
     for (const s of services.data ?? []) if (s.active) byGroup.set(s.groupId, [...(byGroup.get(s.groupId) ?? []), s]);
-    return (groups.data ?? []).filter((g) => byGroup.has(g.id)).map((g) => ({ id: g.id, name: g.name, services: byGroup.get(g.id)! }));
+    return (groups.data ?? []).filter((g) => byGroup.has(g.id)).map((g) => ({ id: g.id, name: g.name, dept: departmentOf(g), services: byGroup.get(g.id)! }));
   }, [services.data, groups.data]);
+  // Department tabs (owner, 2026-12-17): only those with something to sell; typing still searches every department.
+  const tabs = React.useMemo(
+    () => departmentsList(departments.data ?? [], groups.data ?? [], t).filter((d) => allCategories.some((c) => c.dept === d.key)),
+    [departments.data, groups.data, allCategories, t],
+  );
+  const [dept, setDept] = React.useState<string | null>(null);
+  const shownDept = tabs.some((d) => d.key === dept) ? dept : (tabs[0]?.key ?? null);
+  const categories = allCategories.filter((c) => c.dept === shownDept);
   const percent = adding ? visit?.discount?.percent : discounts.data?.find((d) => d.id === discountId)?.percent;
   const priced = lines.map((l) => {
     const price = priceFor(l.service, l.doctorId || undefined);
@@ -136,6 +146,12 @@ export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
                   )}
                 </ul>
               ) : (
+                <>
+                {tabs.length > 1 && (
+                  <div className="mb-2 overflow-x-auto">
+                    <Segmented value={shownDept ?? ""} onChange={setDept} options={tabs.map((d) => ({ value: d.key, label: d.label }))} />
+                  </div>
+                )}
                 <ul className="max-h-96 overflow-y-auto rounded-lg border border-border" aria-label={t("visits.categories")}>
                   {categories.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">{t("visits.noServiceFound")}</li>}
                   {categories.map((g) => {
@@ -164,6 +180,7 @@ export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
                     );
                   })}
                 </ul>
+                </>
               )}
             </div>
 

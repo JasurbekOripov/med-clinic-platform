@@ -436,6 +436,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/departments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateDepartment"];
+        post?: never;
+        delete: operations["deleteDepartment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/backups/settings": {
         parameters: {
             query?: never;
@@ -1246,6 +1262,22 @@ export interface paths {
         get: operations["discounts"];
         put?: never;
         post: operations["createDiscount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["departments"];
+        put?: never;
+        post: operations["createDepartment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2905,6 +2937,11 @@ export interface components {
             name?: string | null;
             /** Format: int32 */
             sortOrder: number;
+            /** @enum {string|null} */
+            area?: "LAB" | "CONSULTATION" | "DEPARTMENT" | null;
+            /** Format: uuid */
+            departmentId?: string | null;
+            noDepartment: boolean;
             /** Format: int32 */
             version?: number | null;
         };
@@ -2914,6 +2951,10 @@ export interface components {
             name: string;
             /** Format: int32 */
             sortOrder: number;
+            /** @enum {string|null} */
+            area?: "LAB" | "CONSULTATION" | "DEPARTMENT" | null;
+            /** Format: uuid */
+            departmentId?: string | null;
             /** Format: int32 */
             version: number;
         };
@@ -2932,6 +2973,22 @@ export interface components {
             /** Format: int32 */
             percent: number;
             active: boolean;
+            /** Format: int32 */
+            version: number;
+        };
+        ServiceDepartmentRequest: {
+            name?: string | null;
+            /** Format: int32 */
+            sortOrder: number;
+            /** Format: int32 */
+            version?: number | null;
+        };
+        ServiceDepartmentResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            sortOrder: number;
             /** Format: int32 */
             version: number;
         };
@@ -4030,8 +4087,8 @@ export interface components {
             stale: boolean;
         };
         CsrfToken: {
-            token: string;
             parameterName: string;
+            token: string;
             headerName: string;
         };
         CsrfResponse: {
@@ -5302,6 +5359,54 @@ export interface operations {
         };
     };
     deleteDiscount: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceDepartmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServiceDepartmentResponse"];
+                };
+            };
+        };
+    };
+    deleteDepartment: {
         parameters: {
             query: {
                 version: number;
@@ -7026,6 +7131,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DiscountTypeResponse"];
+                };
+            };
+        };
+    };
+    departments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServiceDepartmentResponse"][];
+                };
+            };
+        };
+    };
+    createDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceDepartmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServiceDepartmentResponse"];
                 };
             };
         };

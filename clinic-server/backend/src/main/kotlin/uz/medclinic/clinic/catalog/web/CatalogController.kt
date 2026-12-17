@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.RestController
 import uz.medclinic.clinic.catalog.application.CatalogService
 import uz.medclinic.clinic.catalog.domain.DiscountDetails
 import uz.medclinic.clinic.catalog.domain.DiscountType
+import uz.medclinic.clinic.catalog.domain.GroupArea
+import uz.medclinic.clinic.catalog.domain.Placement
+import uz.medclinic.clinic.catalog.domain.ServiceDepartment
 import uz.medclinic.clinic.catalog.domain.ServiceDetails
 import uz.medclinic.clinic.catalog.domain.ServiceGroup
 import uz.medclinic.clinic.catalog.domain.ServiceItem
@@ -25,11 +28,34 @@ import uz.medclinic.clinic.shared.Permissions
 import uz.medclinic.platform.domain.ValidationException
 import java.util.UUID
 
-data class ServiceGroupResponse(val id: UUID, val name: String, val sortOrder: Int, val version: Int) {
-    constructor(g: ServiceGroup) : this(g.id, g.name, g.sortOrder, g.version)
+data class ServiceGroupResponse(
+    val id: UUID,
+    val name: String,
+    val sortOrder: Int,
+    /** LAB, CONSULTATION, DEPARTMENT (an Admin's department, [departmentId]) or null: "other services". */
+    val area: GroupArea?,
+    val departmentId: UUID?,
+    val version: Int,
+) {
+    constructor(g: ServiceGroup) : this(g.id, g.name, g.sortOrder, g.placement.area, g.placement.departmentId, g.version)
 }
 
-data class ServiceGroupRequest(@field:Size(max = 100) val name: String?, val sortOrder: Int = 0, val version: Int? = null)
+/** [area] and [departmentId] together say where the group goes; both left out on an update keeps where it is. */
+data class ServiceGroupRequest(
+    @field:Size(max = 100) val name: String?,
+    val sortOrder: Int = 0,
+    val area: GroupArea? = null,
+    val departmentId: UUID? = null,
+    /** True to take the group out of every department ("other services"). */
+    val noDepartment: Boolean = false,
+    val version: Int? = null,
+)
+
+data class ServiceDepartmentResponse(val id: UUID, val name: String, val sortOrder: Int, val version: Int) {
+    constructor(d: ServiceDepartment) : this(d.id, d.name, d.sortOrder, d.version)
+}
+
+data class ServiceDepartmentRequest(@field:Size(max = 100) val name: String?, val sortOrder: Int = 0, val version: Int? = null)
 
 data class DoctorPrice(val staffId: UUID, val price: Long)
 
@@ -75,6 +101,26 @@ data class DiscountTypeRequest(@field:Size(max = 100) val name: String?, val per
 @RestController
 @RequestMapping("/api/v1/catalog")
 class CatalogController(private val catalog: CatalogService) {
+    @GetMapping("/departments")
+    @PreAuthorize(Permissions.HAS_CATALOG_READ)
+    fun departments() = catalog.departments().map(::ServiceDepartmentResponse)
+
+    @PostMapping("/departments")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize(Permissions.HAS_PRICE_LIST_MANAGE)
+    fun createDepartment(@Valid @RequestBody body: ServiceDepartmentRequest) =
+        ServiceDepartmentResponse(catalog.createDepartment(body.name, body.sortOrder))
+
+    @PutMapping("/departments/{id}")
+    @PreAuthorize(Permissions.HAS_PRICE_LIST_MANAGE)
+    fun updateDepartment(@PathVariable id: UUID, @Valid @RequestBody body: ServiceDepartmentRequest) =
+        ServiceDepartmentResponse(catalog.updateDepartment(id, version(body.version), body.name, body.sortOrder))
+
+    @DeleteMapping("/departments/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize(Permissions.HAS_PRICE_LIST_MANAGE)
+    fun deleteDepartment(@PathVariable id: UUID, @RequestParam version: Int) = catalog.deleteDepartment(id, version)
+
     @GetMapping("/groups")
     @PreAuthorize(Permissions.HAS_CATALOG_READ)
     fun groups() = catalog.groups().map(::ServiceGroupResponse)
@@ -82,12 +128,13 @@ class CatalogController(private val catalog: CatalogService) {
     @PostMapping("/groups")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(Permissions.HAS_PRICE_LIST_MANAGE)
-    fun createGroup(@Valid @RequestBody body: ServiceGroupRequest) = ServiceGroupResponse(catalog.createGroup(body.name, body.sortOrder))
+    fun createGroup(@Valid @RequestBody body: ServiceGroupRequest) =
+        ServiceGroupResponse(catalog.createGroup(body.name, body.sortOrder, placement(body) ?: Placement.NONE))
 
     @PutMapping("/groups/{id}")
     @PreAuthorize(Permissions.HAS_PRICE_LIST_MANAGE)
     fun updateGroup(@PathVariable id: UUID, @Valid @RequestBody body: ServiceGroupRequest) =
-        ServiceGroupResponse(catalog.updateGroup(id, version(body.version), body.name, body.sortOrder))
+        ServiceGroupResponse(catalog.updateGroup(id, version(body.version), body.name, body.sortOrder, placement(body)))
 
     @DeleteMapping("/groups/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -139,6 +186,12 @@ class CatalogController(private val catalog: CatalogService) {
     fun deleteDiscount(@PathVariable id: UUID, @RequestParam version: Int) = catalog.deleteDiscount(id, version)
 
     private fun version(v: Int?) = v ?: throw ValidationException("version", "validation.not_null")
+
+    private fun placement(b: ServiceGroupRequest): Placement? = when {
+        b.noDepartment -> Placement.NONE
+        b.area == null -> null
+        else -> Placement.of(b.area, b.departmentId)
+    }
 
     private fun details(b: ServiceRequest): ServiceDetails {
         if (b.doctorPrices.map { it.staffId }.toSet().size != b.doctorPrices.size) {

@@ -11,6 +11,9 @@ import uz.medclinic.clinic.catalog.domain.CatalogConflict
 import uz.medclinic.clinic.catalog.domain.DiscountDetails
 import uz.medclinic.clinic.catalog.domain.DiscountType
 import uz.medclinic.clinic.catalog.domain.DiscountTypeRepository
+import uz.medclinic.clinic.catalog.domain.Placement
+import uz.medclinic.clinic.catalog.domain.ServiceDepartment
+import uz.medclinic.clinic.catalog.domain.ServiceDepartmentRepository
 import uz.medclinic.clinic.catalog.domain.ServiceDetails
 import uz.medclinic.clinic.catalog.domain.ServiceGroup
 import uz.medclinic.clinic.catalog.domain.ServiceGroupRepository
@@ -30,6 +33,7 @@ import java.util.UUID
 @Service
 class CatalogService(
     private val groups: ServiceGroupRepository,
+    private val departments: ServiceDepartmentRepository,
     private val services: ServiceItemRepository,
     private val discounts: DiscountTypeRepository,
     private val staff: StaffDirectory,
@@ -58,24 +62,58 @@ class CatalogService(
         return DiscountInfo(d.id, d.name, d.percent)
     }
 
+    // ---- departments
+
+    @Transactional(readOnly = true)
+    fun departments(): List<ServiceDepartment> = departments.findAll()
+
+    @Transactional
+    fun createDepartment(name: String?, sortOrder: Int): ServiceDepartment {
+        val now = clock.instant()
+        val department = ServiceDepartment(Ids.newId(), ServiceGroup.validName(name), sortOrder, now, now, null, 0)
+        departments.insert(department)
+        audit.record(AuditEvent("service_department.created", DEPARTMENT, department.id, after = snapshot(department)))
+        return department
+    }
+
+    @Transactional
+    fun updateDepartment(id: UUID, version: Int, name: String?, sortOrder: Int): ServiceDepartment {
+        val current = checked(departments.findById(id), DEPARTMENT, id, version) { it.version }
+        val updated = departments.update(current.renamed(ServiceGroup.validName(name), sortOrder, clock.instant()))
+        audit.record(AuditEvent("service_department.updated", DEPARTMENT, id, before = snapshot(current), after = snapshot(updated)))
+        return updated
+    }
+
+    /** Only a department with no groups can be deleted: its groups are moved elsewhere first. */
+    @Transactional
+    fun deleteDepartment(id: UUID, version: Int) {
+        val current = checked(departments.findById(id), DEPARTMENT, id, version) { it.version }
+        if (departments.countGroups(id) > 0) throw CatalogConflict("catalog.department_not_empty")
+        departments.update(current.deleted(clock.instant()))
+        audit.record(AuditEvent("service_department.deleted", DEPARTMENT, id, before = snapshot(current)))
+    }
+
     // ---- groups
 
     @Transactional(readOnly = true)
     fun groups(): List<ServiceGroup> = groups.findAll()
 
     @Transactional
-    fun createGroup(name: String?, sortOrder: Int): ServiceGroup {
+    fun createGroup(name: String?, sortOrder: Int, placement: Placement = Placement.NONE): ServiceGroup {
+        checkPlacement(placement)
         val now = clock.instant()
-        val group = ServiceGroup(Ids.newId(), ServiceGroup.validName(name), sortOrder, now, now, null, 0)
+        val group = ServiceGroup(Ids.newId(), ServiceGroup.validName(name), sortOrder, now, now, null, 0, placement)
         groups.insert(group)
         audit.record(AuditEvent("service_group.created", GROUP, group.id, after = snapshot(group)))
         return group
     }
 
     @Transactional
-    fun updateGroup(id: UUID, version: Int, name: String?, sortOrder: Int): ServiceGroup {
+    fun updateGroup(id: UUID, version: Int, name: String?, sortOrder: Int, placement: Placement? = null): ServiceGroup {
         val current = checked(groups.findById(id), GROUP, id, version) { it.version }
-        val updated = groups.update(current.renamed(ServiceGroup.validName(name), sortOrder, clock.instant()))
+        placement?.let(::checkPlacement)
+        val now = clock.instant()
+        val updated = groups.update(current.renamed(ServiceGroup.validName(name), sortOrder, now).placed(placement ?: current.placement, now))
         audit.record(AuditEvent("service_group.updated", GROUP, id, before = snapshot(current), after = snapshot(updated)))
         return updated
     }
@@ -173,7 +211,14 @@ class CatalogService(
         return item
     }
 
-    private fun snapshot(g: ServiceGroup) = mapOf("name" to g.name, "sortOrder" to g.sortOrder)
+    private fun snapshot(g: ServiceGroup) =
+        mapOf("name" to g.name, "sortOrder" to g.sortOrder, "area" to g.placement.area, "departmentId" to g.placement.departmentId)
+
+    private fun snapshot(d: ServiceDepartment) = mapOf("name" to d.name, "sortOrder" to d.sortOrder)
+
+    private fun checkPlacement(p: Placement) {
+        if (p.departmentId != null && departments.findById(p.departmentId) == null) throw ValidationException("departmentId", "catalog.unknown_department")
+    }
 
     private fun snapshot(s: ServiceItem) = mapOf(
         "groupId" to s.details.groupId, "code" to s.details.code, "name" to s.details.name, "price" to s.details.price,
@@ -185,6 +230,7 @@ class CatalogService(
 
     private companion object {
         const val GROUP = "service_group"
+        const val DEPARTMENT = "service_department"
         const val SERVICE = "service"
         const val DISCOUNT = "discount_type"
     }

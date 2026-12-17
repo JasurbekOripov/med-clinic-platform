@@ -6,6 +6,10 @@ import org.springframework.stereotype.Repository
 import uz.medclinic.clinic.catalog.domain.CatalogConflict
 import uz.medclinic.clinic.catalog.domain.DiscountType
 import uz.medclinic.clinic.catalog.domain.DiscountTypeRepository
+import uz.medclinic.clinic.catalog.domain.GroupArea
+import uz.medclinic.clinic.catalog.domain.Placement
+import uz.medclinic.clinic.catalog.domain.ServiceDepartment
+import uz.medclinic.clinic.catalog.domain.ServiceDepartmentRepository
 import uz.medclinic.clinic.catalog.domain.ServiceDetails
 import uz.medclinic.clinic.catalog.domain.ServiceGroup
 import uz.medclinic.clinic.catalog.domain.ServiceGroupRepository
@@ -36,11 +40,12 @@ class JdbcServiceGroupRepository(private val jdbc: JdbcClient, private val clini
         unique("catalog.group_name_taken") {
             jdbc.sql(
                 """
-                insert into service_group (id, clinic_id, branch_id, name, sort_order, created_at, updated_at, version)
-                values (:id, :clinicId, :branchId, :name, :sortOrder, :createdAt, :updatedAt, 0)
+                insert into service_group (id, clinic_id, branch_id, name, sort_order, area, department_id, created_at, updated_at, version)
+                values (:id, :clinicId, :branchId, :name, :sortOrder, :area, :departmentId, :createdAt, :updatedAt, 0)
                 """,
             ).param("id", group.id).param("clinicId", identity.clinicId).param("branchId", identity.branchId)
                 .param("name", group.name).param("sortOrder", group.sortOrder)
+                .param("area", group.placement.area?.name).param("departmentId", group.placement.departmentId)
                 .param("createdAt", group.createdAt.toDb()).param("updatedAt", group.updatedAt.toDb()).update()
         }
     }
@@ -55,11 +60,12 @@ class JdbcServiceGroupRepository(private val jdbc: JdbcClient, private val clini
         val rows = unique("catalog.group_name_taken") {
             jdbc.sql(
                 """
-                update service_group set name = :name, sort_order = :sortOrder, updated_at = :updatedAt, deleted_at = :deletedAt,
-                       version = version + 1
+                update service_group set name = :name, sort_order = :sortOrder, area = :area, department_id = :departmentId,
+                       updated_at = :updatedAt, deleted_at = :deletedAt, version = version + 1
                 where id = :id and version = :version and deleted_at is null
                 """,
             ).param("id", group.id).param("name", group.name).param("sortOrder", group.sortOrder)
+                .param("area", group.placement.area?.name).param("departmentId", group.placement.departmentId)
                 .param("updatedAt", group.updatedAt.toDb()).param("deletedAt", group.deletedAt.toDbOrNull())
                 .param("version", group.version).update()
         }
@@ -72,6 +78,60 @@ class JdbcServiceGroupRepository(private val jdbc: JdbcClient, private val clini
             .query(Long::class.java).single()
 
     private fun map(rs: ResultSet, @Suppress("UNUSED_PARAMETER") row: Int) = ServiceGroup(
+        id = rs.uuid("id"),
+        name = rs.getString("name"),
+        sortOrder = rs.getInt("sort_order"),
+        createdAt = rs.instant("created_at"),
+        updatedAt = rs.instant("updated_at"),
+        deletedAt = rs.instantOrNull("deleted_at"),
+        version = rs.getInt("version"),
+        placement = Placement(rs.getString("area")?.let(GroupArea::valueOf), rs.getObject("department_id", UUID::class.java)),
+    )
+}
+
+@Repository
+class JdbcServiceDepartmentRepository(private val jdbc: JdbcClient, private val clinic: ClinicContext) : ServiceDepartmentRepository {
+    override fun insert(department: ServiceDepartment) {
+        val identity = clinic.current()
+        unique("catalog.department_name_taken") {
+            jdbc.sql(
+                """
+                insert into service_department (id, clinic_id, branch_id, name, sort_order, created_at, updated_at, version)
+                values (:id, :clinicId, :branchId, :name, :sortOrder, :createdAt, :updatedAt, 0)
+                """,
+            ).param("id", department.id).param("clinicId", identity.clinicId).param("branchId", identity.branchId)
+                .param("name", department.name).param("sortOrder", department.sortOrder)
+                .param("createdAt", department.createdAt.toDb()).param("updatedAt", department.updatedAt.toDb()).update()
+        }
+    }
+
+    override fun findById(id: UUID): ServiceDepartment? =
+        jdbc.sql("select * from service_department where id = :id and deleted_at is null").param("id", id).query(::map).optional().orElse(null)
+
+    override fun findAll(): List<ServiceDepartment> =
+        jdbc.sql("select * from service_department where deleted_at is null order by sort_order, lower(name), id").query(::map).list()
+
+    override fun update(department: ServiceDepartment): ServiceDepartment {
+        val rows = unique("catalog.department_name_taken") {
+            jdbc.sql(
+                """
+                update service_department set name = :name, sort_order = :sortOrder, updated_at = :updatedAt, deleted_at = :deletedAt,
+                       version = version + 1
+                where id = :id and version = :version and deleted_at is null
+                """,
+            ).param("id", department.id).param("name", department.name).param("sortOrder", department.sortOrder)
+                .param("updatedAt", department.updatedAt.toDb()).param("deletedAt", department.deletedAt.toDbOrNull())
+                .param("version", department.version).update()
+        }
+        requireVersionMatched(rows, "service_department", department.id)
+        return department.copy(version = department.version + 1)
+    }
+
+    override fun countGroups(departmentId: UUID): Long =
+        jdbc.sql("select count(*) from service_group where department_id = :id and deleted_at is null").param("id", departmentId)
+            .query(Long::class.java).single()
+
+    private fun map(rs: ResultSet, @Suppress("UNUSED_PARAMETER") row: Int) = ServiceDepartment(
         id = rs.uuid("id"),
         name = rs.getString("name"),
         sortOrder = rs.getInt("sort_order"),

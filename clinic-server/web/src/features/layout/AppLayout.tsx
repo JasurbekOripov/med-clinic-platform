@@ -12,10 +12,17 @@ import { RoleLabel } from "@/features/roles/RoleLabel";
 import { ClinicBrand } from "./ClinicBrand";
 import { IdleLock } from "./IdleLock";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { PricesNav } from "./PricesNav";
 import { StopScreen } from "./StopScreen";
 
 /** Queue screen: reception, doctors, lab and the Admin who sets queues up (mirrors `HAS_QUEUE_READ`). */
 export const QUEUE_READERS = ["QUEUE_MANAGE", "CONSULTATION_WRITE", "LAB_WORK", "SETTINGS_MANAGE"];
+
+const sideItem = (active: boolean) =>
+  cn(
+    "flex shrink-0 items-center gap-3 rounded-lg px-3.5 py-2.5 text-[15px] font-medium transition-colors",
+    active ? "bg-primary/12 text-primary" : "text-foreground/85 hover:bg-muted",
+  );
 
 type NavItem = { to: string; label: string; icon: typeof Home; hint: string | null; needs: string[]; any?: string[] };
 
@@ -62,22 +69,16 @@ export function AppLayout() {
         </div>
         {/* Admin sees 19 items: more than a 768 px laptop screen holds, so the list scrolls inside the sticky sidebar. */}
         <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-3 pb-3">
-          {items.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === "/"}
-              className={({ isActive }) =>
-                cn(
-                  "flex shrink-0 items-center gap-3 rounded-lg px-3.5 py-2.5 text-[15px] font-medium transition-colors",
-                  isActive ? "bg-primary/12 text-primary" : "text-foreground/85 hover:bg-muted",
-                )
-              }
-            >
-              <item.icon className="size-[18px]" aria-hidden />
-              {t(item.label)}
-            </NavLink>
-          ))}
+          {items.map((item) =>
+            item.to === "/prices" ? (
+              <PricesNav key={item.to} itemClass={sideItem} />
+            ) : (
+              <NavLink key={item.to} to={item.to} end={item.to === "/"} className={({ isActive }) => sideItem(isActive)}>
+                <item.icon className="size-[18px]" aria-hidden />
+                {t(item.label)}
+              </NavLink>
+            ),
+          )}
         </nav>
         <div className="shrink-0 border-t border-border px-6 py-3 text-[11px] text-muted-foreground" title={t("common.version")}>{t("common.versionValue", { build: __APP_BUILD__ })}</div>
       </aside>

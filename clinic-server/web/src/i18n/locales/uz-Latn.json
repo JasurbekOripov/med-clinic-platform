@@ -659,7 +659,10 @@
       "doctor_prices_not_per_doctor": "Shifokor narxlari faqat “oʻz narxi” belgilanganda",
       "unknown_service": "Xizmat topilmadi yoki faol emas",
       "doctor_required": "Shifokorni tanlang",
-      "unknown_discount": "Chegirma topilmadi yoki faol emas"
+      "unknown_discount": "Chegirma topilmadi yoki faol emas",
+      "department_name_taken": "Bunday nomli boʻlim bor",
+      "department_not_empty": "Boʻlimda guruhlar bor: avval ularni boshqa boʻlimga oʻtkazing",
+      "unknown_department": "Bunday boʻlim yoʻq"
     },
     "agent": {
       "name_taken": "Bunday nomli agent bor."
@@ -906,7 +909,22 @@
     "discountNameHint": "Masalan: Nafaqaxoʻr, Nogironligi bor",
     "percent": "Foiz",
     "noDiscounts": "Chegirmalar yoʻq",
-    "confirmDeleteDiscount": "“{{name}}” chegirmasini oʻchirasizmi?"
+    "confirmDeleteDiscount": "“{{name}}” chegirmasini oʻchirasizmi?",
+    "dept": {
+      "CONSULTATION": "Konsultatsiyalar",
+      "LAB": "Laboratoriya",
+      "OTHER": "Boshqa xizmatlar"
+    },
+    "departments": "Boʻlimlar",
+    "departmentsHint": "Narxlar boʻlimlarga ajratilgan va menyuda «Narxlar» ostida koʻrinadi. Konsultatsiyalar va Laboratoriya doim bor; qolganini (Fizioterapiya, UZI…) shu yerda qoʻshing.",
+    "builtIn": "doimiy",
+    "newDepartment": "Yangi boʻlim",
+    "departmentExample": "Masalan: Fizioterapiya",
+    "confirmDeleteDepartment": "«{{name}}» boʻlimi oʻchirilsinmi?",
+    "department": "Boʻlim",
+    "departmentHint": "Guruh qaysi boʻlimda koʻrinishi: Konsultatsiyalar, Laboratoriya yoki siz qoʻshgan boʻlim.",
+    "labDeptHint": "Laboratoriya tahlillari. Tahlil narxlarini laboratoriya oʻz boʻlimida qoʻyadi.",
+    "addDepartment": "Qoʻshish"
   },
   "agents": {
     "title": "Agentlar",

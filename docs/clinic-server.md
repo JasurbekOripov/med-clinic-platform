@@ -136,6 +136,8 @@ number, patient, services, total, paid or the amount still owed); typing searche
 returning patient is always found. Enter or a click opens the patient. `GET /api/v1/visits/search` (same permissions, so doctors, lab and nurses never get unpaid
 visits); text search goes through `PatientQueries.matching`.
 
+Price list departments (owner, 2026-12-17: "consultations, lab tests and other services are mixed up"): each group sits in one department: **Konsultatsiyalar** and **Laboratoriya** are built in, the Admin adds others (Fizioterapiya, UZI, ...; `service_department`, `GET/POST/PUT/DELETE /api/v1/catalog/departments`, only an empty one can be deleted); a group in none is listed under "Boshqa xizmatlar". `service_group.area` (LAB, CONSULTATION, DEPARTMENT + `department_id`); a group the lab prices a section in is always LAB (`LabPriceList.category`; V38 starts the groups already linked to a lab section there). The menu's "Narxlar" opens a dropdown of the departments plus the discounts (`/prices?d=LAB|CONSULTATION|OTHER|<id>|discounts`); a new service in Konsultatsiyalar starts with an own price per doctor. Reception's service picker shows the departments with something to sell as tabs; typing still searches all of them.
+
 M2 decisions (owner, 2026-11): consultation price differs per doctor, lab price is the same for everyone; one queue per
 doctor/room with daily ticket numbers; pay first, then the patient appears in the queue (basic cashier in M2: take
 payment, receipt; shifts, refunds and debts in M5); one discount per visit chosen from the Admin's list; no automatic

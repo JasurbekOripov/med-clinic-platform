@@ -54,7 +54,9 @@ import type {
   Role,
   RowValue,
   SampleLabel,
+  ServiceDepartment,
   ServiceGroup,
+  ServiceGroupRequest,
   ServiceItem,
   ServiceRequest,
   Settings,
@@ -98,6 +100,7 @@ export const keys = {
   visitSearch: (params: object) => ["visits", "search", params] as const,
   patient: (id: string) => ["patient", id] as const,
   serviceGroups: ["catalog", "groups"] as const,
+  serviceDepartments: ["catalog", "departments"] as const,
   services: ["catalog", "services"] as const,
   doctors: ["catalog", "doctors"] as const,
   discounts: ["catalog", "discounts"] as const,
@@ -448,6 +451,11 @@ export function useServiceGroups() {
   return useQuery({ queryKey: keys.serviceGroups, queryFn: () => http.get<ServiceGroup[]>("/api/v1/catalog/groups") });
 }
 
+/** The Admin's own price list departments (Laboratoriya and Konsultatsiyalar are built in, not listed). */
+export function useServiceDepartments(enabled = true) {
+  return useQuery({ queryKey: keys.serviceDepartments, queryFn: () => http.get<ServiceDepartment[]>("/api/v1/catalog/departments"), enabled });
+}
+
 export function useServices() {
   return useQuery({ queryKey: keys.services, queryFn: () => http.get<ServiceItem[]>("/api/v1/catalog/services") });
 }
@@ -475,8 +483,9 @@ function useCatalogMutation<B, R>(path: string, prefix: string = "catalog", also
   return { save, remove };
 }
 
-export const useServiceGroupMutations = () =>
-  useCatalogMutation<{ name: string; sortOrder: number; version?: number }, ServiceGroup>("/api/v1/catalog/groups");
+export const useServiceGroupMutations = () => useCatalogMutation<ServiceGroupRequest, ServiceGroup>("/api/v1/catalog/groups");
+export const useServiceDepartmentMutations = () =>
+  useCatalogMutation<{ name: string; sortOrder: number; version?: number }, ServiceDepartment>("/api/v1/catalog/departments");
 export const useServiceMutations = () => useCatalogMutation<ServiceRequest, ServiceItem>("/api/v1/catalog/services");
 export const useDiscountMutations = () => useCatalogMutation<DiscountTypeRequest, DiscountType>("/api/v1/catalog/discounts");
 

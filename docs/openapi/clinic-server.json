@@ -1557,6 +1557,69 @@
         }
       }
     },
+    "/api/v1/catalog/departments/{id}" : {
+      "put" : {
+        "tags" : [ "catalog-controller" ],
+        "operationId" : "updateDepartment",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ServiceDepartmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ServiceDepartmentResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "catalog-controller" ],
+        "operationId" : "deleteDepartment",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "version",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/backups/settings" : {
       "put" : {
         "tags" : [ "backup-controller" ],
@@ -3700,6 +3763,53 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DiscountTypeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/departments" : {
+      "get" : {
+        "tags" : [ "catalog-controller" ],
+        "operationId" : "departments",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ServiceDepartmentResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "catalog-controller" ],
+        "operationId" : "createDepartment",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ServiceDepartmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ServiceDepartmentResponse"
                 }
               }
             }
@@ -7401,12 +7511,23 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "area" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "LAB", "CONSULTATION", "DEPARTMENT" ]
+          },
+          "departmentId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "noDepartment" : {
+            "type" : "boolean"
+          },
           "version" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           }
         },
-        "required" : [ "sortOrder" ]
+        "required" : [ "noDepartment", "sortOrder" ]
       },
       "ServiceGroupResponse" : {
         "type" : "object",
@@ -7421,6 +7542,14 @@
           "sortOrder" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "area" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "LAB", "CONSULTATION", "DEPARTMENT" ]
+          },
+          "departmentId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
           },
           "version" : {
             "type" : "integer",
@@ -7474,6 +7603,46 @@
           }
         },
         "required" : [ "active", "id", "name", "percent", "version" ]
+      },
+      "ServiceDepartmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "sortOrder" ]
+      },
+      "ServiceDepartmentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "name", "sortOrder", "version" ]
       },
       "BackupSettingsRequest" : {
         "type" : "object",
@@ -10367,10 +10536,10 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
-          "token" : {
+          "parameterName" : {
             "type" : "string"
           },
-          "parameterName" : {
+          "token" : {
             "type" : "string"
           },
           "headerName" : {
