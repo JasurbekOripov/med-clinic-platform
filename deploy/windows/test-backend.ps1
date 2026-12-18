@@ -1,9 +1,11 @@
-# Runs the Clinic Server backend tests on a Windows PC without Docker (such as the clinic server itself): starts a
-# throwaway PostgreSQL 17 cluster with the PostgreSQL binaries the clinic installer ships, on its own port and folder,
-# runs the tests against it and stops it again. The clinic's own database (MedClinicDB) is never touched.
+# Runs the Clinic Server backend tests (or, with -Project vendor, the Vendor Platform's) on a Windows PC without
+# Docker (such as the clinic server itself): starts a throwaway PostgreSQL 17 cluster with the PostgreSQL binaries the
+# clinic installer ships, on its own port and folder, runs the tests against it and stops it again. The clinic's own
+# database (MedClinicDB) is never touched.
 #
 #   powershell -ExecutionPolicy Bypass -File deploy\windows\test-backend.ps1
 #   powershell -ExecutionPolicy Bypass -File deploy\windows\test-backend.ps1 -Tests '*Lab*'
+#   powershell -ExecutionPolicy Bypass -File deploy\windows\test-backend.ps1 -Project vendor
 #
 # Needs JDK 21 (JAVA_HOME). The cluster lives in %TEMP%\medclinic-pgtest and is wiped on every run.
 # Plain ASCII on purpose (Windows PowerShell 5.1).
@@ -11,6 +13,7 @@ param(
     [string]$PgBin = 'C:\Program Files\MedClinic\pgsql\bin',
     [int]$Port = 55432,
     [string]$Tests,
+    [ValidateSet('clinic', 'vendor')][string]$Project = 'clinic',
     [string]$DataDir = (Join-Path $env:TEMP 'medclinic-pgtest')
 )
 # Continue: PowerShell 5.1 turns a native tool's stderr (pg_ctl's "no server running") into a fatal error under Stop;
@@ -37,19 +40,23 @@ $serverLog = Join-Path $env:TEMP 'medclinic-pgtest.log'
 cmd /c "`"$pgCtl`" start -D `"$DataDir`" -w -l `"$serverLog`" -o `"-p $Port -c listen_addresses=127.0.0.1`" > `"$ctlLog`" 2>&1"
 if ($LASTEXITCODE -ne 0) { Get-Content $ctlLog; throw 'PostgreSQL did not start' }
 try {
-    & (Join-Path $PgBin 'psql.exe') -h 127.0.0.1 -p $Port -U test -d postgres -q -c 'create database clinic_test' | Out-Null
+    & (Join-Path $PgBin 'psql.exe') -h 127.0.0.1 -p $Port -U test -d postgres -q -c "create database ${Project}_test" | Out-Null
     $env:CLINIC_TEST_EXTERNAL_DB = 'true'
-    $env:SPRING_DATASOURCE_URL = "jdbc:postgresql://127.0.0.1:$Port/clinic_test"
+    $env:VENDOR_TEST_EXTERNAL_DB = 'true'
+    $env:SPRING_DATASOURCE_URL = "jdbc:postgresql://127.0.0.1:$Port/${Project}_test"
     $env:SPRING_DATASOURCE_USERNAME = 'test'
     $env:SPRING_DATASOURCE_PASSWORD = 'test'
-    $gradleArgs = @(':clinic-server:backend:test', '--continue')
+    # UTC like CI: the JDBC driver gives each connection the JVM's time zone, and some tests read timestamps as text.
+    $env:JAVA_TOOL_OPTIONS = '-Duser.timezone=UTC'
+    $module = if ($Project -eq 'vendor') { 'vendor-platform' } else { 'clinic-server' }
+    $gradleArgs = @(":$module`:backend:test", '--continue')
     if ($Tests) { $gradleArgs += @('--tests', $Tests) }
     Write-Host "==> Backend tests ($(if ($Tests) { $Tests } else { 'all' }))"
     Push-Location $root
     try { & .\gradlew.bat @gradleArgs; $code = $LASTEXITCODE } finally { Pop-Location }
-    Write-Host "==> Report: $root\clinic-server\backend\build\reports\tests\test\index.html"
+    Write-Host "==> Report: $root\$module\backend\build\reports\tests\test\index.html"
 } finally {
     & $pgCtl stop -D $DataDir -m fast | Out-Null
-    Remove-Item Env:CLINIC_TEST_EXTERNAL_DB, Env:SPRING_DATASOURCE_URL, Env:SPRING_DATASOURCE_USERNAME, Env:SPRING_DATASOURCE_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Item Env:JAVA_TOOL_OPTIONS, Env:CLINIC_TEST_EXTERNAL_DB, Env:VENDOR_TEST_EXTERNAL_DB, Env:SPRING_DATASOURCE_URL, Env:SPRING_DATASOURCE_USERNAME, Env:SPRING_DATASOURCE_PASSWORD -ErrorAction SilentlyContinue
 }
 exit $code

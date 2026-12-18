@@ -50,11 +50,18 @@ Owner's decisions (2026-12):
   instead of the data. Unlocking is a fresh sign-in (new session). Found on the first clinic server: before this, a
   page reload skipped the lock.
   The lock request is retried, and the browser remembers who locked it until they sign in again, so a reload before
-  the request reached the server (network drop, server restarting) still starts on the lock screen. Open: the lock
-  starts from the browser's idle timer, so a session left with the tab closed is not locked by the server; locking
-  idle sessions on the server too would need a decision on what counts as activity.
-- Open: how the vendor resets the **Admin's** password if the owner forgets it (signed one-time code from the vendor
-  console, a tool on the clinic server, or both) — not decided yet.
+  the request reached the server (network drop, server restarting) still starts on the lock screen.
+  **The server also locks on its own** (owner's decision, 2026-12-18): a session that sent no request for the idle
+  minutes plus 2 minutes is locked at its next request (tab closed, PC asleep). Any API request counts as activity;
+  an open console asks for the license status every minute while visible, so only the browser's own timer (mouse and
+  keyboard) locks an open tab. The last activity is kept in the session (`clinic.lastActivityAt`).
+- **A forgotten Admin password is set from the vendor** (owner's decision, 2026-12-18: the owner is older; the vendor
+  types the new password and tells him, and he is **not** asked to change it). Vendor console → clinic → branch →
+  "Admin paroli": login + new password. The vendor keeps only its bcrypt hash; the branch's server receives it with
+  its next heartbeat (about a minute while online), sets it on that login if it is an **active Admin**, ends that
+  Admin's sessions, audits `staff.password_reset` (actor "vendor") and answers `APPLIED`, `UNKNOWN_LOGIN`, `NOT_ADMIN`
+  or `INVALID`; the vendor then forgets the hash. Other staff are not reset this way (the Admin does that).
+  A server that is offline gets it when it reconnects.
 
 ## 3. Payment rules (apply to all modules)
 
@@ -67,6 +74,8 @@ Owner's decisions (2026-12):
 4. Reception may change or remove a service **only while it is unpaid** (with reason, audited).
 5. After payment: only the Admin can cancel a service and refund (reason required, audited). Cashier and Reception
    cannot cancel or refund.
+6. **A payment already taken is never edited** (owner's decision, 2026-12-18): a wrong amount is corrected by a
+   refund and a new payment, so the receipt, the shift totals and the audit trail stay as they happened.
 
 ## 4. License behaviour in the clinic
 
@@ -523,7 +532,9 @@ Kept deliberately simple: one list of items (name, unit, minimum), each with a b
 - **Permission** `SALARY_MANAGE` (Admin by default) for reading and changing: pay is private.
 - Shows only the agreed amounts: no tax/INPS withholding. Advances are not taken from the cash drawer automatically
   (the cashier records the cash expense as today).
-- ASSUMPTION (ask the clinic): days are calendar days, so days off (e.g. Sundays) are paid.
+- **No work-day accounting** (owner's decision, 2026-12-18): staff have a monthly contract; days off, holidays and
+  sick leave are not tracked and never reduce the pay. Only a month someone joined or left part-way is counted by
+  calendar days (above).
 
 ## 22. Windows installer (2026-12)
 

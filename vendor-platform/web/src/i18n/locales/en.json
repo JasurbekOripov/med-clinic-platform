@@ -178,7 +178,8 @@
     "confirmSuspend": "Suspend branch {{name}}?",
     "confirmArchive": "Archive branch {{name}}?",
     "confirmRestore": "Restore branch {{name}}?",
-    "confirmDelete": "Delete branch {{name}}? Its server will be disconnected."
+    "confirmDelete": "Delete branch {{name}}? Its server will be disconnected.",
+    "adminPassword": "Admin password"
   },
   "pairing": {
     "title": "Connect clinic server — {{branch}}",
@@ -361,6 +362,28 @@
       "below_current_branches": "The clinic already has {{current}} branches",
       "positive_or_zero": "Must not be negative",
       "invalid": "Invalid value"
+    },
+    "admin_password": {
+      "not_open": "This request is already finished"
+    }
+  },
+  "adminPassword": {
+    "title": "Admin password — {{branch}}",
+    "hint": "If the clinic owner forgot the Admin password, type a new one here. The server picks it up within a minute (when online); the owner does not have to change it.",
+    "login": "Admin login",
+    "password": "New password (at least 4 characters)",
+    "send": "Set",
+    "sent": "Sent: the server picks it up at its next check-in",
+    "history": "Recent requests",
+    "empty": "No requests yet",
+    "status": {
+      "WAITING": "Not picked up yet",
+      "DELIVERED": "Picked up by the server",
+      "APPLIED": "Set",
+      "UNKNOWN_LOGIN": "No such login",
+      "NOT_ADMIN": "Not an active Admin",
+      "INVALID": "Refused by the server",
+      "CANCELLED": "Cancelled"
     }
   }
 }

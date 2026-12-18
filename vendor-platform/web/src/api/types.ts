@@ -14,6 +14,7 @@ export type LicenseTermsRequest = S["LicenseTermsRequest"];
 export type LicenseCatalog = S["LicenseCatalogResponse"];
 export type PairingCode = S["PairingCodeResponse"];
 export type Device = S["DeviceResponse"];
+export type AdminPasswordReset = S["AdminPasswordResetResponse"];
 export type ServerOverview = S["ServerOverviewResponse"];
 export type ServerRow = S["ServerRowResponse"];
 export type Alert = S["AlertResponse"];
@@ -59,6 +60,7 @@ export type Permission =
   | "LICENSE_MANAGE"
   | "DEVICE_PAIR"
   | "DEVICE_REVOKE"
+  | "CLINIC_ADMIN_PASSWORD"
   | "MONITORING_VIEW"
   | "STAFF_MANAGE"
   | "AUDIT_VIEW";

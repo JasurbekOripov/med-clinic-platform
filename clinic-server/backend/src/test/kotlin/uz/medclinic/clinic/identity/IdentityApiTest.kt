@@ -148,6 +148,34 @@ class IdentityApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `a session quiet for longer than the idle minutes is locked by the server - the tab was closed, say`() {
+        createStaff("reception", RoleTemplate.RECEPTION)
+        val session = login("reception")
+        mockMvc.get("/api/v1/patients") { with(session.apply()) }.andExpect { status { isOk() } }
+
+        // An open console asks something every minute, so a working day never trips the server's lock.
+        repeat(15) {
+            clock.advance(java.time.Duration.ofMinutes(1))
+            mockMvc.get("/api/v1/license/status") { with(session.apply()) }.andExpect { status { isOk() } }
+        }
+        mockMvc.get("/api/v1/patients") { with(session.apply()) }.andExpect { status { isOk() } }
+
+        // Tab closed: nothing for the idle minutes (10) plus the 2-minute margin, and the next request is locked.
+        clock.advance(java.time.Duration.ofMinutes(13))
+        mockMvc.get("/api/v1/patients") { with(session.apply()) }.andExpect {
+            status { isEqualTo(423) }
+            jsonPath("$.code") { value("auth.screen_locked") }
+        }
+        mockMvc.get("/api/v1/auth/me") { with(session.apply()) }.andExpect { jsonPath("$.locked") { value(true) } }
+
+        // Who-am-I first after a long sleep locks as well, so the page opens on the lock screen.
+        val other = login("reception")
+        mockMvc.get("/api/v1/patients") { with(other.apply()) }.andExpect { status { isOk() } }
+        clock.advance(java.time.Duration.ofMinutes(13))
+        mockMvc.get("/api/v1/auth/me") { with(other.apply()) }.andExpect { jsonPath("$.locked") { value(true) } }
+    }
+
+    @Test
     fun `receptionist and cashier cannot manage staff or see the audit log`() {
         val reception = createStaff("reception", RoleTemplate.RECEPTION)
         val cashier = createStaff("cashier", RoleTemplate.CASHIER)

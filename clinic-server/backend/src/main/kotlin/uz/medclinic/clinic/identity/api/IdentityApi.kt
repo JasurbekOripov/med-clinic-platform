@@ -14,6 +14,16 @@ interface IdentitySetup {
     fun createFirstAdmin(fullName: String, login: String, password: String, vendorSupportPassword: String?): UUID
 }
 
+enum class AdminPasswordOutcome { APPLIED, UNKNOWN_LOGIN, NOT_ADMIN, INVALID }
+
+/**
+ * The owner forgot the Admin password and the vendor set a new one (owner's decision, 2026-12-18). It arrives as a
+ * bcrypt hash with the heartbeat; the Admin is not asked to change it.
+ */
+interface AdminPasswordRecovery {
+    fun setAdminPasswordHash(login: String, passwordHash: String): AdminPasswordOutcome
+}
+
 data class NewStaff(val login: String, val fullName: String, val position: String?, val phone: String?, val roleId: UUID)
 
 data class CreatedStaff(val id: UUID, val login: String, val fullName: String, val temporaryPassword: String)

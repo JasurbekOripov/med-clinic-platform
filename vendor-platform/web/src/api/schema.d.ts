@@ -276,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/branches/{branchId}/admin-password-resets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/password": {
         parameters: {
             query?: never;
@@ -324,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin-password-resets/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/device/v1/pairing/claim": {
         parameters: {
             query?: never;
@@ -350,6 +382,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["heartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/device/v1/admin-password-resets/{id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["result"];
         delete?: never;
         options?: never;
         head?: never;
@@ -745,6 +793,29 @@ export interface components {
             claimedDeviceId?: string | null;
             code?: string | null;
         };
+        AdminPasswordResetRequest: {
+            login?: string | null;
+            password?: string | null;
+        };
+        AdminPasswordResetResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branchId: string;
+            login: string;
+            /** @enum {string} */
+            state: "WAITING" | "DELIVERED" | "FINISHED" | "CANCELLED";
+            /** @enum {string|null} */
+            outcome?: "APPLIED" | "UNKNOWN_LOGIN" | "NOT_ADMIN" | "INVALID" | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            deliveredAt?: string | null;
+            /** Format: date-time */
+            finishedAt?: string | null;
+            /** Format: date-time */
+            cancelledAt?: string | null;
+        };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
@@ -781,6 +852,8 @@ export interface components {
             /** Format: int32 */
             heartbeatIntervalSeconds: number;
             licenseFile?: string | null;
+            clinicName?: string | null;
+            branchName?: string | null;
         };
         BackupInfo: {
             /** Format: date-time */
@@ -821,18 +894,29 @@ export interface components {
             /** Format: uuid */
             installedLicenseId?: string | null;
         };
+        AdminPasswordReset: {
+            /** Format: uuid */
+            id: string;
+            login: string;
+            passwordHash: string;
+        };
         HeartbeatResponse: {
             /** Format: date-time */
             serverTime: string;
             /** Format: int32 */
             nextHeartbeatInSeconds: number;
             license: components["schemas"]["LicenseSyncInfo"];
+            adminPasswordReset?: components["schemas"]["AdminPasswordReset"] | null;
         };
         LicenseSyncInfo: {
             /** Format: uuid */
             currentLicenseId?: string | null;
             /** @enum {string} */
             installedLicenseStatus: "CURRENT" | "SUPERSEDED" | "REVOKED" | "UNKNOWN" | "NONE";
+        };
+        AdminPasswordResetResult: {
+            /** @enum {string} */
+            outcome: "APPLIED" | "UNKNOWN_LOGIN" | "NOT_ADMIN" | "INVALID";
         };
         PageResponseStaffResponse: {
             items: components["schemas"]["StaffResponse"][];
@@ -940,8 +1024,8 @@ export interface components {
         };
         CsrfToken: {
             token: string;
-            parameterName: string;
             headerName: string;
+            parameterName: string;
         };
         CsrfResponse: {
             headerName: string;
@@ -1644,6 +1728,54 @@ export interface operations {
             };
         };
     };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPasswordResetResponse"][];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPasswordResetResponse"];
+                };
+            };
+        };
+    };
     changePassword: {
         parameters: {
             query?: never;
@@ -1710,6 +1842,28 @@ export interface operations {
             };
         };
     };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPasswordResetResponse"];
+                };
+            };
+        };
+    };
     claim: {
         parameters: {
             query?: never;
@@ -1755,6 +1909,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["HeartbeatResponse"];
                 };
+            };
+        };
+    };
+    result: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPasswordResetResult"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

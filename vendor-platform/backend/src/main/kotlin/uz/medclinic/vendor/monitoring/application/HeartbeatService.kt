@@ -2,6 +2,7 @@ package uz.medclinic.vendor.monitoring.application
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import uz.medclinic.vendor.devices.api.AdminPasswordResets
 import uz.medclinic.vendor.devices.api.AuthenticatedDevice
 import uz.medclinic.vendor.devices.api.DeviceQueries
 import uz.medclinic.vendor.licensing.api.LicenseQueries
@@ -29,6 +30,7 @@ class HeartbeatService(
     private val properties: MonitoringProperties,
     private val clock: Clock,
     private val devices: DeviceQueries,
+    private val adminPasswords: AdminPasswordResets,
 ) {
     /** Idempotent by `heartbeatId`: a retried heartbeat is acknowledged without being applied twice. */
     @Transactional
@@ -60,7 +62,7 @@ class HeartbeatService(
             alerts.resolve(device.deviceId, setOf(AlertType.SERVER_OFFLINE), now)
             alerts.reconcile(target, HealthRules.HEALTH_TYPES, HealthRules.evaluate(health, properties.thresholds, now), now)
         }
-        return HeartbeatResponse(now, devices.heartbeatIntervalSeconds(), licenseSync(device, request))
+        return HeartbeatResponse(now, devices.heartbeatIntervalSeconds(), licenseSync(device, request), adminPasswords.pendingFor(device))
     }
 
     private fun licenseSync(device: AuthenticatedDevice, request: HeartbeatRequest): LicenseSyncInfo {

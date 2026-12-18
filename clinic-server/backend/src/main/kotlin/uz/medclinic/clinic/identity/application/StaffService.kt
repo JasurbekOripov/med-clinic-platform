@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import uz.medclinic.clinic.audit.api.AuditEvent
 import uz.medclinic.clinic.audit.api.AuditRecorder
+import uz.medclinic.clinic.identity.api.AdminPasswordOutcome
+import uz.medclinic.clinic.identity.api.AdminPasswordRecovery
 import uz.medclinic.clinic.identity.domain.PasswordPolicy
 import uz.medclinic.clinic.identity.domain.Role
 import uz.medclinic.clinic.identity.domain.RoleRepository
@@ -28,6 +30,8 @@ import uz.medclinic.platform.domain.Text
 import uz.medclinic.platform.domain.ValidationException
 import uz.medclinic.platform.domain.VersionConflictException
 import uz.medclinic.platform.security.CurrentActor
+import uz.medclinic.platform.security.ActorType
+import uz.medclinic.platform.security.SimpleActor
 import java.time.Clock
 import java.util.UUID
 
@@ -68,7 +72,7 @@ class StaffService(
     private val sessions: SessionTerminator,
     private val license: LicenseLimits,
     private val clock: Clock,
-) {
+) : AdminPasswordRecovery {
     @Transactional(readOnly = true)
     fun search(filter: StaffFilter, page: PageQuery): Page<StaffMember> = staff.search(filter.copy(query = Text.clean(filter.query)), page)
 
@@ -183,6 +187,23 @@ class StaffService(
         return updated
     }
 
+    /**
+     * A new password from the vendor for an active Admin (see [AdminPasswordRecovery]). Applying the same hash again
+     * (the answer to the vendor was lost and it came again) changes nothing.
+     */
+    @Transactional
+    override fun setAdminPasswordHash(login: String, passwordHash: String): AdminPasswordOutcome {
+        if (!VENDOR_HASH.matches(passwordHash)) return AdminPasswordOutcome.INVALID
+        val member = staff.findByLogin(StaffLogin.normalise(login)) ?: return AdminPasswordOutcome.UNKNOWN_LOGIN
+        if (!member.active || roles.findById(member.roleId)?.template != RoleTemplate.ADMIN) return AdminPasswordOutcome.NOT_ADMIN
+        if (member.passwordHash == passwordHash) return AdminPasswordOutcome.APPLIED
+        val now = clock.instant()
+        staff.update(member.copy(passwordHash = passwordHash, mustChangePassword = false, passwordChangedAt = now, updatedAt = now))
+        audit.record(AuditEvent("staff.password_reset", ENTITY, member.id, after = mapOf("by" to "vendor"), actor = VENDOR))
+        sessions.terminateAll(member.id)
+        return AdminPasswordOutcome.APPLIED
+    }
+
     @Transactional(readOnly = true)
     fun signature(id: UUID): Pair<ByteArray, String> = staff.signature(id) ?: throw NotFoundException("signature", id)
 
@@ -227,5 +248,9 @@ class StaffService(
 
     private companion object {
         const val ENTITY = "staff"
+
+        /** Spring Security's delegating bcrypt format, cost 10 to 14, as the vendor sends it. */
+        val VENDOR_HASH = Regex("""^\{bcrypt\}\$2[aby]\$1[0-4]\$[./A-Za-z0-9]{53}$""")
+        val VENDOR = SimpleActor(ActorType.SYSTEM, null, "vendor")
     }
 }

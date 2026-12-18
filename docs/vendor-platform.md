@@ -68,6 +68,7 @@ Khorezm, Namangan, Navoi, Samarkand, Surkhandarya, Syrdarya, Tashkent region, Ta
 | `LICENSE_MANAGE` (issue, renew, revoke) | ✔ | |
 | `DEVICE_PAIR` (create/cancel pairing codes) | ✔ | ✔ |
 | `DEVICE_REVOKE` | ✔ | |
+| `CLINIC_ADMIN_PASSWORD` (set a clinic server's Admin password) | ✔ | |
 | `MONITORING_VIEW` | ✔ | ✔ |
 | `STAFF_MANAGE` | ✔ | |
 | `AUDIT_VIEW` | ✔ | |
@@ -99,6 +100,7 @@ Role → permission mapping lives in code for V1 (two fixed roles); every endpoi
 | `GET /license-catalog` | LICENSE_VIEW | known module codes and grace-day limits for the UI |
 | `GET/POST /branches/{id}/pairing-codes`, `POST /pairing-codes/{id}/cancel` | DEVICE_PAIR | POST returns the plain code once |
 | `GET /branches/{id}/devices`, `POST /devices/{id}/revoke` | MONITORING_VIEW / DEVICE_REVOKE | |
+| `GET/POST /branches/{id}/admin-password-resets`, `POST /admin-password-resets/{id}/cancel` | CLINIC_ADMIN_PASSWORD | `{login, password}`; a newer one replaces one still waiting; responses never carry the password or hash |
 | `GET /monitoring/servers?status=&q=` | MONITORING_VIEW | one row per active device + branches never paired |
 | `GET /monitoring/alerts?open=` | MONITORING_VIEW | |
 | `GET /audit?entityType=&entityId=&actorId=&from=&to=` | AUDIT_VIEW | |
@@ -204,6 +206,17 @@ Response:
 - When `currentLicenseId ≠ installedLicenseId`, the Clinic Server downloads it: `GET /license` → `.lic` file
   (404 `license.none` if the clinic has none). This makes renewals automatic.
 - Extension point: later the response gets `commands` (e.g. update available) — clients ignore unknown fields.
+
+### Admin password set by the vendor (2026-12-18)
+
+The clinic owner forgot the Admin password: vendor staff with `CLINIC_ADMIN_PASSWORD` type a login and a new
+password (4+ characters, the clinic's own rule) for one branch. Only its bcrypt hash is stored
+(`admin_password_reset`), and only until that branch's server answers. The heartbeat response then carries
+`"adminPasswordReset": {"id", "login", "passwordHash": "{bcrypt}$2a$10$…"}` (state `DELIVERED`); the server sets it
+on that login if it is an active Admin and answers `POST /admin-password-resets/{id}/result` `{"outcome":
+"APPLIED | UNKNOWN_LOGIN | NOT_ADMIN | INVALID"}` (204; another branch's server gets 404; a repeated answer changes
+nothing). The hash is then cleared. Audited: `admin_password_reset.created / cancelled / finished` (the last by the
+device). Patient data is not involved.
 
 ### Server status and alerts
 

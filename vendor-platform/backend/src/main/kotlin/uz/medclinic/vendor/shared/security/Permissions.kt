@@ -12,6 +12,7 @@ enum class Permission {
     LICENSE_MANAGE,
     DEVICE_PAIR,
     DEVICE_REVOKE,
+    CLINIC_ADMIN_PASSWORD,
     MONITORING_VIEW,
     STAFF_MANAGE,
     AUDIT_VIEW,
@@ -25,6 +26,7 @@ object Permissions {
     const val HAS_LICENSE_MANAGE = "hasAuthority('LICENSE_MANAGE')"
     const val HAS_DEVICE_PAIR = "hasAuthority('DEVICE_PAIR')"
     const val HAS_DEVICE_REVOKE = "hasAuthority('DEVICE_REVOKE')"
+    const val HAS_CLINIC_ADMIN_PASSWORD = "hasAuthority('CLINIC_ADMIN_PASSWORD')"
     const val HAS_MONITORING_VIEW = "hasAuthority('MONITORING_VIEW')"
     const val HAS_STAFF_MANAGE = "hasAuthority('STAFF_MANAGE')"
     const val HAS_AUDIT_VIEW = "hasAuthority('AUDIT_VIEW')"

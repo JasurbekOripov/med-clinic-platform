@@ -22,6 +22,9 @@ installers (clinic and vendor) with HTTPS on the LAN, update and rollback.
 **Owner's decisions:** live queue only, no appointment booking; no payment integration (the cashier records
 cash, card or transfer); staff passwords are typed by the Admin, min 4 characters, not forced to change;
 the idle lock is enforced by the server; `gradlew.bat` local line-ending changes are not committed (owner, 2026-12-14).
+2026-12-18: a forgotten Admin password is set from the vendor console (not forced to change); the server also locks
+sessions quiet for the idle minutes (tab closed); a payment already taken is never edited (refund + new payment);
+salary is a monthly contract, days off / holidays / sick leave are not tracked. Details in `docs/clinic-server.md` §2, §3, §21.
 
 **Run it:**
 - Locally (Docker): `docker compose -f deploy/local/docker-compose.yml up --build` — see `deploy/local/README.md`.
@@ -30,11 +33,6 @@ the idle lock is enforced by the server; `gradlew.bat` local line-ending changes
   `docs/clinic-server.md` §22; vendor on Windows in `deploy/vendor/README.md`.
 
 **Open questions (ask the owner, don't decide):**
-- How the vendor resets a clinic Admin's password if the owner forgets it: signed one-time code from the vendor
-  console, a tool on the clinic server, or both.
-- Server-side idle lock for sessions whose tab was closed before the idle timer fired (`docs/clinic-server.md` §2).
-- Changing the amount of a payment already taken (not built).
-- Salary: are days off paid (calendar days assumed)?
 - Not built yet: Print Agent, automatic updates and offsite backups from the Vendor Platform.
 - Legal checks: fiscal receipts, patient consent wording, record retention, image signatures, vendor support consent.
 
@@ -70,8 +68,8 @@ Read `docs/ARCHITECTURE.md` (system rules) and the component doc (`docs/vendor-p
 ### Commands
 - Backend + libs tests (Docker needed for Testcontainers): `./gradlew test`
 - Clinic backend tests on Windows without Docker (e.g. the clinic server): `deploy\windows\test-backend.ps1` (throwaway
-  PostgreSQL from the installed clinic's binaries, own port; `-Tests '*Lab*'` to narrow). `DumpRunnerTest` needs a shell
-  (`fake-pg-dump.sh`) and fails on Windows.
+  PostgreSQL from the installed clinic's binaries, own port, JVM in UTC; `-Tests '*Lab*'` to narrow; `-Project vendor` for the
+  Vendor Platform). `DumpRunnerTest` needs a shell (`fake-pg-dump.sh`) and is skipped on Windows.
 - Web (pnpm workspace at the repo root): `pnpm install` once, then `pnpm -r test` / `pnpm -r typecheck`;
   per app `cd vendor-platform/web && pnpm dev` (proxies /api to :8080) / `pnpm build`
 - Shared web UI lives in `libs/web-ui` (imported as `@medclinic/web-ui/...`); shared Spring code in `libs/spring-support`

@@ -178,7 +178,8 @@
     "confirmSuspend": "{{name}} filiali toʻxtatilsinmi?",
     "confirmArchive": "{{name}} filiali arxivlansinmi?",
     "confirmRestore": "{{name}} filiali tiklansinmi?",
-    "confirmDelete": "{{name}} filiali oʻchirilsinmi? Uning serveri uziladi."
+    "confirmDelete": "{{name}} filiali oʻchirilsinmi? Uning serveri uziladi.",
+    "adminPassword": "Admin paroli"
   },
   "pairing": {
     "title": "Klinika serverini ulash — {{branch}}",
@@ -361,6 +362,28 @@
       "below_current_branches": "Klinikada allaqachon {{current}} ta filial bor",
       "positive_or_zero": "Manfiy boʻlmasligi kerak",
       "invalid": "Notoʻgʻri qiymat"
+    },
+    "admin_password": {
+      "not_open": "Bu soʻrov allaqachon yakunlangan"
+    }
+  },
+  "adminPassword": {
+    "title": "Admin paroli — {{branch}}",
+    "hint": "Klinika egasi Admin parolini unutgan boʻlsa, yangisini shu yerda kiriting. Server uni bir daqiqa ichida oladi (internetga ulangan boʻlsa); egasi parolni almashtirishi shart emas.",
+    "login": "Admin logini",
+    "password": "Yangi parol (kamida 4 belgi)",
+    "send": "Oʻrnatish",
+    "sent": "Yuborildi: server uni keyingi ulanishda oladi",
+    "history": "Soʻnggi soʻrovlar",
+    "empty": "Hali soʻrov yoʻq",
+    "status": {
+      "WAITING": "Server hali olmadi",
+      "DELIVERED": "Serverga yetdi",
+      "APPLIED": "Oʻrnatildi",
+      "UNKNOWN_LOGIN": "Bunday login yoʻq",
+      "NOT_ADMIN": "Bu login faol Admin emas",
+      "INVALID": "Server qabul qilmadi",
+      "CANCELLED": "Bekor qilingan"
     }
   }
 }

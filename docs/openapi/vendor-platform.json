@@ -916,6 +916,71 @@
         }
       }
     },
+    "/api/v1/branches/{branchId}/admin-password-resets" : {
+      "get" : {
+        "tags" : [ "admin-password-controller" ],
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "name" : "branchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminPasswordResetResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "admin-password-controller" ],
+        "operationId" : "create_2",
+        "parameters" : [ {
+          "name" : "branchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminPasswordResetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminPasswordResetResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/password" : {
       "post" : {
         "tags" : [ "auth-controller" ],
@@ -983,6 +1048,33 @@
         }
       }
     },
+    "/api/v1/admin-password-resets/{id}/cancel" : {
+      "post" : {
+        "tags" : [ "admin-password-controller" ],
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminPasswordResetResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/device/v1/pairing/claim" : {
       "post" : {
         "tags" : [ "device-api-controller" ],
@@ -1035,6 +1127,36 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/device/v1/admin-password-resets/{id}/result" : {
+      "post" : {
+        "tags" : [ "admin-password-device-controller" ],
+        "operationId" : "result",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminPasswordResetResult"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -1931,6 +2053,58 @@
         },
         "required" : [ "branchId", "createdAt", "expiresAt", "id", "state" ]
       },
+      "AdminPasswordResetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "login" : {
+            "type" : [ "string", "null" ]
+          },
+          "password" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "AdminPasswordResetResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "login" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "DELIVERED", "FINISHED", "CANCELLED" ]
+          },
+          "outcome" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "APPLIED", "UNKNOWN_LOGIN", "NOT_ADMIN", "INVALID" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "deliveredAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "finishedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "cancelledAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "branchId", "createdAt", "id", "login", "state" ]
+      },
       "ChangePasswordRequest" : {
         "type" : "object",
         "properties" : {
@@ -2151,6 +2325,22 @@
         },
         "required" : [ "appVersion", "disks", "heartbeatId", "sentAt", "uptimeSeconds" ]
       },
+      "AdminPasswordReset" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "login" : {
+            "type" : "string"
+          },
+          "passwordHash" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "login", "passwordHash" ]
+      },
       "HeartbeatResponse" : {
         "type" : "object",
         "properties" : {
@@ -2164,6 +2354,13 @@
           },
           "license" : {
             "$ref" : "#/components/schemas/LicenseSyncInfo"
+          },
+          "adminPasswordReset" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AdminPasswordReset"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
         "required" : [ "license", "nextHeartbeatInSeconds", "serverTime" ]
@@ -2181,6 +2378,16 @@
           }
         },
         "required" : [ "installedLicenseStatus" ]
+      },
+      "AdminPasswordResetResult" : {
+        "type" : "object",
+        "properties" : {
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "APPLIED", "UNKNOWN_LOGIN", "NOT_ADMIN", "INVALID" ]
+          }
+        },
+        "required" : [ "outcome" ]
       },
       "PageResponseStaffResponse" : {
         "type" : "object",

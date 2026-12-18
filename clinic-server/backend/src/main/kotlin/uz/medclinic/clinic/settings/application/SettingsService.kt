@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import uz.medclinic.clinic.audit.api.AuditEvent
 import uz.medclinic.clinic.audit.api.AuditRecorder
+import uz.medclinic.clinic.settings.api.IdleLockSettings
 import uz.medclinic.clinic.settings.api.SettingsSetup
 import uz.medclinic.clinic.settings.domain.ClinicSettings
 import uz.medclinic.clinic.settings.domain.LogoImage
@@ -11,6 +12,8 @@ import uz.medclinic.clinic.settings.infrastructure.JdbcSettingsRepository
 import uz.medclinic.clinic.shared.ClinicContext
 import uz.medclinic.platform.domain.NotFoundException
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 
 @Service
 class SettingsService(
@@ -18,7 +21,19 @@ class SettingsService(
     private val clinic: ClinicContext,
     private val audit: AuditRecorder,
     private val clock: Clock,
-) : SettingsSetup {
+) : SettingsSetup, IdleLockSettings {
+    /** Minutes and when they were read: the server-side idle lock asks on every request. */
+    @Volatile
+    private var idleCache: Pair<Int, Instant>? = null
+
+    override fun idleLockMinutes(): Int {
+        val now = clock.instant()
+        idleCache?.let { (minutes, at) -> if (Duration.between(at, now).abs() < IDLE_CACHE) return minutes }
+        val minutes = repository.find()?.idleLockMinutes ?: ClinicSettings.DEFAULT_IDLE_LOCK_MINUTES
+        idleCache = minutes to now
+        return minutes
+    }
+
     @Transactional
     override fun initialise(clinicName: String) {
         if (repository.insertIfMissing(clinic.current(), clinicName.take(200), clock.instant())) {
@@ -38,6 +53,7 @@ class SettingsService(
         val before = get()
         repository.update(edit, version, clock.instant())
         val after = get()
+        idleCache = null
         audit.record(AuditEvent("settings.updated", ENTITY, null, before = snapshot(before), after = snapshot(after)))
         return after
     }
@@ -68,5 +84,6 @@ class SettingsService(
 
     private companion object {
         const val ENTITY = "settings"
+        val IDLE_CACHE: Duration = Duration.ofSeconds(30)
     }
 }

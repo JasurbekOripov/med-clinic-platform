@@ -44,8 +44,19 @@ object ScreenLock {
     fun lock(request: HttpServletRequest) = request.getSession(true).setAttribute(SESSION_ATTRIBUTE, true)
 }
 
-class ScreenLockFilter(private val problems: ProblemWriter) : OncePerRequestFilter() {
+/**
+ * Also locks on the server alone (owner's decision, 2026-12-18): a session that sent nothing for the clinic's idle
+ * minutes plus [GRACE] is locked at its next request — e.g. the tab was closed, or the PC slept, before the browser's
+ * timer fired. Any API request counts as activity: an open console asks for the license status every minute (only
+ * while the tab is visible), and the browser's own timer locks an open tab whose user is away.
+ */
+class ScreenLockFilter(
+    private val problems: ProblemWriter,
+    private val idleMinutes: () -> Int,
+    private val clock: Clock,
+) : OncePerRequestFilter() {
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, chain: FilterChain) {
+        if (currentStaff() != null && request.requestURI.startsWith("/api/")) trackActivity(request)
         if (currentStaff() != null && request.requestURI.startsWith("/api/") && request.requestURI !in ALLOWED &&
             ScreenLock.isLocked(request)
         ) {
@@ -55,10 +66,30 @@ class ScreenLockFilter(private val problems: ProblemWriter) : OncePerRequestFilt
         chain.doFilter(request, response)
     }
 
-    private companion object {
+    private fun trackActivity(request: HttpServletRequest) {
+        val session = request.getSession(false) ?: return
+        if (ScreenLock.isLocked(request)) return
+        val now = clock.millis()
+        val last = session.getAttribute(LAST_ACTIVITY) as? Long
+        val limit = Duration.ofMinutes(idleMinutes().toLong()).plus(GRACE).toMillis()
+        when {
+            last != null && now - last > limit -> ScreenLock.lock(request)
+            last == null || now - last >= WRITE_EVERY.toMillis() -> session.setAttribute(LAST_ACTIVITY, now)
+        }
+    }
+
+    companion object {
+        const val LAST_ACTIVITY = "clinic.lastActivityAt"
+
+        /** More than the console's one-minute license check, so an open, visible tab never trips the server lock. */
+        val GRACE: Duration = Duration.ofMinutes(2)
+
+        /** Fewer session writes: the activity time only needs minute precision. */
+        private val WRITE_EVERY: Duration = Duration.ofSeconds(20)
+
         // The setup status is read before anything else on every page load: refused, a reload showed only the error
         // instead of the lock screen (2026-12-17).
-        val ALLOWED = setOf(
+        private val ALLOWED = setOf(
             "/api/v1/auth/me", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/lock", "/api/v1/auth/csrf",
             "/api/v1/license/status", "/api/v1/settings/public", "/api/v1/settings/logo", "/api/v1/setup/status",
         )

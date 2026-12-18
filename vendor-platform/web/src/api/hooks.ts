@@ -7,6 +7,7 @@ import type {
   BranchRequest,
   Clinic,
   ClinicRequest,
+  AdminPasswordReset,
   Device,
   License,
   LicenseCatalog,
@@ -30,6 +31,7 @@ export const keys = {
   licenses: (clinicId: string) => ["clinic", clinicId, "licenses"] as const,
   pairingCodes: (branchId: string) => ["branch", branchId, "pairing-codes"] as const,
   devices: (branchId: string) => ["branch", branchId, "devices"] as const,
+  adminPasswords: (branchId: string) => ["branch", branchId, "admin-passwords"] as const,
   servers: (params: object) => ["monitoring", "servers", params] as const,
   alerts: (params: object) => ["monitoring", "alerts", params] as const,
   staff: (params: object) => ["staff", params] as const,
@@ -207,6 +209,34 @@ export function useRevokeDevice(branchId: string) {
     mutationFn: ({ id, version, reason }: { id: string; version: number; reason: string }) =>
       http.post<Device>(`/api/v1/devices/${id}/revoke`, { version, reason }),
     onSuccess: () => invalidate(["branch", branchId], ["monitoring"]),
+  });
+}
+
+// ---------- a clinic Admin's forgotten password ----------
+
+export function useAdminPasswordResets(branchId: string, enabled = true) {
+  return useQuery({
+    queryKey: keys.adminPasswords(branchId),
+    queryFn: () => http.get<AdminPasswordReset[]>(`/api/v1/branches/${branchId}/admin-password-resets`),
+    enabled,
+    // Shows when the clinic server picked it up (it asks every minute).
+    refetchInterval: 15_000,
+  });
+}
+
+export function useSetAdminPassword(branchId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (body: { login: string; password: string }) => http.post<AdminPasswordReset>(`/api/v1/branches/${branchId}/admin-password-resets`, body),
+    onSuccess: () => invalidate(["branch", branchId, "admin-passwords"]),
+  });
+}
+
+export function useCancelAdminPassword(branchId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (id: string) => http.post<AdminPasswordReset>(`/api/v1/admin-password-resets/${id}/cancel`),
+    onSuccess: () => invalidate(["branch", branchId, "admin-passwords"]),
   });
 }
 

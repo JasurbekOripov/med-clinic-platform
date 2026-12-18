@@ -44,6 +44,8 @@ data class HeartbeatResponse(
     val serverTime: Instant,
     val nextHeartbeatInSeconds: Int,
     val license: LicenseSyncInfo,
+    /** A new Admin password set by the vendor, waiting for this server; null when none. */
+    val adminPasswordReset: AdminPasswordReset? = null,
 )
 
 /** Tells the Clinic Server whether its installed license is still the current one. */

@@ -4,6 +4,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.boot.info.BuildProperties
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
+import uz.medclinic.clinic.identity.api.AdminPasswordRecovery
 import uz.medclinic.clinic.vendorlink.VendorLinkProperties
 import uz.medclinic.clinic.vendorlink.domain.ClockGuard
 import uz.medclinic.clinic.vendorlink.infrastructure.ErrorCounter
@@ -12,6 +13,9 @@ import uz.medclinic.clinic.shared.SecretCipher
 import uz.medclinic.clinic.vendorlink.infrastructure.VendorClient
 import uz.medclinic.common.Ids
 import uz.medclinic.platform.domain.DomainException
+import uz.medclinic.vendorprotocol.AdminPasswordOutcome
+import uz.medclinic.vendorprotocol.AdminPasswordReset
+import uz.medclinic.vendorprotocol.AdminPasswordResetResult
 import uz.medclinic.vendorprotocol.DiskUsage
 import uz.medclinic.vendorprotocol.ErrorCounters
 import uz.medclinic.vendorprotocol.HeartbeatRequest
@@ -32,6 +36,7 @@ class HeartbeatService(
     private val repository: JdbcInstallationRepository,
     private val installation: InstallationService,
     private val licenses: LicenseService,
+    private val adminPasswords: AdminPasswordRecovery,
     private val client: VendorClient,
     private val cipher: SecretCipher,
     private val errors: ErrorCounter,
@@ -74,7 +79,19 @@ class HeartbeatService(
             repository.trustTime(clock.instant())
         }
         syncLicense(current.vendorUrl, token, request.installedLicenseId, response)
+        response.adminPasswordReset?.let { applyAdminPassword(current.vendorUrl, token, it) }
         return true
+    }
+
+    /**
+     * The vendor set a new Admin password (the owner forgot it). Applied, then answered; if the answer is lost the
+     * vendor sends it again and applying the same hash twice changes nothing. Never logs the hash.
+     */
+    private fun applyAdminPassword(vendorUrl: String, token: String, reset: AdminPasswordReset) {
+        runCatching {
+            val outcome = adminPasswords.setAdminPasswordHash(reset.login, reset.passwordHash)
+            client.adminPasswordResult(vendorUrl, token, reset.id, AdminPasswordResetResult(AdminPasswordOutcome.valueOf(outcome.name)))
+        }.onFailure { log.warn("Could not apply or confirm the Admin password set by the vendor: {}", it.javaClass.simpleName) }
     }
 
     private fun syncLicense(vendorUrl: String, token: String, installedId: java.util.UUID?, response: HeartbeatResponse) {

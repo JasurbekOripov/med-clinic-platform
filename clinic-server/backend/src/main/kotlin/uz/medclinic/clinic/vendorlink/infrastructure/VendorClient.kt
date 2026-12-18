@@ -11,6 +11,7 @@ import org.springframework.web.client.RestClientResponseException
 import tools.jackson.databind.json.JsonMapper
 import uz.medclinic.clinic.vendorlink.VendorLinkProperties
 import uz.medclinic.platform.domain.DomainException
+import uz.medclinic.vendorprotocol.AdminPasswordResetResult
 import uz.medclinic.vendorprotocol.DeviceApi
 import uz.medclinic.vendorprotocol.HeartbeatRequest
 import uz.medclinic.vendorprotocol.HeartbeatResponse
@@ -45,6 +46,13 @@ class VendorClient(private val properties: VendorLinkProperties, private val map
     fun license(baseUrl: String, token: String): ByteArray = call {
         client(baseUrl).get().uri(DeviceApi.LICENSE_PATH).header(HttpHeaders.AUTHORIZATION, bearer(token))
             .retrieve().body(ByteArray::class.java)!!
+    }
+
+    fun adminPasswordResult(baseUrl: String, token: String, id: java.util.UUID, result: AdminPasswordResetResult) {
+        call {
+            client(baseUrl).post().uri(DeviceApi.adminPasswordResultPath(id)).header(HttpHeaders.AUTHORIZATION, bearer(token)).body(result)
+                .retrieve().toBodilessEntity()
+        }
     }
 
     private fun bearer(token: String) = "${DeviceApi.AUTHORIZATION_SCHEME} $token"

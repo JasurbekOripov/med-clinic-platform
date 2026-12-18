@@ -1,4 +1,4 @@
-import { Monitor, Pencil, Plug, Plus } from "lucide-react";
+import { KeyRound, Monitor, Pencil, Plug, Plus } from "lucide-react";
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,7 @@ import { usePermissions } from "@/features/auth/permissions";
 import { fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { formatPhone } from "@medclinic/web-ui/lib/format";
 import { formatPhoneInput, isEmptyPhone, isValidUzPhone } from "@medclinic/web-ui/lib/phone";
+import { AdminPasswordDialog } from "./AdminPasswordDialog";
 import { DevicesDialog, PairingDialog } from "./PairingDialog";
 import { StatusActions } from "./StatusActions";
 
@@ -29,6 +30,7 @@ export function BranchesPanel({ clinic }: { clinic: Clinic }) {
   const [editing, setEditing] = React.useState<Branch | "new" | null>(null);
   const [pairing, setPairing] = React.useState<Branch | null>(null);
   const [devices, setDevices] = React.useState<Branch | null>(null);
+  const [adminPassword, setAdminPassword] = React.useState<Branch | null>(null);
   const clinicArchived = clinic.status === "ARCHIVED";
 
   return (
@@ -80,6 +82,11 @@ export function BranchesPanel({ clinic }: { clinic: Clinic }) {
                         <Monitor /> {t("branches.devices")}
                       </Button>
                     )}
+                    {can("CLINIC_ADMIN_PASSWORD") && b.status !== "ARCHIVED" && !clinicArchived && (
+                      <Button size="sm" variant="secondary" onClick={() => setAdminPassword(b)}>
+                        <KeyRound /> {t("branches.adminPassword")}
+                      </Button>
+                    )}
                     {can("CLINIC_EDIT") && b.status !== "ARCHIVED" && !clinicArchived && (
                       <Button size="sm" variant="secondary" onClick={() => setEditing(b)} aria-label={t("common.edit")}>
                         <Pencil />
@@ -105,6 +112,7 @@ export function BranchesPanel({ clinic }: { clinic: Clinic }) {
       <BranchFormDialog clinicId={clinic.id} branch={editing === "new" ? undefined : (editing ?? undefined)} open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} />
       {pairing && <PairingDialog branch={pairing} open onOpenChange={(o) => !o && setPairing(null)} />}
       {devices && <DevicesDialog branch={devices} open onOpenChange={(o) => !o && setDevices(null)} />}
+      {adminPassword && <AdminPasswordDialog branch={adminPassword} open onOpenChange={(o) => !o && setAdminPassword(null)} />}
     </Card>
   );
 }

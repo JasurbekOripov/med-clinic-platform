@@ -35,6 +35,11 @@ data class DeviceInfo(
     val lastSeenAt: Instant?,
 )
 
+/** A new Admin password waiting for this server (sent with the heartbeat answer), or null. */
+interface AdminPasswordResets {
+    fun pendingFor(device: AuthenticatedDevice): uz.medclinic.vendorprotocol.AdminPasswordReset?
+}
+
 interface DeviceQueries {
     fun activeDevices(): List<DeviceInfo>
     fun isActive(deviceId: UUID): Boolean

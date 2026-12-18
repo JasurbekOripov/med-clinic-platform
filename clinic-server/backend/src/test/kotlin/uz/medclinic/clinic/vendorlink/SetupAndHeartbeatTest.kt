@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import uz.medclinic.clinic.identity.domain.RoleTemplate
 import uz.medclinic.clinic.support.FakeVendor
 import uz.medclinic.clinic.support.IntegrationTest
 import uz.medclinic.clinic.support.TestLicenses
@@ -99,6 +100,51 @@ class SetupAndHeartbeatTest : IntegrationTest() {
         assertThat(sent.authorization).isEqualTo("Bearer dvt1_test")
         assertThat(body(sent.body).path("installedLicenseId").asString()).isEqualTo(license1.licenseId.toString())
         mockMvc.get("/api/v1/license/status") { with(asStaff(createStaff())) }.andExpect { jsonPath("$.maxUsers") { value(99) } }
+    }
+
+    @Test
+    fun `the vendor sets a new Admin password - it arrives with the heartbeat, the old one and its sessions stop`() {
+        pairClinic(license1, vendorUrl = vendor.url)
+        createStaff("owner", password = "old-pass")
+        createStaff("nurse", RoleTemplate.NURSE)
+        val oldSession = login("owner", "old-pass")
+        val resetId = UUID.randomUUID()
+        var offered = """{"id":"$resetId","login":"Owner","passwordHash":"${passwordEncoder.encode("yangi1")}"}"""
+        vendor.on("POST", "/api/device/v1/heartbeats") {
+            FakeVendor.Reply(200, """{"serverTime":"${clock.instant()}","nextHeartbeatInSeconds":60,"license":{"currentLicenseId":"${license1.licenseId}","installedLicenseStatus":"CURRENT"},"adminPasswordReset":$offered}""")
+        }
+        vendor.on("POST", "/api/device/v1/admin-password-resets/$resetId/result") { FakeVendor.Reply(204, "") }
+
+        assertThat(heartbeat.beat()).isTrue()
+
+        val answer = vendor.calls.last { it.path.endsWith("/result") }
+        assertThat(body(answer.body).path("outcome").asString()).isEqualTo("APPLIED")
+        assertThat(answer.authorization).isEqualTo("Bearer dvt1_test")
+        // Not forced to change it: the owner just signs in.
+        mockMvc.get("/api/v1/auth/me") { with(oldSession.apply()) }.andExpect { status { isUnauthorized() } }
+        login("owner", "yangi1")
+        mockMvc.post("/api/v1/auth/login") {
+            with(anonymousCsrf()); contentType = MediaType.APPLICATION_JSON
+            content = """{"login":"owner","password":"old-pass"}"""
+        }.andExpect { status { isUnauthorized() } }
+        mockMvc.get("/api/v1/auth/me") { with(login("owner", "yangi1").apply()) }.andExpect { jsonPath("$.mustChangePassword") { value(false) } }
+
+        // The answer got lost and the same password comes again: nothing changes, the new sign-in stays.
+        val kept = login("owner", "yangi1")
+        heartbeat.beat()
+        mockMvc.get("/api/v1/auth/me") { with(kept.apply()) }.andExpect { status { isOk() } }
+
+        // Only an active Admin's password is set from the vendor; nothing else is accepted.
+        offered = """{"id":"$resetId","login":"nurse","passwordHash":"${passwordEncoder.encode("yangi1")}"}"""
+        heartbeat.beat()
+        assertThat(body(vendor.calls.last { it.path.endsWith("/result") }.body).path("outcome").asString()).isEqualTo("NOT_ADMIN")
+        offered = """{"id":"$resetId","login":"nobody","passwordHash":"${passwordEncoder.encode("yangi1")}"}"""
+        heartbeat.beat()
+        assertThat(body(vendor.calls.last { it.path.endsWith("/result") }.body).path("outcome").asString()).isEqualTo("UNKNOWN_LOGIN")
+        offered = """{"id":"$resetId","login":"owner","passwordHash":"{noop}yangi2"}"""
+        heartbeat.beat()
+        assertThat(body(vendor.calls.last { it.path.endsWith("/result") }.body).path("outcome").asString()).isEqualTo("INVALID")
+        login("owner", "yangi1")
     }
 
     @Test
