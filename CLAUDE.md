@@ -24,7 +24,7 @@ cash, card or transfer); staff passwords are typed by the Admin, min 4 character
 the idle lock is enforced by the server; `gradlew.bat` local line-ending changes are not committed (owner, 2026-12-14).
 2026-12-18: a forgotten Admin password is set from the vendor console (not forced to change); the server also locks
 sessions quiet for the idle minutes (tab closed); a payment already taken is never edited (refund + new payment);
-salary is a monthly contract, days off / holidays / sick leave are not tracked. Details in `docs/clinic-server.md` §2, §3, §21.
+salary is a monthly contract, days off / holidays / sick leave are not tracked; 2026-12-19: a month someone joined or left part-way is paid by calendar days. Details in `docs/clinic-server.md` §2, §3, §21.
 
 **Run it:**
 - Locally (Docker): `docker compose -f deploy/local/docker-compose.yml up --build` — see `deploy/local/README.md`.

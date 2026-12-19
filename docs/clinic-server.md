@@ -513,7 +513,7 @@ Kept deliberately simple: one list of items (name, unit, minimum), each with a b
 
 - **Fixed monthly pay is the default**: each person has one agreed monthly amount ("Kelishilgan oylik"), 0 until the
   Admin sets it.
-- **Paid for the days worked**: the month's fixed pay = agreed × days worked ÷ days in the month (half up), counted
+- **Paid for the days worked** (owner's decision, 2026-12-19, for a month someone joined or left part-way): the month's fixed pay = agreed × days worked ÷ days in the month (half up), counted
   from the registration date and stopping on deactivation; re-activation starts a new period. Employment periods are
   kept in `staff_employment` by a trigger on `staff`, so they cannot drift from the staff record. The sheet shows
   "days/days in month" under the amount when it is not a full month.
