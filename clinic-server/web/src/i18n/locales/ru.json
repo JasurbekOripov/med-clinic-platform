@@ -868,8 +868,11 @@
       "paid": "Оплачено",
       "unpaid": "Не оплачено: {{amount}} сум",
       "nothing": "Нет услуг",
-      "total": "Итого"
-    }
+      "total": "Итого",
+      "registered": "Зарегистрированы в эти дни: {{count}}",
+      "registeredMore": "и ещё {{count}} — найдите через поиск"
+    },
+    "registeredOn": "Зарегистрирован: {{date}}"
   },
   "catalog": {
     "title": "Прайс-лист",

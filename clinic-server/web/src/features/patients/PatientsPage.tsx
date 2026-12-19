@@ -11,7 +11,7 @@ import { formatDate, formatDateTime, formatPhone, todayInTashkent } from "@medcl
 import { formatAmount } from "@medclinic/web-ui/lib/money";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import { usePatients, useVisitSearch } from "@/api/hooks";
-import type { VisitListItem, VisitSort } from "@/api/types";
+import type { Patient, VisitListItem, VisitSort } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 import { ageOn } from "./age";
 import { PatientDialog } from "./PatientDialog";
@@ -49,6 +49,11 @@ export function PatientsPage() {
 
   const patients = usePatients({ q: q || undefined, page });
   const visits = useVisitSearch(searchOf(filters, "", page), byVisits);
+  // Patients registered on the chosen days, visit or not (owner, 2026-12-19: "registered today" must show today).
+  // Only with dates alone: payment and amount filters are about visits.
+  const byRegistration = byVisits && Boolean(filters.from || filters.to) && !filters.payment && filters.minAmount == null && filters.maxAmount == null;
+  const registered = usePatients({ page: 0, registeredFrom: filters.from || undefined, registeredTo: filters.to || undefined }, byRegistration);
+  const registeredItems = byRegistration ? (registered.data?.items ?? []) : [];
   const current = byVisits ? visits : patients;
   const patientItems = patients.data?.items ?? [];
   const visitItems = visits.data?.items ?? [];
@@ -147,7 +152,25 @@ export function PatientsPage() {
         ) : current.error ? (
           <ErrorState error={current.error} onRetry={() => void current.refetch()} />
         ) : byVisits ? (
-          visitItems.length === 0 ? (
+          <>
+          {registeredItems.length > 0 && (
+            <div className="border-b border-border">
+              <div className="px-5 pt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t("patients.filters.registered", { count: registered.data?.totalItems ?? registeredItems.length })}
+              </div>
+              <ul className="divide-y divide-border p-2" aria-label={t("patients.filters.registered", { count: registeredItems.length })}>
+                {registeredItems.map((p) => (
+                  <li key={p.id}>
+                    <PatientRow patient={p} selected={false} onHover={() => undefined} onOpen={() => navigate(`/patients/${p.id}`)} />
+                  </li>
+                ))}
+              </ul>
+              {(registered.data?.totalItems ?? 0) > registeredItems.length && (
+                <p className="px-5 pb-3 text-xs text-muted-foreground">{t("patients.filters.registeredMore", { count: (registered.data?.totalItems ?? 0) - registeredItems.length })}</p>
+              )}
+            </div>
+          )}
+          {visitItems.length === 0 ? (
             <EmptyState text={t("patients.filters.empty")} />
           ) : (
             <>
@@ -161,7 +184,8 @@ export function PatientsPage() {
               </ul>
               <Pagination page={page} totalPages={visits.data?.totalPages ?? 1} onPage={setPage} />
             </>
-          )
+          )}
+          </>
         ) : patientItems.length === 0 ? (
           <EmptyState text={t("patients.empty")} action={canCreate ? <p className="text-sm">{t("patients.emptyHint")}</p> : undefined} />
         ) : (
@@ -170,28 +194,7 @@ export function PatientsPage() {
             <ul className={cn("divide-y divide-border p-2", patients.isFetching && "opacity-70")} role="listbox" aria-label={t("patients.title")}>
               {patientItems.map((p, i) => (
                 <li key={p.id} role="option" aria-selected={i === active}>
-                  <button
-                    type="button"
-                    onMouseEnter={() => setActive(i)}
-                    onClick={() => navigate(`/patients/${p.id}`)}
-                    className={cn(
-                      "flex w-full items-center gap-4 rounded-lg px-4 py-3 text-left transition-colors",
-                      i === active ? "bg-primary/10" : "hover:bg-muted",
-                    )}
-                  >
-                    <div className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", p.gender === "FEMALE" ? "bg-rose-100 text-rose-700" : "bg-sky-100 text-sky-700")}>
-                      <UserRound className="size-5" aria-hidden />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-base font-medium">{p.fullName}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {formatDate(p.birthDate)} · {t("patients.age", { count: ageOn(p.birthDate) })} · {formatPhone(p.phone)}
-                      </div>
-                    </div>
-                    <div className="text-right text-sm text-muted-foreground">
-                      {t("patients.card")} <span className="font-mono font-semibold text-foreground">{p.cardNo}</span>
-                    </div>
-                  </button>
+                  <PatientRow patient={p} selected={i === active} onHover={() => setActive(i)} onOpen={() => navigate(`/patients/${p.id}`)} />
                 </li>
               ))}
             </ul>
@@ -201,6 +204,35 @@ export function PatientsPage() {
       </Card>
       <PatientDialog open={creating} onOpenChange={setCreating} initialSearch={q} />
     </>
+  );
+}
+
+/** One patient: name, birth date and age, phone; card number and the day the card was opened (registration). */
+function PatientRow({ patient: p, selected, onHover, onOpen }: { patient: Patient; selected: boolean; onHover: () => void; onOpen: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onMouseEnter={onHover}
+      onClick={onOpen}
+      className={cn("flex w-full items-center gap-4 rounded-lg px-4 py-3 text-left transition-colors", selected ? "bg-primary/10" : "hover:bg-muted")}
+    >
+      <div className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", p.gender === "FEMALE" ? "bg-rose-100 text-rose-700" : "bg-sky-100 text-sky-700")}>
+        <UserRound className="size-5" aria-hidden />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-base font-medium">{p.fullName}</div>
+        <div className="text-sm text-muted-foreground">
+          {formatDate(p.birthDate)} · {t("patients.age", { count: ageOn(p.birthDate) })} · {formatPhone(p.phone)}
+        </div>
+      </div>
+      <div className="text-right text-sm text-muted-foreground">
+        <div>
+          {t("patients.card")} <span className="font-mono font-semibold text-foreground">{p.cardNo}</span>
+        </div>
+        <div className="text-xs">{t("patients.registeredOn", { date: formatDateTime(p.createdAt) })}</div>
+      </div>
+    </button>
   );
 }
 

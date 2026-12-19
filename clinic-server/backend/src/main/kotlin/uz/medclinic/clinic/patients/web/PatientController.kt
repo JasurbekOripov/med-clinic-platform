@@ -3,6 +3,7 @@ package uz.medclinic.clinic.patients.web
 import jakarta.validation.Valid
 import jakarta.validation.constraints.PositiveOrZero
 import jakarta.validation.constraints.Size
+import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
@@ -77,8 +78,13 @@ data class PatientRequest(
 class PatientController(private val patients: PatientService, private val views: PatientViewLog) {
     @GetMapping
     @PreAuthorize(Permissions.HAS_PATIENT_VIEW)
-    fun search(@RequestParam(required = false) q: String?, @RequestParam(required = false) page: Int?, @RequestParam(required = false) size: Int?) =
-        PageResponse.of(patients.search(q, PageQuery.of(page, size)), ::PatientResponse)
+    fun search(
+        @RequestParam(required = false) q: String?,
+        @RequestParam(required = false) page: Int?,
+        @RequestParam(required = false) size: Int?,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) registeredFrom: LocalDate?,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) registeredTo: LocalDate?,
+    ) = PageResponse.of(patients.search(q, PageQuery.of(page, size), registeredFrom, registeredTo), ::PatientResponse)
 
     @GetMapping("/{id}")
     @PreAuthorize(Permissions.HAS_PATIENT_VIEW)

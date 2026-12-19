@@ -36,8 +36,12 @@ class PatientService(
     fun today(): LocalDate = TashkentTime.dateOf(clock.instant())
 
     @Transactional(readOnly = true)
-    fun search(text: String?, page: PageQuery): Page<Patient> {
-        val (items, total) = patients.search(PatientSearch.parse(text), page.offset, page.size)
+    fun search(text: String?, page: PageQuery, from: LocalDate? = null, to: LocalDate? = null): Page<Patient> {
+        // Registration days (Tashkent calendar), both ends included; an open end is unbounded.
+        val registered = if (from == null && to == null) null
+        else (from?.let(TashkentTime::startOfDay) ?: java.time.Instant.EPOCH) to
+            (to?.let(TashkentTime::endOfDayExclusive) ?: java.time.Instant.parse("9999-01-01T00:00:00Z"))
+        val (items, total) = patients.search(PatientSearch.parse(text), page.offset, page.size, registered)
         return Page(items, page.page, page.size, total)
     }
 

@@ -98,7 +98,8 @@ interface PatientRepository {
     fun findById(id: UUID): Patient?
     fun findAllById(ids: Collection<UUID>): List<Patient>
     fun countCreated(from: Instant, to: Instant): Int
-    fun search(query: PatientSearch, offset: Long, limit: Int): Pair<List<Patient>, Long>
+    /** [registered]: only patients registered in [from, to) (newest first when nothing is typed). */
+    fun search(query: PatientSearch, offset: Long, limit: Int, registered: Pair<java.time.Instant, java.time.Instant>? = null): Pair<List<Patient>, Long>
     fun update(patient: Patient): Patient
     fun duplicates(details: PatientDetails, excludeId: UUID?): List<DuplicateCandidate>
 }

@@ -3842,9 +3842,9 @@ export interface components {
             /** Format: int64 */
             expenses: number;
             /** Format: int64 */
-            net: number;
-            /** Format: int64 */
             income: number;
+            /** Format: int64 */
+            net: number;
         };
         OperationCounts: {
             /** Format: int32 */
@@ -4090,8 +4090,8 @@ export interface components {
         };
         CsrfToken: {
             token: string;
-            headerName: string;
             parameterName: string;
+            headerName: string;
         };
         CsrfResponse: {
             headerName: string;
@@ -6083,6 +6083,8 @@ export interface operations {
                 q?: string;
                 page?: number;
                 size?: number;
+                registeredFrom?: string;
+                registeredTo?: string;
             };
             header?: never;
             path?: never;

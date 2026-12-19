@@ -868,8 +868,11 @@
       "paid": "Toʻlangan",
       "unpaid": "Toʻlanmagan: {{amount}} soʻm",
       "nothing": "Xizmat yoʻq",
-      "total": "Jami"
-    }
+      "total": "Jami",
+      "registered": "Shu kunlarda roʻyxatdan oʻtganlar: {{count}}",
+      "registeredMore": "va yana {{count}} ta — qidiruvdan toping"
+    },
+    "registeredOn": "Roʻyxatga olingan: {{date}}"
   },
   "catalog": {
     "title": "Narxlar roʻyxati",

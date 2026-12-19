@@ -2478,6 +2478,22 @@
             "type" : "integer",
             "format" : "int32"
           }
+        }, {
+          "name" : "registeredFrom",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "registeredTo",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -9915,11 +9931,11 @@
             "type" : "integer",
             "format" : "int64"
           },
-          "net" : {
+          "income" : {
             "type" : "integer",
             "format" : "int64"
           },
-          "income" : {
+          "net" : {
             "type" : "integer",
             "format" : "int64"
           }
@@ -10555,10 +10571,10 @@
           "token" : {
             "type" : "string"
           },
-          "headerName" : {
+          "parameterName" : {
             "type" : "string"
           },
-          "parameterName" : {
+          "headerName" : {
             "type" : "string"
           }
         },

@@ -17,7 +17,7 @@ import java.util.UUID
 /**
  * The clinic's lab forms shipped for the Windows server (deploy/windows/price-lists/lab-forms.json, loaded there by
  * add-lab-forms.ps1) must pass the server's own validation and pricing. This test sends them the way the script
- * does: each form inactive, then priced at 0 (the whole form, or each row marked "price").
+ * does: each form switched on, then priced at 0 (the whole form, or each row marked "price"); a test at 0 is off sale.
  */
 class LabFormsDataApiTest : IntegrationTest() {
     private val file = File("../../deploy/windows/price-lists/lab-forms.json")
@@ -57,14 +57,14 @@ class LabFormsDataApiTest : IntegrationTest() {
             r.path("norms").properties().forEach { (column, text) -> norms.put(columnIds.getValue(column), text.asString()) }
             if (r.path("price").asBoolean(false)) priced += id
         }
-        val body = json.createObjectNode().put("name", form.path("name").asString()).put("sectionId", sectionId).put("active", false)
+        val body = json.createObjectNode().put("name", form.path("name").asString()).put("sectionId", sectionId).put("active", true)
         body.set("rows", rows)
         body.set("columns", columns)
         return body to priced
     }
 
     @Test
-    fun `every shipped lab form is accepted and priced at 0, off sale until the lab switches it on`() {
+    fun `every shipped lab form is accepted and priced at 0, off sale until the Admin types a price`() {
         pairClinic()
         val admin = createStaff()
         val forms = body(file.readText()).path("forms").let { n -> (0 until n.size()).map { n[it] } }
@@ -77,23 +77,34 @@ class LabFormsDataApiTest : IntegrationTest() {
             val sectionId = sections.getOrPut(section) {
                 read(post("/api/v1/lab/sections", """{"name":${json.writeValueAsString(section)}}""", admin).andExpect { status { isCreated() } }).path("id").asString()
             }
-            val (request, _) = build(form, sectionId)
+            val (request, priced) = build(form, sectionId)
             val created = read(
                 post("/api/v1/lab/templates", json.writeValueAsString(request), admin).andExpect { status { isCreated() } },
             )
             assertThat(created.path("name").asString()).describedAs("form name").isEqualTo(form.path("name").asString())
             val prices = json.createObjectNode().put("version", created.path("version").asInt())
-            // One price per form (owner, 2026-12-16): every form is one test.
-            assertThat(form.path("price").asString()).describedAs("price of ${form.path("name").asString()}").isEqualTo("FORM")
-            prices.put("mode", "FORM").put("formPrice", 0)
-            expectedTests += 1
+            // As the paper price list (owner, 2026-12-19): the whole form as one test, or one test per marked row.
+            when (val mode = form.path("price").asString()) {
+                "FORM" -> {
+                    prices.put("mode", "FORM").put("formPrice", 0)
+                    expectedTests += 1
+                }
+                "ROWS" -> {
+                    assertThat(priced).describedAs("priced rows of ${form.path("name").asString()}").isNotEmpty
+                    prices.put("mode", "ROWS")
+                    val rowPrices = prices.putObject("rowPrices")
+                    priced.forEach { rowPrices.put(it, 0) }
+                    expectedTests += priced.size
+                }
+                else -> throw AssertionError("price of ${form.path("name").asString()}: $mode")
+            }
             put("/api/v1/lab/templates/${created.path("id").asString()}/prices", json.writeValueAsString(prices), admin)
                 .andExpect { status { isOk() } }
         }
 
         val templates = get("/api/v1/lab/templates", admin)
         assertThat(templates).hasSize(forms.size)
-        assertThat(templates).allSatisfy { assertThat(it.path("active").asBoolean()).isFalse() }
+        assertThat(templates).allSatisfy { assertThat(it.path("active").asBoolean()).isTrue() }
 
         val services = get("/api/v1/catalog/services", admin)
         assertThat(services).hasSize(expectedTests)

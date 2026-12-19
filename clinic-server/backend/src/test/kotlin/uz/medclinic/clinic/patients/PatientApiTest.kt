@@ -68,6 +68,28 @@ class PatientApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `patients registered on a day are listed by their registration date, without any visit`() {
+        create("Karimova", "Dilnoza", phone = "935556677")
+        clock.advance(java.time.Duration.ofDays(1))
+        create("Aliyev", "Vali", phone = "931112233")
+        val today = uz.medclinic.common.TashkentTime.dateOf(clock.instant()).toString()
+        val yesterday = uz.medclinic.common.TashkentTime.dateOf(clock.instant()).minusDays(1).toString()
+
+        fun registered(from: String, to: String, q: String? = null) = mockMvc.get("/api/v1/patients") {
+            param("registeredFrom", from); param("registeredTo", to); q?.let { param("q", it) }; with(asStaff(reception))
+        }
+        registered(today, today).andExpect {
+            jsonPath("$.totalItems") { value(1) }
+            jsonPath("$.items[0].firstName") { value("Vali") }
+        }
+        registered(yesterday, today).andExpect {
+            jsonPath("$.totalItems") { value(2) }
+            jsonPath("$.items[0].firstName") { value("Vali") }
+        }
+        registered(today, today, q = "Karimova").andExpect { jsonPath("$.totalItems") { value(0) } }
+    }
+
+    @Test
     fun `same name and birth date in another script is reported as a possible duplicate`() {
         create("Karimova", "Dilnoza", birth = "1990-01-05")
 

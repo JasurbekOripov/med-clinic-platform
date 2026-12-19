@@ -389,8 +389,10 @@ export function useAudit(params: { action?: string; entityType?: string; page: n
 
 // ---------- patients ----------
 
-export function usePatients(params: { q?: string; page: number }) {
+/** [registeredFrom]/[registeredTo]: only patients registered on those days (Tashkent), both included. */
+export function usePatients(params: { q?: string; page: number; registeredFrom?: string; registeredTo?: string }, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: keys.patients(params),
     queryFn: () => http.get<Page<Patient>>(`/api/v1/patients${query({ ...params, size: 30 })}`),
     placeholderData: keepPreviousData,

@@ -53,9 +53,12 @@ class JdbcPatientRepository(private val jdbc: JdbcClient, private val clinic: Cl
         jdbc.sql("select count(*) from patient where created_at >= :f and created_at < :t and deleted_at is null")
             .param("f", from.toDb()).param("t", to.toDb()).query(Int::class.java).single()
 
-    override fun search(query: PatientSearch, offset: Long, limit: Int): Pair<List<Patient>, Long> {
-        val (where, order, params) = when (query) {
-            PatientSearch.Recent -> Triple("true", "updated_at desc, id desc", emptyMap())
+    override fun search(
+        query: PatientSearch, offset: Long, limit: Int, registered: Pair<java.time.Instant, java.time.Instant>?,
+    ): Pair<List<Patient>, Long> {
+        val (match, order, matchParams) = when (query) {
+            PatientSearch.Recent ->
+                Triple("true", if (registered != null) "created_at desc, id desc" else "updated_at desc, id desc", emptyMap())
             is PatientSearch.ByCardOrPhone ->
                 if (query.digits.length < PatientSearch.MIN_PHONE_DIGITS) Triple("card_no = :card", "card_no", mapOf("card" to query.cardNo))
                 else Triple(
@@ -71,6 +74,9 @@ class JdbcPatientRepository(private val jdbc: JdbcClient, private val clinic: Cl
                 mapOf("key" to query.key, "contains" to likePattern(query.key)),
             )
         }
+        val where = if (registered == null) match else "$match and created_at >= :registeredFrom and created_at < :registeredTo"
+        val params = if (registered == null) matchParams
+        else matchParams + mapOf("registeredFrom" to registered.first.toDb(), "registeredTo" to registered.second.toDb())
         val total = jdbc.sql("select count(*) from patient where deleted_at is null and $where").params(params)
             .query(Long::class.java).single()
         val items = jdbc.sql("select * from patient where deleted_at is null and $where order by $order limit :limit offset :offset")
