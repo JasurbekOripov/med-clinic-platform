@@ -19,4 +19,12 @@ describe("withDefaults", () => {
     const rows = [row({ defaultText: "abs" }), row({ id: "r2" }), row({ id: "r3", kind: "NUMBER", defaultText: "abs" }), row({ id: "r4", defaultText: "  " })];
     expect(withDefaults(rows, [], { r1: { text: "bor" } })).toEqual({ r1: { text: "bor" } });
   });
+
+  it("fills abs where the norm is abs and the row has no default of its own", () => {
+    expect(withDefaults([row({ normalText: "abs" }), row({ id: "r2", normalText: "1-2" })], [], {})).toEqual({ r1: { text: "abs" } });
+    const columns = [{ id: "u" }, { id: "c" }];
+    const out = withDefaults([row({ columnNorms: { u: "abs", c: "2-4" } })], columns, {});
+    expect(out.r1).toEqual({ cells: { u: "abs" } });
+    expect(withDefaults([row({ normalText: "abs", defaultText: "yoʻq" })], [], {})).toEqual({ r1: { text: "yoʻq" } });
+  });
 });

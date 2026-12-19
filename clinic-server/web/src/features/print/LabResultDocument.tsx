@@ -64,12 +64,16 @@ export function LabResultDocument({ results, clinic }: { results: LabResult[]; c
 const stateOf = (t: (k: string) => string) => (r: LabResult): string | null =>
   r.state === "NONE" ? null : r.state === "CUSTOM" ? r.customState ?? null : t(`lab.stateName.${r.state}`);
 
-/** One test of the printout: its title, its table, the lab's comment and a correction note. */
+/**
+ * One test of the printout: its title, its table, the lab's comment and a correction note. It follows straight on
+ * from the patient table (owner, 2026-12-19: no empty space): a long test flows onto the next page row by row (the
+ * table head repeats there) instead of jumping whole to a new page; only the title is kept with the table.
+ */
 function TestBlock({ result }: { result: LabResult }) {
   const { t } = useTranslation();
   return (
-    <div className="break-inside-avoid-page">
-      <h1 className="mt-5 text-center font-sans text-[13pt] font-bold uppercase tracking-wide">
+    <div>
+      <h1 className="mt-5 break-after-avoid text-center font-sans text-[13pt] font-bold uppercase tracking-wide">
         {result.templateName ?? result.serviceName} <span className="font-semibold">({t("lab.results")})</span>
       </h1>
       {result.columns.length > 0 ? (
