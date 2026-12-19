@@ -1,3 +1,4 @@
+import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatDateTime } from "@medclinic/web-ui/lib/format";
 import { cn } from "@medclinic/web-ui/lib/utils";
@@ -15,6 +16,10 @@ import { A4Page, LetterheadHeader, SignatureFooter } from "./Letterhead";
  * [results] are the tests of one visit and one lab section, printed together (owner's decision, 2026-12-15: one print
  * for Bioximiya with its 2-3 tests): the patient table once, each test under its own title, and one signature per lab
  * worker who made them ready.
+ *
+ * One sheet (owner, 2026-12-19: "spermogram and smears printed with one button, on one sheet, smaller text"): the
+ * tests' part shrinks just enough for the whole printout to fit one A4 page, measured before printing; never below
+ * [MIN_SCALE], below which it flows onto a second page instead.
  */
 export function LabResultDocument({ results, clinic }: { results: LabResult[]; clinic: PrintSettings | undefined }) {
   const { t } = useTranslation();
@@ -39,6 +44,8 @@ export function LabResultDocument({ results, clinic }: { results: LabResult[]; c
   for (const r of results) if (r.readyByName && !signers.has(r.readyByName)) signers.set(r.readyByName, r);
   if (signers.size === 0) signers.set("", first);
   return (
+    <FitToPage>
+      {(testsRef, scale) => (
     <A4Page>
       <LetterheadHeader clinic={clinic} />
       <table className="mt-5 w-full border-collapse font-sans text-[10pt]">
@@ -51,14 +58,52 @@ export function LabResultDocument({ results, clinic }: { results: LabResult[]; c
           ))}
         </tbody>
       </table>
-      {results.map((result) => <TestBlock key={result.id} result={result} />)}
-      <p className="mt-3 font-sans text-[8.5pt] text-neutral-600">{t("lab.legend")}</p>
-      <div className="flex-1" />
+      <div ref={testsRef} style={scale < 1 ? { zoom: scale } : undefined}>
+        {results.map((result) => <TestBlock key={result.id} result={result} />)}
+        <p className="mt-3 font-sans text-[8.5pt] text-neutral-600">{t("lab.legend")}</p>
+      </div>
+      <div className="flex-1" data-print-spacer />
       {[...signers.values()].map((r) => (
         <SignatureFooter key={r.id} role={t("lab.performedBy")} name={r.readyByName} signatureUrl={`/api/v1/lab/results/${r.id}/signature`} clinic={clinic} />
       ))}
     </A4Page>
+      )}
+    </FitToPage>
   );
+}
+
+/** Smallest shrink of the tests (text about 6 pt): smaller would be hard to read, so the rest goes to page 2. */
+const MIN_SCALE = 0.6;
+/** One A4 page's content height, as A4Page sets it (297 mm − 2 × 15 mm, less 5 mm so rounding never spills over). */
+const PAGE_MM = 262;
+const MM = 96 / 25.4;
+
+/**
+ * Measures the printout once before it is printed (it is hidden on screen, so it is shown off-screen for that
+ * moment, before the browser paints) and returns the scale at which the tests' part lets everything fit one page.
+ */
+function FitToPage({ children }: { children: (testsRef: React.RefObject<HTMLDivElement | null>, scale: number) => React.ReactNode }) {
+  const testsRef = React.useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = React.useState(1);
+  React.useLayoutEffect(() => {
+    const tests = testsRef.current;
+    const article = tests?.closest("article");
+    const root = document.getElementById("print-root");
+    if (!tests || !article || !root) return;
+    const saved = root.getAttribute("style");
+    root.setAttribute("style", "display:block;position:fixed;left:-10000px;top:0;width:210mm;visibility:hidden");
+    try {
+      const spacer = article.querySelector<HTMLElement>("[data-print-spacer]");
+      const natural = article.getBoundingClientRect().height - (spacer?.getBoundingClientRect().height ?? 0);
+      const own = tests.getBoundingClientRect().height;
+      const room = (PAGE_MM - 5) * MM - (natural - own);
+      if (natural > (PAGE_MM - 5) * MM && own > 0 && room > 0) setScale(Math.max(MIN_SCALE, Math.min(1, room / own)));
+    } finally {
+      if (saved == null) root.removeAttribute("style");
+      else root.setAttribute("style", saved);
+    }
+  }, []);
+  return <>{children(testsRef, scale)}</>;
 }
 
 const stateOf = (t: (k: string) => string) => (r: LabResult): string | null =>
