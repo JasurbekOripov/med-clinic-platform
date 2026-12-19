@@ -32,7 +32,7 @@ export function LabResultDocument({ results, clinic }: { results: LabResult[]; c
   const facts: [string, string][] = [
     [t("lab.patientName"), p?.fullName ?? "—"],
     [t("lab.birthAndSex"), p ? `${formatDate(p.birthDate)} (${t("patients.age", { count: ageOn(p.birthDate) })}) / ${t(`gender.${p.gender}`)}` : "—"],
-    [t("patients.card"), p ? String(p.cardNo) : "—"],
+    // The card number is not printed (owner, 2026-12-19).
     [t("lab.orderedAt"), formatDateTime(ordered)],
     // When the sample was taken stays on record (entry screen, audit) but is not printed (owner's decision, 2026-12-12).
     [t("lab.readyAt"), ready ? formatDateTime(ready) : "—"],
@@ -48,12 +48,17 @@ export function LabResultDocument({ results, clinic }: { results: LabResult[]; c
       {(testsRef, scale) => (
     <A4Page>
       <LetterheadHeader clinic={clinic} />
-      <table className="mt-4 w-full border-collapse font-sans text-[10pt] leading-snug">
+      {/* Compact (owner, 2026-12-19): the patient's name on its own line, the other facts two per line. */}
+      <table className="mt-3 w-full border-collapse font-sans text-[9pt] leading-snug">
         <tbody>
-          {facts.map(([label, value], i) => (
-            <tr key={label}>
-              <th className="w-48 border border-neutral-500 bg-neutral-100 px-2 py-0.5 text-left font-semibold">{label}</th>
-              <td className={cn("border border-neutral-500 px-2 py-0.5", i === 0 && "font-bold")}>{value}</td>
+          {pairs(facts).map((line) => (
+            <tr key={line[0]?.[0]}>
+              {line.map(([label, value], j) => (
+                <React.Fragment key={label}>
+                  <th className="w-36 border border-neutral-500 bg-neutral-100 px-2 py-px text-left font-semibold">{label}</th>
+                  <td colSpan={line.length === 1 ? 3 : 1} className={cn("border border-neutral-500 px-2 py-px", label === facts[0]?.[0] && j === 0 && "font-bold")}>{value}</td>
+                </React.Fragment>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -70,6 +75,14 @@ export function LabResultDocument({ results, clinic }: { results: LabResult[]; c
       )}
     </FitToPage>
   );
+}
+
+/** The first fact (the patient's name) alone, then the rest two by two. */
+function pairs(facts: [string, string][]): [string, string][][] {
+  const [name, ...rest] = facts;
+  const out: [string, string][][] = name ? [[name]] : [];
+  for (let i = 0; i < rest.length; i += 2) out.push(rest.slice(i, i + 2));
+  return out;
 }
 
 /** Smallest shrink of the tests (text about 5.5 pt): smaller would be hard to read, so the rest goes to page 2. */
