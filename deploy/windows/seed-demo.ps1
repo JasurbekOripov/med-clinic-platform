@@ -167,6 +167,7 @@ foreach ($g in $data.groups) {
         $service = Invoke-Api $admin POST '/api/v1/catalog/services' @{
             groupId = $group.id; code = $s.code; name = $s.name; price = $s.price
             perDoctor = ($doctors.Count -gt 0); doctorPrices = $doctors; active = $true
+            doctorIds = @($doctors | ForEach-Object { $_.staffId })
         }
         $serviceIds[$s.code] = $service.id
     }
@@ -186,7 +187,7 @@ foreach ($q in $data.queues) {
     } | Out-Null
 }
 foreach ($w in $data.wards) {
-    Invoke-Api $admin POST '/api/v1/inpatient/wards' @{ name = $w.name; beds = $w.beds; serviceId = $serviceIds[$w.service]; active = $true } | Out-Null
+    Invoke-Api $admin POST '/api/v1/inpatient/wards' @{ name = $w.name; beds = $w.beds; price = $w.price; active = $true } | Out-Null
 }
 Say "$($serviceIds.Count) services in $(@($data.groups).Count) groups"
 

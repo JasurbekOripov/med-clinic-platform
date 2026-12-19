@@ -54,7 +54,7 @@ class PayrollApiTest : IntegrationTest() {
     /** A paid 150 000 consultation by the cardiologist on the test day (2026-11-25). */
     private fun paidConsultation() {
         val group = json(post("/api/v1/catalog/groups", """{"name":"Konsultatsiyalar"}""")).path("id").asString()
-        val service = json(post("/api/v1/catalog/services", """{"groupId":"$group","name":"Konsultatsiya","price":150000,"perDoctor":true}""")).path("id").asString()
+        val service = json(post("/api/v1/catalog/services", """{"groupId":"$group","name":"Konsultatsiya","price":150000,"perDoctor":true,"doctorIds":["${cardio.id}"]}""")).path("id").asString()
         val patient = json(post("/api/v1/patients", """{"lastName":"Karimova","firstName":"Dilnoza","gender":"FEMALE","birthDate":"1950-01-01","phone":"901234567"}""", reception)).path("id").asString()
         val visit = json(post("/api/v1/visits", """{"patientId":"$patient","services":[{"serviceId":"$service","doctorId":"${cardio.id}"}]}""", reception))
         post("/api/v1/cashier/payments", """{"visitId":"${visit.path("id").asString()}","itemIds":["${visit.path("items")[0].path("id").asString()}"],"method":"CASH","amount":150000}""", cashier)

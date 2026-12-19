@@ -132,7 +132,7 @@ Development and tests use `clinic.vendor.dev-keyring`, honoured only in the dev/
 | `visits` | a visit groups services ordered for one patient; name, price, the visit's single discount and the agent fee are copied at ordering. Reception (`VISIT_CREATE`) orders, a consultation needs a doctor (doctor's own price); `VISIT_EDIT_UNPAID` cancels only unpaid services (reason required) and changes the discount (re-prices unpaid services only); the agent is fixed after the first payment. **Doctors, lab and nurses get only paid services or those the Admin allowed** (`EMERGENCY_ALLOW`, reason required, the amount stays owed) — enforced by the server. Publishes `VisitItemsPaid`. |
 | `cashier` | basic cashier (`PAYMENT_ACCEPT`): list of visits with unpaid services, pay chosen services in cash, card or transfer; the visit row is locked so a service is paid once, and the total the cashier saw must still match (409 `payment.amount_changed`). Immutable payment with copied lines and a receipt number; 80 mm receipt printed from Chrome with the clinic's receipt texts (`/settings/print`). Shifts (X/Z), refunds (Admin) and the debts list come in M5. |
 | `queues` | queues set up by the Admin (`SETTINGS_MANAGE`): name, 1–2 letter prefix, room, optionally a doctor; services without a doctor are listed in one queue each. On payment (same transaction, `VisitItemsPaid`) every paid service is routed — the chosen doctor's queue first, otherwise the service's queue — and **one ticket per room** gets the day's next number (Tashkent date, restarts daily, atomic counter): `K-001`, `L-015`. The cashier prints one 80 mm slip per room plus the money receipt, each on its own page so the printer cuts between them. Queue screen: today's tickets in number order, "seen" toggle (audited); doctors call by the number on the slip, no TV or calling system. Services with no queue get no slip. Visibility (server-enforced): registration (`VISIT_CREATE`) and the Admin see every queue; doctors, lab and nurses see room queues and their own doctor's queue, never another doctor's queue or its patients (reads as not found). |
-| `patients` | patient card (card number from a sequence, names, gender, birth date, phone required, address, notes), soft delete (`PATIENT_DELETE`, Admin), audit on every change. One search box: up to 6 digits = card number, 7+ digits = phone, otherwise name in Latin or Cyrillic (`NameNormalizer` + `pg_trgm`). Duplicate warning (same name + birth date, or same phone + similar name) while typing and again on save (409 `patient.possible_duplicate` with candidates); Reception may confirm "different person". No merge (owner's decision). Medical staff opening a card is audited (`patient.viewed`, once per person and patient per 30 minutes). |
+| `patients` | patient card (card number from a sequence, names, gender, birth date, phone required, address, notes), soft delete (`PATIENT_DELETE`, Admin), audit on every change. One search box over every patient, whatever the visit filters: up to 6 digits = card number or, from 3 digits, any part of a phone (owner, 2026-12-19: the last digits "7577" must find the patient; a card match comes first), 7+ digits = phone, otherwise name in Latin or Cyrillic (`NameNormalizer` + `pg_trgm`). Duplicate warning (same name + birth date, or same phone + similar name) while typing and again on save (409 `patient.possible_duplicate` with candidates); Reception may confirm "different person". No merge (owner's decision). Medical staff opening a card is audited (`patient.viewed`, once per person and patient per 30 minutes). |
 
 Web: keyboard-first patients screen (type → ↑/↓ → Enter, F2 = new patient), patient page with a visits-history placeholder.
 
@@ -153,6 +153,14 @@ payment, receipt; shifts, refunds and debts in M5); one discount per visit chose
 repeat-visit price (the doctor orders a new service at full price); referral agents managed by the Admin with a fixed
 amount, totals in the Admin report; printing from Chrome (80 mm receipt / A4) until printer models are known; no TV
 screen for now (doctors call by the number on the slip); one slip per room plus one money receipt; doctors' and lab's opening of patient cards is audited.
+
+Doctors per consultation (owner, 2026-12-19: "both support and doctors were added; the Admin will choose manually"): a
+per-doctor service has a list of doctors the Admin ticks in Narxlar (`service_doctor`, `doctorIds` on the service), each
+with an optional own price. Reception's doctor list for that service shows only them, and the server refuses any other
+(`catalog.doctor_not_assigned`); a per-doctor service with nobody ticked is not offered at Reception and is marked
+"Shifokor tanlanmagan" in the price list. Who can be ticked: active staff allowed to write consultations. Existing
+consultations started with nobody ticked (owner's choice, V39); own prices of a doctor not ticked are kept and apply
+again once they are ticked.
 
 ## 9. M3 as built — doctor's conclusions
 
@@ -282,11 +290,13 @@ Lab role template, V35 adds it to existing Lab roles; the Admin can take it away
 form: **Butun shakl** — one service and price for the whole form (a blood count), or **Har koʻrsatkich** — a price per
 row (ALT, AST...; a price on a heading prices the rows under it). The services are created, renamed and switched off
 by the server in the section's group (`catalog.api.LabPriceList`, audited as by the lab), so nobody makes a separate
-service to link. One price per form (owner's decisions, 2026-12-15 and 2026-12-16: "one lab test, one full price, no
-separate price for fields"): the form editor shows one price field only and the server refuses `ROWS`
-(`lab.one_price_per_form`). A form priced per row, or linked by hand to several services, before shows no price until
-the lab enters one; saving it then sells the whole form as one test, and the row services it no longer fills leave the
-price list (`LabPriceList.retire`: soft delete when never priced, otherwise off sale; past visits keep their own copy).
+service to link. The lab chooses per form again (owner's decision, 2026-12-19, showing the clinic's paper price list:
+Albumin 25 000, Glyukoza 30 000 … each on its own, a blood count or coagulogram as one price; this replaces "one price
+per form" of 2026-12-15/16): the form editor has **Butun shakl — bitta narx** and **Har bir koʻrsatkich — oʻz narxi**
+(a "Narx" column in the rows; a row left empty is not sold on its own). Tests of one form ordered together are still
+one result, one barcode and one print. A form linked by hand to several services shows no price until the lab enters
+one. Switching between the two ways, the services the form no longer sells leave the price list
+(`LabPriceList.retire`: soft delete when never priced, otherwise off sale; past visits keep their own copy).
 A form linked by hand to one service for the whole form shows that service's price and keeps the service when priced.
 `add-lab-forms` and `lab-forms.json` price every form as one test. The lab runs its part itself (owner,
 2026-12-17): the first real price of a form nobody had priced switches the form on (the editor ticks "active" as the
@@ -417,7 +427,7 @@ free-text instructions, nurses add short notes.
 
 | Part | As built |
 |---|---|
-| Wards | Admin (`SETTINGS_MANAGE`): name, number of beds, the price-list service billed once per bed-day (prices stay in "Narxlar"). Occupied beds cannot be removed. |
+| Wards | Admin (`SETTINGS_MANAGE`): name, number of beds and the **price per bed-day typed in the ward** (owner, 2026-12-19: "set one price in its settings, don't add services there"). Occupied beds cannot be removed. Billing still goes through a service, which the server keeps per ward (`catalog.api.WardPriceList`) in a hidden price-list group (area `INPATIENT`, V40): Narxlar, Reception and the catalog API never list or edit it. A ward made before keeps its Narxlar service until it is saved again; saving moves that service into the hidden group (a service two wards shared is split). Each stay keeps the service it was admitted with (`stay.service_id`), so a ward's new price applies to days billed from then on and never mixes up a stay's days. |
 | Stay | Reception (`VISIT_CREATE`): admit to a free bed with N days billed now (a visit of its own), add days, discharge. One patient per bed, one current stay per patient. |
 | Bed-days | ordinary services on the stay's visit → paid at the cashier, on receipts, refundable, in shift reports. Discharge counts the days used (noon rule): missing days are billed, unpaid extra days are cancelled (reason code `STAY_DISCHARGED`), paid extra days stay paid (Admin refunds if needed). |
 | Board | every ward with its beds; Reception and cashiers see all stays, medical staff only stays with a paid (or allowed) bed-day. |

@@ -78,11 +78,12 @@ class JdbcStayRepository(private val jdbc: JdbcClient, private val clinic: Clini
         try {
             jdbc.sql(
                 """
-                insert into stay (id, clinic_id, branch_id, patient_id, ward_id, bed_no, visit_id, status, admitted_at, admitted_by, billed_days, version)
-                values (:id, :clinicId, :branchId, :patientId, :wardId, :bedNo, :visitId, 'ADMITTED', :admittedAt, :admittedBy, :billedDays, 0)
+                insert into stay (id, clinic_id, branch_id, patient_id, ward_id, bed_no, visit_id, service_id, status, admitted_at, admitted_by, billed_days, version)
+                values (:id, :clinicId, :branchId, :patientId, :wardId, :bedNo, :visitId, :serviceId, 'ADMITTED', :admittedAt, :admittedBy, :billedDays, 0)
                 """,
             ).param("id", stay.id).param("clinicId", identity.clinicId).param("branchId", identity.branchId)
                 .param("patientId", stay.patientId).param("wardId", stay.wardId).param("bedNo", stay.bedNo).param("visitId", stay.visitId)
+                .param("serviceId", stay.serviceId)
                 .param("admittedAt", stay.admittedAt.toDb()).param("admittedBy", stay.admittedBy).param("billedDays", stay.billedDays).update()
         } catch (_: DuplicateKeyException) {
             throw DomainException("stay.bed_or_patient_taken", DomainException.Kind.CONFLICT)
@@ -135,6 +136,7 @@ class JdbcStayRepository(private val jdbc: JdbcClient, private val clinic: Clini
         wardId = rs.uuid("ward_id"),
         bedNo = rs.getInt("bed_no"),
         visitId = rs.uuid("visit_id"),
+        serviceId = rs.uuid("service_id"),
         status = StayStatus.valueOf(rs.getString("status")),
         admittedAt = rs.instant("admitted_at"),
         admittedBy = rs.uuidOrNull("admitted_by"),

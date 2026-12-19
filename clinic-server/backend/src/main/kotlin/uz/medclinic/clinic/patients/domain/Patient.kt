@@ -106,20 +106,25 @@ interface PatientRepository {
 /** A parsed search box input. */
 sealed interface PatientSearch {
     data object Recent : PatientSearch
-    data class ByCard(val cardNo: Long) : PatientSearch
+    /** Up to 6 digits: that card number, or (from 3 digits) any phone containing them, card first. */
+    data class ByCardOrPhone(val cardNo: Long, val digits: String) : PatientSearch
     data class ByPhone(val digits: String) : PatientSearch
     data class ByName(val key: String) : PatientSearch
 
     companion object {
+        /** Shorter numbers are card numbers only: "12" would be in nearly every phone. */
+        const val MIN_PHONE_DIGITS = 3
+
         /**
-         * One search box for everything: up to 6 digits = card number, 7+ digits = phone (any part of it),
-         * anything else = name in any script.
+         * One search box for everything: up to 6 digits = card number or any part of a phone (owner, 2026-12-19: the
+         * last digits "7577" must find the patient), 7+ digits = phone (any part of it), anything else = name in any
+         * script.
          */
         fun parse(raw: String?): PatientSearch {
             val text = Text.clean(raw) ?: return Recent
             val digitsOnly = text.replace(Regex("[\\s+()\\-]"), "")
             if (digitsOnly.isNotEmpty() && digitsOnly.all(Char::isDigit)) {
-                return if (digitsOnly.length <= 6) ByCard(digitsOnly.toLong()) else ByPhone(digitsOnly)
+                return if (digitsOnly.length <= 6) ByCardOrPhone(digitsOnly.toLong(), digitsOnly) else ByPhone(digitsOnly)
             }
             val key = NameNormalizer.normalise(text)
             return if (key.isEmpty()) Recent else ByName(key)

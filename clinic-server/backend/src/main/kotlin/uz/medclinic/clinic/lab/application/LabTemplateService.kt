@@ -110,10 +110,11 @@ class LabTemplateService(
     }
 
     /**
-     * The lab prices the form (LAB_PRICES_MANAGE): one price for the whole form (owner's decision, 2026-12-16: "one lab
-     * test, one full price, no separate price for fields"). Its service is made in the section's category, or the
-     * existing one renamed and repriced. A form priced per row before is switched to one price here: the row services
-     * it no longer fills leave the price list. Prices are audited by the price list.
+     * The lab prices the form (LAB_PRICES_MANAGE), choosing per form (owner's decision, 2026-12-19, after showing the
+     * clinic's paper price list, where Albumin and Glyukoza have their own prices but a blood count has one): FORM — one
+     * service for the whole form; ROWS — a service per priced row or heading. The services are made in the section's
+     * category, or the existing ones renamed and repriced; a service the form no longer sells leaves the price list
+     * (switching between the two ways included). Prices are audited by the price list.
      *
      * The lab runs its part itself (owner, 2026-12-17: "if the price is set from the laboratory it should also be
      * active"): the first real price of a form nobody had priced switches the form on, so its test is on sale at
@@ -122,7 +123,6 @@ class LabTemplateService(
     @Transactional
     fun setPrices(id: UUID, version: Int, mode: PriceMode?, formPrice: Long?, rowPrices: Map<UUID, Long>): LabTemplate {
         if (mode == null) throw ValidationException("mode", "validation.not_null")
-        if (mode != PriceMode.FORM) throw ValidationException("mode", "lab.one_price_per_form")
         val current = load(id, version)
         val group = categoryOf(current.sectionId)
         val form = ValidForm(current.name, current.rows, current.columns)

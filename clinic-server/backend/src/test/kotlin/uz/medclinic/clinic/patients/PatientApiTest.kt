@@ -58,6 +58,11 @@ class PatientApiTest : IntegrationTest() {
         search("Карим").andExpect { jsonPath("$.items[0].firstName") { value("Dilnoza") } }
         search("Karimva").andExpect { jsonPath("$.items[0].firstName") { value("Dilnoza") } }
         search("5556677").andExpect { jsonPath("$.items[0].firstName") { value("Dilnoza") } }
+        // The last digits of a phone find the patient too (owner, 2026-12-19); card numbers still come first.
+        search("6677").andExpect {
+            jsonPath("$.totalItems") { value(1) }
+            jsonPath("$.items[0].firstName") { value("Dilnoza") }
+        }
         search("2").andExpect { jsonPath("$.items[0].firstName") { value("Dilnoza") } }
         search("").andExpect { jsonPath("$.totalItems") { value(2) } }
     }

@@ -34,9 +34,11 @@ private class Errors {
 
 /**
  * Which department of the price list a group is in (owner, 2026-12-17): the built-in laboratory and consultations, or
- * one the Admin added ([DEPARTMENT], with its id). A group with none is listed under "other services".
+ * one the Admin added ([DEPARTMENT], with its id). A group with none is listed under "other services". [INPATIENT] is
+ * the hidden group of the wards' bed-day services (owner, 2026-12-19: the Admin types a ward's price in its settings, no
+ * service in Narxlar): the server keeps it; the price list and Reception never show it.
  */
-enum class GroupArea { LAB, CONSULTATION, DEPARTMENT }
+enum class GroupArea { LAB, CONSULTATION, DEPARTMENT, INPATIENT }
 
 /** Where a group sits: [departmentId] is set exactly when [area] is [GroupArea.DEPARTMENT]. */
 data class Placement(val area: GroupArea?, val departmentId: UUID?) {
@@ -47,8 +49,11 @@ data class Placement(val area: GroupArea?, val departmentId: UUID?) {
     companion object {
         val NONE = Placement(null, null)
         val LAB = Placement(GroupArea.LAB, null)
+        val INPATIENT = Placement(GroupArea.INPATIENT, null)
 
+        /** A placement the Admin chose; the wards' hidden group is the server's alone. */
         fun of(area: GroupArea?, departmentId: UUID?): Placement {
+            if (area == GroupArea.INPATIENT) throw ValidationException("area", "catalog.area_reserved")
             if (area == GroupArea.DEPARTMENT && departmentId == null) throw ValidationException("departmentId", "validation.not_null")
             return Placement(area, departmentId.takeIf { area == GroupArea.DEPARTMENT })
         }
@@ -106,6 +111,11 @@ data class ServiceDetails(
     /** Own prices of single doctors (staff id → UZS); only for [perDoctor] services. Others pay [price]. */
     val doctorPrices: Map<UUID, Long>,
     val active: Boolean,
+    /**
+     * Doctors the Admin ticked for this [perDoctor] service (owner, 2026-12-19): only they can be chosen at Reception.
+     * An own price of a doctor not ticked is kept, so ticking them again brings it back.
+     */
+    val doctors: Set<UUID> = emptySet(),
 ) {
     /** Price for an order: the doctor's own price if set, otherwise the base price. */
     fun priceFor(doctorId: UUID?): Long = doctorId?.let { doctorPrices[it] } ?: price
@@ -121,6 +131,7 @@ data class ServiceDetails(
             perDoctor: Boolean,
             doctorPrices: Map<UUID, Long>,
             active: Boolean,
+            doctors: Set<UUID> = emptySet(),
         ): ServiceDetails {
             val e = Errors()
             if (groupId == null) e.list += FieldViolation("groupId", "validation.not_null")
@@ -129,9 +140,10 @@ data class ServiceDetails(
             val cleanName = e.text("name", name, 200, required = true)
             e.price("price", price)
             if (!perDoctor && doctorPrices.isNotEmpty()) e.list += FieldViolation("doctorPrices", "catalog.doctor_prices_not_per_doctor")
+            if (!perDoctor && doctors.isNotEmpty()) e.list += FieldViolation("doctorIds", "catalog.doctors_not_per_doctor")
             doctorPrices.forEach { (staffId, p) -> e.price("doctorPrices.$staffId", p) }
             e.throwIfAny()
-            return ServiceDetails(groupId!!, cleanCode, cleanName!!, price!!, perDoctor, doctorPrices, active)
+            return ServiceDetails(groupId!!, cleanCode, cleanName!!, price!!, perDoctor, doctorPrices, active, doctors)
         }
     }
 }

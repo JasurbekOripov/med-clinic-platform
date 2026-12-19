@@ -36,7 +36,7 @@ class VisitCashierApiTest : IntegrationTest() {
         consultation = id(
             post(
                 "/api/v1/catalog/services",
-                """{"groupId":"$consultations","name":"Kardiolog","price":150000,"perDoctor":true,"doctorPrices":[{"staffId":"${doctor.id}","price":200000}]}""",
+                """{"groupId":"$consultations","name":"Kardiolog","price":150000,"perDoctor":true,"doctorPrices":[{"staffId":"${doctor.id}","price":200000}],"doctorIds":["${doctor.id}"]}""",
                 admin,
             ),
         )

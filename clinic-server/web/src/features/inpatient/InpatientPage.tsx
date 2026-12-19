@@ -10,12 +10,12 @@ import { Badge } from "@medclinic/web-ui/components/ui/badge";
 import { Button } from "@medclinic/web-ui/components/ui/button";
 import { Card } from "@medclinic/web-ui/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@medclinic/web-ui/components/ui/dialog";
-import { Input, Select, Textarea } from "@medclinic/web-ui/components/ui/input";
+import { Input, MoneyInput, Select, Textarea } from "@medclinic/web-ui/components/ui/input";
 import { errorMessage, fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { formatDateTime } from "@medclinic/web-ui/lib/format";
 import { formatAmount } from "@medclinic/web-ui/lib/money";
 import { cn } from "@medclinic/web-ui/lib/utils";
-import { useInpatientActions, usePatients, useServices, useWardBoard, useWards } from "@/api/hooks";
+import { useInpatientActions, usePatients, useWardBoard, useWards } from "@/api/hooks";
 import type { Stay, Ward } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 
@@ -277,13 +277,11 @@ function Stat({ label, value, warn }: { label: string; value: number; warn?: boo
   );
 }
 
-/** Admin: wards with their beds and the price-list service billed once per bed-day. */
+/** Admin: wards with their beds and the price per bed-day, typed here (owner, 2026-12-19: no service in Narxlar). */
 function WardSetup({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const wards = useWards();
-  const services = useServices();
   const [editing, setEditing] = React.useState<Ward | "new" | null>(null);
-  const serviceOf = new Map((services.data ?? []).map((s) => [s.id, s]));
   return (
     <>
       <button type="button" onClick={onClose} className="mb-4 text-sm text-muted-foreground hover:text-foreground">← {t("inpatient.title")}</button>
@@ -291,13 +289,12 @@ function WardSetup({ onClose }: { onClose: () => void }) {
       {wards.isPending ? <Spinner /> : (
         <div className="grid gap-4 md:grid-cols-2">
           {(wards.data ?? []).map((w) => {
-            const s = serviceOf.get(w.serviceId);
             return (
               <Card key={w.id} className={cn("flex items-start gap-3 p-5", !w.active && "opacity-60")}>
                 <BedDouble className="mt-1 size-5 text-primary" aria-hidden />
                 <div className="flex-1">
                   <div className="font-semibold">{w.name}</div>
-                  <div className="text-sm text-muted-foreground">{t("inpatient.bedsCount", { count: w.beds })} · {s ? `${s.name} — ${formatAmount(s.price)} ${t("common.sum")}` : "—"}</div>
+                  <div className="text-sm text-muted-foreground">{t("inpatient.bedsCount", { count: w.beds })} · {t("inpatient.pricePerDay", { price: formatAmount(w.price) })}</div>
                 </div>
                 <Button size="icon" variant="ghost" aria-label={t("common.edit")} onClick={() => setEditing(w)}><Pencil /></Button>
               </Card>
@@ -313,10 +310,9 @@ function WardSetup({ onClose }: { onClose: () => void }) {
 function WardDialog({ ward, onClose }: { ward?: Ward; onClose: () => void }) {
   const { t } = useTranslation();
   const { saveWard } = useInpatientActions();
-  const services = useServices();
   const [name, setName] = React.useState(ward?.name ?? "");
   const [beds, setBeds] = React.useState(String(ward?.beds ?? 2));
-  const [serviceId, setServiceId] = React.useState(ward?.serviceId ?? "");
+  const [price, setPrice] = React.useState<number | null>(ward?.price ?? null);
   const [active, setActive] = React.useState(ward?.active ?? true);
   const errors = fieldErrors(t, saveWard.error);
   return (
@@ -326,13 +322,8 @@ function WardDialog({ ward, onClose }: { ward?: Ward; onClose: () => void }) {
         <div className="mt-5 space-y-4">
           <Field label={t("inpatient.wardName")} error={errors.name}><Input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></Field>
           <Field label={t("inpatient.bedsLabel")} error={errors.beds}><Input inputMode="numeric" value={beds} onChange={(e) => setBeds(e.target.value.replace(/\D/g, "").slice(0, 3))} className="w-24 text-right" /></Field>
-          <Field label={t("inpatient.bedDayService")} error={errors.serviceId} hint={t("inpatient.bedDayServiceHint")}>
-            <Select value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
-              <option value="">—</option>
-              {(services.data ?? []).filter((s) => !s.perDoctor && (s.active || s.id === serviceId)).map((s) => (
-                <option key={s.id} value={s.id}>{s.name} — {formatAmount(s.price)} {t("common.sum")}</option>
-              ))}
-            </Select>
+          <Field label={t("inpatient.bedDayPrice")} error={errors.price} hint={t("inpatient.bedDayPriceHint")}>
+            <MoneyInput value={price} onValueChange={setPrice} suffix={t("common.sum")} className="w-48" />
           </Field>
           <label className="flex items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={active} onChange={(e) => setActive(e.target.checked)} /> {t("catalog.activeLabel")}</label>
           <FormError error={saveWard.error} />
@@ -340,8 +331,8 @@ function WardDialog({ ward, onClose }: { ward?: Ward; onClose: () => void }) {
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
           <Button
-            disabled={!name.trim() || !beds || !serviceId || saveWard.isPending}
-            onClick={() => saveWard.mutate({ id: ward?.id, name, beds: Number(beds), serviceId, active, version: ward?.version }, { onSuccess: () => { toast.success(t("common.saved")); onClose(); } })}
+            disabled={!name.trim() || !beds || price == null || saveWard.isPending}
+            onClick={() => saveWard.mutate({ id: ward?.id, name, beds: Number(beds), price: price ?? undefined, active, version: ward?.version }, { onSuccess: () => { toast.success(t("common.saved")); onClose(); } })}
           >
             {t("common.save")}
           </Button>

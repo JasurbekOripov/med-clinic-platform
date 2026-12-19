@@ -191,6 +191,11 @@ class JdbcServiceItemRepository(private val jdbc: JdbcClient, private val clinic
             jdbc.sql("insert into service_doctor_price (service_id, staff_id, price) values (:service, :staff, :price)")
                 .param("service", item.id).param("staff", staffId).param("price", price).update()
         }
+        jdbc.sql("delete from service_doctor where service_id = :id").param("id", item.id).update()
+        item.details.doctors.forEach { staffId ->
+            jdbc.sql("insert into service_doctor (service_id, staff_id) values (:service, :staff)")
+                .param("service", item.id).param("staff", staffId).update()
+        }
     }
 
     private fun withDoctorPrices(items: List<ServiceItem>): List<ServiceItem> {
@@ -199,7 +204,16 @@ class JdbcServiceItemRepository(private val jdbc: JdbcClient, private val clinic
             .param("ids", items.map { it.id }.toTypedArray())
             .query { rs, _ -> Triple(rs.uuid("service_id"), rs.uuid("staff_id"), rs.getLong("price")) }.list()
             .groupBy({ it.first }, { it.second to it.third })
-        return items.map { item -> prices[item.id]?.let { item.copy(details = item.details.copy(doctorPrices = it.toMap())) } ?: item }
+        val ticked = jdbc.sql("select service_id, staff_id from service_doctor where service_id = any(:ids)")
+            .param("ids", items.map { it.id }.toTypedArray())
+            .query { rs, _ -> rs.uuid("service_id") to rs.uuid("staff_id") }.list()
+            .groupBy({ it.first }, { it.second })
+        return items.map { item ->
+            val p = prices[item.id]
+            val d = ticked[item.id]
+            if (p == null && d == null) item
+            else item.copy(details = item.details.copy(doctorPrices = p?.toMap() ?: emptyMap(), doctors = d?.toSet() ?: emptySet()))
+        }
     }
 
     private fun params(i: ServiceItem) = mapOf(

@@ -67,12 +67,15 @@ data class ServiceResponse(
     val price: Long,
     val perDoctor: Boolean,
     val doctorPrices: List<DoctorPrice>,
+    /** Doctors ticked for a per-doctor service: the only ones Reception can choose. */
+    val doctorIds: List<UUID>,
     val active: Boolean,
     val version: Int,
 ) {
     constructor(s: ServiceItem) : this(
         s.id, s.details.groupId, s.details.code, s.details.name, s.details.price, s.details.perDoctor,
-        s.details.doctorPrices.map { DoctorPrice(it.key, it.value) }.sortedBy { it.staffId }, s.details.active, s.version,
+        s.details.doctorPrices.map { DoctorPrice(it.key, it.value) }.sortedBy { it.staffId }, s.details.doctors.sorted(),
+        s.details.active, s.version,
     )
 }
 
@@ -83,6 +86,7 @@ data class ServiceRequest(
     val price: Long?,
     val perDoctor: Boolean = false,
     @field:Size(max = 500) val doctorPrices: List<DoctorPrice> = emptyList(),
+    @field:Size(max = 500) val doctorIds: List<UUID> = emptyList(),
     val active: Boolean = true,
     val version: Int? = null,
 )
@@ -197,8 +201,10 @@ class CatalogController(private val catalog: CatalogService) {
         if (b.doctorPrices.map { it.staffId }.toSet().size != b.doctorPrices.size) {
             throw ValidationException("doctorPrices", "catalog.duplicate_doctor")
         }
+        if (b.doctorIds.toSet().size != b.doctorIds.size) throw ValidationException("doctorIds", "catalog.duplicate_doctor")
         return ServiceDetails.of(
             b.groupId, b.code, b.name, b.price, b.perDoctor, b.doctorPrices.associate { it.staffId to it.price }, b.active,
+            b.doctorIds.toSet(),
         )
     }
 }

@@ -33,7 +33,7 @@ class ConclusionApiTest : IntegrationTest() {
         doctor = createStaff("cardiologist", RoleTemplate.DOCTOR)
         otherDoctor = createStaff("neurologist", RoleTemplate.DOCTOR)
         val group = id(post("/api/v1/catalog/groups", """{"name":"Konsultatsiyalar"}""", admin))
-        val service = id(post("/api/v1/catalog/services", """{"groupId":"$group","name":"Kardiolog","price":150000,"perDoctor":true}""", admin))
+        val service = id(post("/api/v1/catalog/services", """{"groupId":"$group","name":"Kardiolog","price":150000,"perDoctor":true,"doctorIds":["${doctor.id}"]}""", admin))
         patientId = id(post("/api/v1/patients", """{"lastName":"Karimova","firstName":"Dilnoza","gender":"FEMALE","birthDate":"1955-04-12","phone":"901234567"}""", reception))
         visit = json(post("/api/v1/visits", """{"patientId":"$patientId","services":[{"serviceId":"$service","doctorId":"${doctor.id}"}]}""", reception))
         // Payments go into the cashier's open shift.

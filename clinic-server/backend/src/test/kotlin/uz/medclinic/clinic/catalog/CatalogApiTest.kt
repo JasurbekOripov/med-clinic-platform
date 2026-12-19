@@ -59,6 +59,55 @@ class CatalogApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `reception can choose only the doctors the admin ticked for a consultation, an unticked doctor's price is kept`() {
+        val group = createGroup("Konsultatsiyalar")
+        val support = createStaff("support", RoleTemplate.DOCTOR)
+        val reception = createStaff("reception", RoleTemplate.RECEPTION)
+        post("/api/v1/catalog/services", """{"groupId":"$group","name":"Y","price":1,"doctorIds":["${doctor.id}"]}""")
+            .andExpect { jsonPath("$.fieldErrors[0].code") { value("catalog.doctors_not_per_doctor") } }
+        post("/api/v1/catalog/services", """{"groupId":"$group","name":"Z","price":1,"perDoctor":true,"doctorIds":["${admin.id}"]}""")
+            .andExpect { jsonPath("$.fieldErrors[0].code") { value("catalog.unknown_doctor") } }
+        val created = body(
+            post(
+                "/api/v1/catalog/services",
+                """{"groupId":"$group","name":"Kardiolog","price":150000,"perDoctor":true,
+                   "doctorPrices":[{"staffId":"${support.id}","price":90000}],"doctorIds":["${doctor.id}"]}""",
+            ).andExpect {
+                status { isCreated() }
+                jsonPath("$.doctorIds.length()") { value(1) }
+                jsonPath("$.doctorIds[0]") { value(doctor.id.toString()) }
+                jsonPath("$.doctorPrices[0].price") { value(90000) }
+            }.andReturn().response.contentAsString,
+        )
+        val service = created.path("id").asString()
+        val patient = body(
+            post("/api/v1/patients", """{"lastName":"Karimova","firstName":"Dilnoza","gender":"FEMALE","birthDate":"1955-04-12","phone":"901234567"}""", reception)
+                .andReturn().response.contentAsString,
+        ).path("id").asString()
+        post("/api/v1/visits", """{"patientId":"$patient","services":[{"serviceId":"$service","doctorId":"${support.id}"}]}""", reception)
+            .andExpect { jsonPath("$.fieldErrors[0].code") { value("catalog.doctor_not_assigned") } }
+        post("/api/v1/visits", """{"patientId":"$patient","services":[{"serviceId":"$service","doctorId":"${doctor.id}"}]}""", reception)
+            .andExpect {
+                status { isCreated() }
+                jsonPath("$.items[0].price") { value(150000) }
+            }
+
+        // Ticking the other doctor brings their own price back.
+        mockMvc.put("/api/v1/catalog/services/$service") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON
+            content = """{"groupId":"$group","name":"Kardiolog","price":150000,"perDoctor":true,
+                "doctorPrices":[{"staffId":"${support.id}","price":90000}],"doctorIds":["${doctor.id}","${support.id}"],"version":0}"""
+        }.andExpect { jsonPath("$.doctorIds.length()") { value(2) } }
+        post("/api/v1/visits", """{"patientId":"$patient","services":[{"serviceId":"$service","doctorId":"${support.id}"}]}""", reception)
+            .andExpect {
+                status { isCreated() }
+                jsonPath("$.items[0].price") { value(90000) }
+            }
+        val audited = jdbc.sql("select after::text from audit_log where action = 'service.updated'").query(String::class.java).single()
+        assertThat(audited).contains(support.id.toString())
+    }
+
+    @Test
     fun `groups sit in a department - consultations, laboratory or one the admin adds, which empties before it goes`() {
         val consult = body(post("/api/v1/catalog/groups", """{"name":"Konsultatsiyalar","area":"CONSULTATION"}""").andReturn().response.contentAsString)
         assertThat(consult.path("area").asString()).isEqualTo("CONSULTATION")

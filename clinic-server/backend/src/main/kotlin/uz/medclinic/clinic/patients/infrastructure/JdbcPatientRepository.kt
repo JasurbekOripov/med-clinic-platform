@@ -56,7 +56,13 @@ class JdbcPatientRepository(private val jdbc: JdbcClient, private val clinic: Cl
     override fun search(query: PatientSearch, offset: Long, limit: Int): Pair<List<Patient>, Long> {
         val (where, order, params) = when (query) {
             PatientSearch.Recent -> Triple("true", "updated_at desc, id desc", emptyMap())
-            is PatientSearch.ByCard -> Triple("card_no = :card", "card_no", mapOf("card" to query.cardNo))
+            is PatientSearch.ByCardOrPhone ->
+                if (query.digits.length < PatientSearch.MIN_PHONE_DIGITS) Triple("card_no = :card", "card_no", mapOf("card" to query.cardNo))
+                else Triple(
+                    "(card_no = :card or phone like :phone escape '\\')",
+                    "(card_no = :card) desc, last_name, first_name, id",
+                    mapOf("card" to query.cardNo, "phone" to likePattern(query.digits)),
+                )
             is PatientSearch.ByPhone -> Triple("phone like :phone escape '\\'", "last_name, first_name, id", mapOf("phone" to likePattern(query.digits)))
             // Substring match for partial typing, word similarity for typos and spelling variants (Petr/Pyotr).
             is PatientSearch.ByName -> Triple(

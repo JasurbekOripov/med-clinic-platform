@@ -6,6 +6,7 @@ import uz.medclinic.clinic.audit.api.AuditEvent
 import uz.medclinic.clinic.audit.api.AuditRecorder
 import uz.medclinic.clinic.catalog.api.LabPriceList
 import uz.medclinic.clinic.catalog.api.LabServiceInfo
+import uz.medclinic.clinic.catalog.domain.GroupArea
 import uz.medclinic.clinic.catalog.domain.ServiceDetails
 import uz.medclinic.clinic.catalog.domain.Placement
 import uz.medclinic.clinic.catalog.domain.ServiceGroup
@@ -29,7 +30,7 @@ class CatalogLabPrices(
     @Transactional
     override fun category(groupId: UUID?, name: String): UUID {
         val clean = ServiceGroup.validName(name)
-        val existing = groupId?.let(groups::findById) ?: groups.findAll().firstOrNull { it.name.equals(clean, ignoreCase = true) }
+        val existing = groupId?.let(groups::findById) ?: groups.findAll().firstOrNull { it.name.equals(clean, ignoreCase = true) && it.placement.area != GroupArea.INPATIENT }
         if (existing != null) {
             val wanted = (if (existing.id == groupId) existing.renamed(clean, existing.sortOrder, clock.instant()) else existing)
                 .placed(Placement.LAB, clock.instant())

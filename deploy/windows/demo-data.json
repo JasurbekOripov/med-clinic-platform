@@ -42,10 +42,6 @@
       { "code": "L06", "name": "Mochevina", "price": 30000 },
       { "code": "L07", "name": "Umumiy bilirubin", "price": 30000 },
       { "code": "L08", "name": "Umumiy siydik tahlili", "price": 35000 }
-    ] },
-    { "name": "Statsionar", "services": [
-      { "code": "S01", "name": "Palata standart — 1 kun", "price": 250000 },
-      { "code": "S02", "name": "Palata VIP — 1 kun", "price": 500000 }
     ] }
   ],
   "discounts": [
@@ -60,8 +56,8 @@
     { "name": "Nevrolog", "prefix": "N", "room": "14-xona", "doctor": "nevrolog", "services": [ "K02" ] }
   ],
   "wards": [
-    { "name": "3-palata (standart)", "beds": 4, "service": "S01" },
-    { "name": "7-palata (VIP)", "beds": 1, "service": "S02" }
+    { "name": "3-palata (standart)", "beds": 4, "price": 250000 },
+    { "name": "7-palata (VIP)", "beds": 1, "price": 500000 }
   ],
   "lab": {
     "sections": [ "Gematologiya", "Biokimyo", "Klinik tahlillar" ],

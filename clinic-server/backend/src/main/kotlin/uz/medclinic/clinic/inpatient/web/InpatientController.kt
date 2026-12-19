@@ -15,19 +15,20 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import uz.medclinic.clinic.inpatient.application.InpatientService
 import uz.medclinic.clinic.inpatient.application.StayView
+import uz.medclinic.clinic.inpatient.application.WardView
 import uz.medclinic.clinic.inpatient.domain.NoteKind
 import uz.medclinic.clinic.inpatient.domain.StayStatus
-import uz.medclinic.clinic.inpatient.domain.Ward
 import uz.medclinic.clinic.shared.Permissions
 import uz.medclinic.platform.domain.ValidationException
 import java.time.Instant
 import java.util.UUID
 
-data class WardResponse(val id: UUID, val name: String, val beds: Int, val serviceId: UUID, val active: Boolean, val version: Int) {
-    constructor(w: Ward) : this(w.id, w.name, w.beds, w.serviceId, w.active, w.version)
+/** A ward with its price per bed-day in UZS (typed in the ward; its billing service is the server's own). */
+data class WardResponse(val id: UUID, val name: String, val beds: Int, val price: Long, val active: Boolean, val version: Int) {
+    constructor(v: WardView) : this(v.ward.id, v.ward.name, v.ward.beds, v.price, v.ward.active, v.ward.version)
 }
 
-data class WardRequest(@field:Size(max = 100) val name: String?, val beds: Int?, val serviceId: UUID?, val active: Boolean = true, val version: Int? = null)
+data class WardRequest(@field:Size(max = 100) val name: String?, val beds: Int?, val price: Long?, val active: Boolean = true, val version: Int? = null)
 
 data class StayPatient(val id: UUID, val cardNo: Long, val fullName: String, val gender: String)
 
@@ -79,12 +80,12 @@ class InpatientController(private val inpatient: InpatientService) {
     @PostMapping("/wards")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(Permissions.HAS_SETTINGS_MANAGE)
-    fun createWard(@Valid @RequestBody b: WardRequest) = WardResponse(inpatient.saveWard(null, null, b.name, b.beds, b.serviceId, b.active))
+    fun createWard(@Valid @RequestBody b: WardRequest) = WardResponse(inpatient.saveWard(null, null, b.name, b.beds, b.price, b.active))
 
     @PutMapping("/wards/{id}")
     @PreAuthorize(Permissions.HAS_SETTINGS_MANAGE)
     fun updateWard(@PathVariable id: UUID, @Valid @RequestBody b: WardRequest) =
-        WardResponse(inpatient.saveWard(id, b.version ?: throw ValidationException("version", "validation.not_null"), b.name, b.beds, b.serviceId, b.active))
+        WardResponse(inpatient.saveWard(id, b.version ?: throw ValidationException("version", "validation.not_null"), b.name, b.beds, b.price, b.active))
 
     /** Every ward with its beds and who lies in them (medical staff see only inpatients with a paid bed-day). */
     @GetMapping("/board")

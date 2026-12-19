@@ -32,7 +32,11 @@ data class Ward(
     val id: UUID,
     val name: String,
     val beds: Int,
-    /** The price-list service billed once per bed-day. */
+    /**
+     * The service billed once per bed-day: the ward's own, kept by the server in a hidden price-list group from the
+     * price the Admin types in the ward (owner, 2026-12-19). Wards made before may still point at a service of Narxlar
+     * until they are saved again.
+     */
     val serviceId: UUID,
     val active: Boolean,
     val createdAt: Instant,
@@ -41,15 +45,20 @@ data class Ward(
     val version: Int,
 ) {
     companion object {
-        fun validated(name: String?, beds: Int?, serviceId: UUID?): Triple<String, Int, UUID> {
+        /** Same upper bound as every price in the price list (catches a mistyped extra digit). */
+        const val MAX_PRICE: Long = 1_000_000_000
+
+        /** Name, beds and the price per bed-day in UZS. */
+        fun validated(name: String?, beds: Int?, price: Long?): Triple<String, Int, Long> {
             val errors = mutableListOf<FieldViolation>()
             val cleanName = Text.clean(name)
             if (cleanName == null) errors += FieldViolation("name", "validation.not_blank")
             else if (cleanName.length > 100) errors += FieldViolation("name", "validation.size", mapOf("max" to 100))
             if (beds == null || beds !in 1..100) errors += FieldViolation("beds", "validation.range", mapOf("min" to 1, "max" to 100))
-            if (serviceId == null) errors += FieldViolation("serviceId", "validation.not_null")
+            if (price == null) errors += FieldViolation("price", "validation.not_null")
+            else if (price !in 0..MAX_PRICE) errors += FieldViolation("price", "validation.range", mapOf("min" to 0, "max" to MAX_PRICE))
             if (errors.isNotEmpty()) throw ValidationException(errors)
-            return Triple(cleanName!!, beds!!, serviceId!!)
+            return Triple(cleanName!!, beds!!, price!!)
         }
     }
 }
@@ -62,6 +71,8 @@ data class Stay(
     val wardId: UUID,
     val bedNo: Int,
     val visitId: UUID,
+    /** The bed-day service this stay bills, fixed at admission (the ward may get a service of its own later). */
+    val serviceId: UUID,
     val status: StayStatus,
     val admittedAt: Instant,
     val admittedBy: UUID?,

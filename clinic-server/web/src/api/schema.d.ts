@@ -2820,8 +2820,8 @@ export interface components {
             name?: string | null;
             /** Format: int32 */
             beds?: number | null;
-            /** Format: uuid */
-            serviceId?: string | null;
+            /** Format: int64 */
+            price?: number | null;
             active: boolean;
             /** Format: int32 */
             version?: number | null;
@@ -2832,8 +2832,8 @@ export interface components {
             name: string;
             /** Format: int32 */
             beds: number;
-            /** Format: uuid */
-            serviceId: string;
+            /** Format: int64 */
+            price: number;
             active: boolean;
             /** Format: int32 */
             version: number;
@@ -2914,6 +2914,7 @@ export interface components {
             price?: number | null;
             perDoctor: boolean;
             doctorPrices: components["schemas"]["DoctorPrice"][];
+            doctorIds: string[];
             active: boolean;
             /** Format: int32 */
             version?: number | null;
@@ -2929,6 +2930,7 @@ export interface components {
             price: number;
             perDoctor: boolean;
             doctorPrices: components["schemas"]["DoctorPrice"][];
+            doctorIds: string[];
             active: boolean;
             /** Format: int32 */
             version: number;
@@ -2938,7 +2940,7 @@ export interface components {
             /** Format: int32 */
             sortOrder: number;
             /** @enum {string|null} */
-            area?: "LAB" | "CONSULTATION" | "DEPARTMENT" | null;
+            area?: "LAB" | "CONSULTATION" | "DEPARTMENT" | "INPATIENT" | null;
             /** Format: uuid */
             departmentId?: string | null;
             noDepartment: boolean;
@@ -2952,7 +2954,7 @@ export interface components {
             /** Format: int32 */
             sortOrder: number;
             /** @enum {string|null} */
-            area?: "LAB" | "CONSULTATION" | "DEPARTMENT" | null;
+            area?: "LAB" | "CONSULTATION" | "DEPARTMENT" | "INPATIENT" | null;
             /** Format: uuid */
             departmentId?: string | null;
             /** Format: int32 */
@@ -3840,9 +3842,9 @@ export interface components {
             /** Format: int64 */
             expenses: number;
             /** Format: int64 */
-            income: number;
-            /** Format: int64 */
             net: number;
+            /** Format: int64 */
+            income: number;
         };
         OperationCounts: {
             /** Format: int32 */
@@ -4087,9 +4089,9 @@ export interface components {
             stale: boolean;
         };
         CsrfToken: {
-            parameterName: string;
             token: string;
             headerName: string;
+            parameterName: string;
         };
         CsrfResponse: {
             headerName: string;

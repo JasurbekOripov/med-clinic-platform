@@ -7191,9 +7191,9 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
-          "serviceId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
+          "price" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
           },
           "active" : {
             "type" : "boolean"
@@ -7219,9 +7219,9 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "serviceId" : {
-            "type" : "string",
-            "format" : "uuid"
+          "price" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "active" : {
             "type" : "boolean"
@@ -7231,7 +7231,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "active", "beds", "id", "name", "serviceId", "version" ]
+        "required" : [ "active", "beds", "id", "name", "price", "version" ]
       },
       "EditConclusionRequest" : {
         "type" : "object",
@@ -7449,6 +7449,15 @@
             "maxItems" : 500,
             "minItems" : 0
           },
+          "doctorIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 500,
+            "minItems" : 0
+          },
           "active" : {
             "type" : "boolean"
           },
@@ -7457,7 +7466,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "active", "doctorPrices", "perDoctor" ]
+        "required" : [ "active", "doctorIds", "doctorPrices", "perDoctor" ]
       },
       "ServiceResponse" : {
         "type" : "object",
@@ -7489,6 +7498,13 @@
               "$ref" : "#/components/schemas/DoctorPrice"
             }
           },
+          "doctorIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
           "active" : {
             "type" : "boolean"
           },
@@ -7497,7 +7513,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "active", "doctorPrices", "groupId", "id", "name", "perDoctor", "price", "version" ]
+        "required" : [ "active", "doctorIds", "doctorPrices", "groupId", "id", "name", "perDoctor", "price", "version" ]
       },
       "ServiceGroupRequest" : {
         "type" : "object",
@@ -7513,7 +7529,7 @@
           },
           "area" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "LAB", "CONSULTATION", "DEPARTMENT" ]
+            "enum" : [ "LAB", "CONSULTATION", "DEPARTMENT", "INPATIENT" ]
           },
           "departmentId" : {
             "type" : [ "string", "null" ],
@@ -7545,7 +7561,7 @@
           },
           "area" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "LAB", "CONSULTATION", "DEPARTMENT" ]
+            "enum" : [ "LAB", "CONSULTATION", "DEPARTMENT", "INPATIENT" ]
           },
           "departmentId" : {
             "type" : [ "string", "null" ],
@@ -9899,11 +9915,11 @@
             "type" : "integer",
             "format" : "int64"
           },
-          "income" : {
+          "net" : {
             "type" : "integer",
             "format" : "int64"
           },
-          "net" : {
+          "income" : {
             "type" : "integer",
             "format" : "int64"
           }
@@ -10536,13 +10552,13 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
-          "parameterName" : {
-            "type" : "string"
-          },
           "token" : {
             "type" : "string"
           },
           "headerName" : {
+            "type" : "string"
+          },
+          "parameterName" : {
             "type" : "string"
           }
         },

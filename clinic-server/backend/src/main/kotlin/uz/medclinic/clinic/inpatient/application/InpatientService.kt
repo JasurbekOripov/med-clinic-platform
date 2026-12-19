@@ -4,7 +4,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import uz.medclinic.clinic.audit.api.AuditEvent
 import uz.medclinic.clinic.audit.api.AuditRecorder
-import uz.medclinic.clinic.catalog.api.CatalogQueries
+import uz.medclinic.clinic.catalog.api.WardPriceList
 import uz.medclinic.clinic.identity.api.StaffDirectory
 import uz.medclinic.clinic.inpatient.domain.NoteKind
 import uz.medclinic.clinic.inpatient.domain.Stay
@@ -41,7 +41,10 @@ data class StayView(
 
 data class BedView(val bedNo: Int, val stay: StayView?)
 
-data class WardBoard(val ward: Ward, val beds: List<BedView>)
+/** A ward with its price per bed-day (from its service). */
+data class WardView(val ward: Ward, val price: Long)
+
+data class WardBoard(val ward: WardView, val beds: List<BedView>)
 
 /**
  * Owner's rules: Reception admits and discharges; the cashier takes payment as for any service; doctors and nurses
@@ -52,7 +55,7 @@ class InpatientService(
     private val wards: WardRepository,
     private val stays: StayRepository,
     private val visits: VisitOrdering,
-    private val catalog: CatalogQueries,
+    private val wardPrices: WardPriceList,
     private val patients: PatientQueries,
     private val staff: StaffDirectory,
     private val audit: AuditRecorder,
@@ -61,26 +64,44 @@ class InpatientService(
     // ---- wards (Admin)
 
     @Transactional(readOnly = true)
-    fun wards(): List<Ward> = wards.findAll()
+    fun wards(): List<WardView> = withPrices(wards.findAll())
 
+    /**
+     * The Admin types the ward's price per bed-day in the ward (owner, 2026-12-19); its bed-day service is kept by the
+     * server (`WardPriceList`), out of the price list. A ward that shares its service with another gets one of its own.
+     */
     @Transactional
-    fun saveWard(id: UUID?, version: Int?, name: String?, beds: Int?, serviceId: UUID?, active: Boolean): Ward {
-        val (n, b, s) = Ward.validated(name, beds, serviceId)
-        if (catalog.existingServices(setOf(s)).isEmpty()) throw ValidationException("serviceId", "catalog.unknown_service")
+    fun saveWard(id: UUID?, version: Int?, name: String?, beds: Int?, price: Long?, active: Boolean): WardView {
+        val (n, b, p) = Ward.validated(name, beds, price)
         val now = clock.instant()
         if (id == null) {
-            val ward = Ward(Ids.newId(), n, b, s, active, now, now, null, 0)
+            val service = wardPrices.saveBedDay(null, false, n, p)
+            val ward = Ward(Ids.newId(), n, b, service, active, now, now, null, 0)
             wards.insert(ward)
-            audit.record(AuditEvent("ward.created", "ward", ward.id, after = mapOf("name" to n, "beds" to b, "serviceId" to s)))
-            return ward
+            audit.record(AuditEvent("ward.created", "ward", ward.id, after = mapOf("name" to n, "beds" to b, "price" to p)))
+            return WardView(ward, p)
         }
         val current = wards.findById(id) ?: throw NotFoundException("ward", id)
         if (current.version != version) throw VersionConflictException("ward", id)
         val occupied = stays.occupiedBeds(id)
         if (occupied.any { it > b }) throw DomainException("ward.beds_occupied", DomainException.Kind.CONFLICT)
-        val updated = wards.update(current.copy(name = n, beds = b, serviceId = s, active = active, updatedAt = now))
-        audit.record(AuditEvent("ward.updated", "ward", id, before = mapOf("name" to current.name, "beds" to current.beds), after = mapOf("name" to n, "beds" to b, "active" to active)))
-        return updated
+        val before = wardPrices.prices(setOf(current.serviceId))[current.serviceId]
+        val shared = wards.findAll().any { it.id != id && it.serviceId == current.serviceId }
+        val service = wardPrices.saveBedDay(current.serviceId, shared, n, p)
+        val updated = wards.update(current.copy(name = n, beds = b, serviceId = service, active = active, updatedAt = now))
+        audit.record(
+            AuditEvent(
+                "ward.updated", "ward", id,
+                before = mapOf("name" to current.name, "beds" to current.beds, "price" to before),
+                after = mapOf("name" to n, "beds" to b, "active" to active, "price" to p),
+            ),
+        )
+        return WardView(updated, p)
+    }
+
+    private fun withPrices(list: List<Ward>): List<WardView> {
+        val price = wardPrices.prices(list.mapTo(mutableSetOf()) { it.serviceId })
+        return list.map { WardView(it, price[it.serviceId] ?: 0) }
     }
 
     // ---- stays (Reception)
@@ -96,7 +117,7 @@ class InpatientService(
         if (stays.currentOf(pid) != null) throw DomainException("stay.already_admitted", DomainException.Kind.CONFLICT)
         if (bed in stays.occupiedBeds(ward.id)) throw DomainException("stay.bed_taken", DomainException.Kind.CONFLICT)
         val visitId = visits.open(pid, ward.serviceId, count)
-        val stay = Stay(Ids.newId(), pid, ward.id, bed, visitId, StayStatus.ADMITTED, clock.instant(), CurrentActor.get().actorId, null, null, count, 0)
+        val stay = Stay(Ids.newId(), pid, ward.id, bed, visitId, ward.serviceId, StayStatus.ADMITTED, clock.instant(), CurrentActor.get().actorId, null, null, count, 0)
         stays.insert(stay)
         audit.record(AuditEvent("stay.admitted", ENTITY, stay.id, after = mapOf("ward" to ward.name, "bed" to bed, "days" to count)))
         return view(stay)
@@ -106,9 +127,8 @@ class InpatientService(
     @Transactional
     fun addDays(id: UUID, version: Int, days: Int?): StayView {
         val current = load(id, version)
-        val ward = wards.findById(current.wardId) ?: throw NotFoundException("ward", current.wardId)
         val updated = stays.update(current.withMoreDays(days ?: 1))
-        visits.addCopies(current.visitId, ward.serviceId, updated.billedDays - current.billedDays)
+        visits.addCopies(current.visitId, current.serviceId, updated.billedDays - current.billedDays)
         audit.record(AuditEvent("stay.days_added", ENTITY, id, after = mapOf("days" to (updated.billedDays - current.billedDays), "billedDays" to updated.billedDays)))
         return view(updated)
     }
@@ -121,13 +141,12 @@ class InpatientService(
     fun discharge(id: UUID, version: Int): StayView {
         val current = load(id, version)
         if (current.status != StayStatus.ADMITTED) throw DomainException("stay.discharged")
-        val ward = wards.findById(current.wardId) ?: throw NotFoundException("ward", current.wardId)
         val now = clock.instant()
         val used = current.usedDays(now, TashkentTime.ZONE)
-        val dayItems = visits.items(current.visitId).filter { it.serviceId == ward.serviceId && it.status != "CANCELLED" && it.status != "REFUNDED" }
+        val dayItems = visits.items(current.visitId).filter { it.serviceId == current.serviceId && it.status != "CANCELLED" && it.status != "REFUNDED" }
         var billed = dayItems.size
         if (used > billed) {
-            visits.addCopies(current.visitId, ward.serviceId, used - billed)
+            visits.addCopies(current.visitId, current.serviceId, used - billed)
             billed = used
         } else if (billed > used) {
             val extraUnpaid = dayItems.filter { it.status == "UNPAID" }.takeLast(billed - used).map { it.itemId }.toSet()
@@ -163,9 +182,10 @@ class InpatientService(
     @Transactional(readOnly = true)
     fun board(): List<WardBoard> {
         val current = stays.current().groupBy { it.wardId }
-        return wards.findAll().filter { it.active || current.containsKey(it.id) }.map { ward ->
+        return withPrices(wards.findAll().filter { it.active || current.containsKey(it.id) }).map { w ->
+            val ward = w.ward
             val byBed = current[ward.id].orEmpty().associateBy { it.bedNo }
-            WardBoard(ward, (1..ward.beds).map { bed -> BedView(bed, byBed[bed]?.let(::view)?.takeIf(::visibleToCaller)) })
+            WardBoard(w, (1..ward.beds).map { bed -> BedView(bed, byBed[bed]?.let(::view)?.takeIf(::visibleToCaller)) })
         }
     }
 
@@ -178,7 +198,7 @@ class InpatientService(
 
     private fun view(stay: Stay): StayView {
         val ward = wards.findById(stay.wardId)
-        val dayItems: List<ItemState> = ward?.let { w -> visits.items(stay.visitId).filter { it.serviceId == w.serviceId } }.orEmpty()
+        val dayItems: List<ItemState> = visits.items(stay.visitId).filter { it.serviceId == stay.serviceId }
         return StayView(
             stay, ward, patients.find(stay.patientId), stay.usedDays(clock.instant(), TashkentTime.ZONE),
             dayItems.count { it.status == "PAID" }, dayItems.count { it.status == "UNPAID" }, stays.notes(stay.id),

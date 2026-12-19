@@ -22,6 +22,9 @@ type Line = { key: number; service: ServiceItem; doctorId: string };
  * doctor's own price applies). Creates a new visit, or adds the services to [visit].
  */
 /** [onSaved] gets the saved visit, so Reception can print the registration check at once. */
+/** At Reception: active, and a per-doctor service only once the Admin ticked its doctors (owner, 2026-12-19). */
+const sellable = (s: ServiceItem) => s.active && (!s.perDoctor || s.doctorIds.length > 0);
+
 export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
   patientId: string;
   visit?: Visit;
@@ -54,13 +57,13 @@ export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
 
   const groupName = React.useMemo(() => new Map((groups.data ?? []).map((g) => [g.id, g.name])), [groups.data]);
   const matches = React.useMemo(
-    () => (text ? (services.data ?? []).filter((s) => s.active && matchesSearch(text, s.name, s.code, groupName.get(s.groupId))).slice(0, 50) : []),
+    () => (text ? (services.data ?? []).filter((s) => sellable(s) && matchesSearch(text, s.name, s.code, groupName.get(s.groupId))).slice(0, 50) : []),
     [services.data, text, groupName],
   );
   // Categories with something to sell, in the price list's order, each with its services and department.
   const allCategories = React.useMemo(() => {
     const byGroup = new Map<string, ServiceItem[]>();
-    for (const s of services.data ?? []) if (s.active) byGroup.set(s.groupId, [...(byGroup.get(s.groupId) ?? []), s]);
+    for (const s of services.data ?? []) if (sellable(s)) byGroup.set(s.groupId, [...(byGroup.get(s.groupId) ?? []), s]);
     return (groups.data ?? []).filter((g) => byGroup.has(g.id)).map((g) => ({ id: g.id, name: g.name, dept: departmentOf(g), services: byGroup.get(g.id)! }));
   }, [services.data, groups.data]);
   // Department tabs (owner, 2026-12-17): only those with something to sell; typing still searches every department.
@@ -203,7 +206,7 @@ export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
                               className={cn("mt-1 h-8 text-xs", !l.doctorId && "border-amber-400")}
                             >
                               <option value="">{t("visits.chooseDoctor")}</option>
-                              {(doctors.data ?? []).map((d) => (
+                              {(doctors.data ?? []).filter((d) => l.service.doctorIds.includes(d.id)).map((d) => (
                                 <option key={d.id} value={d.id}>{d.fullName}</option>
                               ))}
                             </Select>

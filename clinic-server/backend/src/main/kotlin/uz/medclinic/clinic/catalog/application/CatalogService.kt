@@ -11,6 +11,7 @@ import uz.medclinic.clinic.catalog.domain.CatalogConflict
 import uz.medclinic.clinic.catalog.domain.DiscountDetails
 import uz.medclinic.clinic.catalog.domain.DiscountType
 import uz.medclinic.clinic.catalog.domain.DiscountTypeRepository
+import uz.medclinic.clinic.catalog.domain.GroupArea
 import uz.medclinic.clinic.catalog.domain.Placement
 import uz.medclinic.clinic.catalog.domain.ServiceDepartment
 import uz.medclinic.clinic.catalog.domain.ServiceDepartmentRepository
@@ -49,6 +50,8 @@ class CatalogService(
         val group = groups.findById(service.details.groupId) ?: throw ValidationException("serviceId", "catalog.unknown_service")
         if (service.details.perDoctor && doctorId == null) throw ValidationException("doctorId", "catalog.doctor_required")
         val doctor = doctorId?.let { id -> doctors().firstOrNull { it.id == id } ?: throw ValidationException("doctorId", "catalog.unknown_doctor") }
+        // Only a doctor the Admin ticked for this service (owner, 2026-12-19).
+        if (service.details.perDoctor && doctorId !in service.details.doctors) throw ValidationException("doctorId", "catalog.doctor_not_assigned")
         val price = if (service.details.perDoctor) service.details.priceFor(doctorId) else service.details.price
         return PriceQuote(service.id, service.details.name, group.name, doctor?.id, doctor?.fullName, price)
     }
@@ -96,7 +99,14 @@ class CatalogService(
     // ---- groups
 
     @Transactional(readOnly = true)
-    fun groups(): List<ServiceGroup> = groups.findAll()
+    fun groups(): List<ServiceGroup> = groups.findAll().filter { it.placement.area != GroupArea.INPATIENT }
+
+    /** The wards' hidden group (bed-days): kept by the server, never listed or edited through the price list. */
+    private fun hiddenGroups(): Set<UUID> = groups.findAll().filter { it.placement.area == GroupArea.INPATIENT }.mapTo(mutableSetOf()) { it.id }
+
+    private fun visibleGroup(found: ServiceGroup?): ServiceGroup? = found?.takeIf { it.placement.area != GroupArea.INPATIENT }
+
+    private fun visibleService(found: ServiceItem?): ServiceItem? = found?.takeIf { it.details.groupId !in hiddenGroups() }
 
     @Transactional
     fun createGroup(name: String?, sortOrder: Int, placement: Placement = Placement.NONE): ServiceGroup {
@@ -110,7 +120,7 @@ class CatalogService(
 
     @Transactional
     fun updateGroup(id: UUID, version: Int, name: String?, sortOrder: Int, placement: Placement? = null): ServiceGroup {
-        val current = checked(groups.findById(id), GROUP, id, version) { it.version }
+        val current = checked(visibleGroup(groups.findById(id)), GROUP, id, version) { it.version }
         placement?.let(::checkPlacement)
         val now = clock.instant()
         val updated = groups.update(current.renamed(ServiceGroup.validName(name), sortOrder, now).placed(placement ?: current.placement, now))
@@ -121,7 +131,7 @@ class CatalogService(
     /** Only empty groups can be deleted, so no service silently disappears from the price list. */
     @Transactional
     fun deleteGroup(id: UUID, version: Int) {
-        val current = checked(groups.findById(id), GROUP, id, version) { it.version }
+        val current = checked(visibleGroup(groups.findById(id)), GROUP, id, version) { it.version }
         if (groups.countServices(id) > 0) throw CatalogConflict("catalog.group_not_empty")
         groups.update(current.deleted(clock.instant()))
         audit.record(AuditEvent("service_group.deleted", GROUP, id, before = snapshot(current)))
@@ -130,7 +140,10 @@ class CatalogService(
     // ---- services
 
     @Transactional(readOnly = true)
-    fun services(): List<ServiceItem> = services.findAll()
+    fun services(): List<ServiceItem> {
+        val hidden = hiddenGroups()
+        return services.findAll().filter { it.details.groupId !in hidden }
+    }
 
     /** Who can have an own consultation price: active staff allowed to write consultations. */
     @Transactional(readOnly = true)
@@ -148,8 +161,8 @@ class CatalogService(
 
     @Transactional
     fun updateService(id: UUID, version: Int, details: ServiceDetails): ServiceItem {
-        val current = checked(services.findById(id), SERVICE, id, version) { it.version }
-        validateReferences(details, keepDoctors = current.details.doctorPrices.keys)
+        val current = checked(visibleService(services.findById(id)), SERVICE, id, version) { it.version }
+        validateReferences(details, keepDoctors = current.details.doctorPrices.keys + current.details.doctors)
         val updated = services.update(current.withDetails(details, clock.instant()))
         audit.record(AuditEvent("service.updated", SERVICE, id, before = snapshot(current), after = snapshot(updated)))
         return updated
@@ -158,7 +171,7 @@ class CatalogService(
     /** Soft delete; past visits keep their own copy of name and price. To hide a service temporarily, deactivate it. */
     @Transactional
     fun deleteService(id: UUID, version: Int) {
-        val current = checked(services.findById(id), SERVICE, id, version) { it.version }
+        val current = checked(visibleService(services.findById(id)), SERVICE, id, version) { it.version }
         services.update(current.deleted(clock.instant()))
         audit.record(AuditEvent("service.deleted", SERVICE, id, before = snapshot(current)))
     }
@@ -199,10 +212,11 @@ class CatalogService(
      * may stay on an edited service, so saving never fails because of someone else's staff change.
      */
     private fun validateReferences(details: ServiceDetails, keepDoctors: Set<UUID> = emptySet()) {
-        if (groups.findById(details.groupId) == null) throw ValidationException("groupId", "catalog.unknown_group")
+        if (visibleGroup(groups.findById(details.groupId)) == null) throw ValidationException("groupId", "catalog.unknown_group")
         val doctorIds = doctors().map { it.id }.toSet() + keepDoctors
         val unknown = details.doctorPrices.keys - doctorIds
         if (unknown.isNotEmpty()) throw ValidationException("doctorPrices", "catalog.unknown_doctor")
+        if ((details.doctors - doctorIds).isNotEmpty()) throw ValidationException("doctorIds", "catalog.unknown_doctor")
     }
 
     private inline fun <T : Any> checked(found: T?, entity: String, id: UUID, version: Int, versionOf: (T) -> Int): T {
@@ -223,7 +237,7 @@ class CatalogService(
     private fun snapshot(s: ServiceItem) = mapOf(
         "groupId" to s.details.groupId, "code" to s.details.code, "name" to s.details.name, "price" to s.details.price,
         "perDoctor" to s.details.perDoctor, "doctorPrices" to s.details.doctorPrices.mapKeys { it.key.toString() }.toSortedMap(),
-        "active" to s.details.active,
+        "doctorIds" to s.details.doctors.map { it.toString() }.sorted(), "active" to s.details.active,
     )
 
     private fun snapshot(d: DiscountType) = mapOf("name" to d.name, "percent" to d.percent, "active" to d.active)

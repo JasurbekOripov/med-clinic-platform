@@ -50,7 +50,7 @@ class ReportApiTest : IntegrationTest() {
     fun `money, doctors' pay and agents' fees for a period, and the Excel file`() {
         val cons = id(post("/api/v1/catalog/groups", """{"name":"Konsultatsiyalar"}""", admin))
         val lab = id(post("/api/v1/catalog/groups", """{"name":"Laboratoriya"}""", admin))
-        val consultation = id(post("/api/v1/catalog/services", """{"groupId":"$cons","name":"Konsultatsiya","price":150000,"perDoctor":true}""", admin))
+        val consultation = id(post("/api/v1/catalog/services", """{"groupId":"$cons","name":"Konsultatsiya","price":150000,"perDoctor":true,"doctorIds":["${cardio.id}","${neuro.id}"]}""", admin))
         val blood = id(post("/api/v1/catalog/services", """{"groupId":"$lab","name":"Qon tahlili","price":40000}""", admin))
         val discount = id(post("/api/v1/catalog/discounts", """{"name":"Nafaqaxoʻr","percent":10}""", admin))
         val agent = id(post("/api/v1/agents", """{"name":"Dr. Rahimov","fee":50000}""", admin))
@@ -116,8 +116,7 @@ class ReportApiTest : IntegrationTest() {
     fun `the owner's dashboard shows today, the month, rankings, beds and operations`() {
         val group = id(post("/api/v1/catalog/groups", """{"name":"Xizmatlar"}""", admin))
         val uzi = id(post("/api/v1/catalog/services", """{"groupId":"$group","name":"UZI","price":120000}""", admin))
-        val bed = id(post("/api/v1/catalog/services", """{"groupId":"$group","name":"Palata — 1 kun","price":200000}""", admin))
-        post("/api/v1/inpatient/wards", """{"name":"1-palata","beds":4,"serviceId":"$bed"}""", admin).andExpect { status { isCreated() } }
+        post("/api/v1/inpatient/wards", """{"name":"1-palata","beds":4,"price":200000}""", admin).andExpect { status { isCreated() } }
         val patient = id(post("/api/v1/patients", """{"lastName":"Karimov","firstName":"Aziz","gender":"MALE","birthDate":"1980-01-01","phone":"901234567"}""", reception))
         pay(json(post("/api/v1/visits", """{"patientId":"$patient","services":[{"serviceId":"$uzi"}]}""", reception)), "CARD")
 

@@ -13,7 +13,7 @@ import { cn } from "@medclinic/web-ui/lib/utils";
 import { useLabPrices, useLabSections, useLabTemplateMutations, useLabTubes } from "@/api/hooks";
 import type { FormColumn, FormRow, LabTemplate, PhysioState, ReferenceRange, RowKind } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
-import { type Pricing, pricesRequest, pricingOf } from "./pricing";
+import { type Pricing, hasPrice, pricesRequest, pricingOf, totalOf } from "./pricing";
 import { decimalsOf, formatRangeText, newRange, parseDecimal, parsePastedRows } from "./rangeText";
 import { refLabel } from "./refLabel";
 import { TubeDot } from "./TubeChip";
@@ -136,7 +136,7 @@ export function LabFormEditor({
         onSuccess: (form) => {
           setSaved(form);
           const done = () => { toast.success(t("common.saved")); onClose(); };
-          const request = canPrice ? pricesRequest(pricing, form.version) : null;
+          const request = canPrice ? pricesRequest(pricing, rows, saved?.priceMode === "ROWS", form.version) : null;
           if (request) prices.mutate({ id: form.id, body: request }, { onSuccess: (priced) => { setSaved(priced); done(); } });
           else done();
         },
@@ -146,6 +146,26 @@ export function LabFormEditor({
   const busy = save.isPending || prices.isPending;
   const wasPriced = (saved?.prices ?? []).some((p) => (p.price ?? 0) > 0);
   const sectionName = (sections.data ?? []).find((s) => s.id === sectionId)?.name;
+  const perTest = pricing.mode === "ROWS";
+  const setRowPrice = (rowId: string, price: number | null) => {
+    const next = { ...pricing, rowPrices: { ...pricing.rowPrices, [rowId]: price } };
+    if (!wasPriced && hasPrice(next)) setActive(true);
+    setPricing(next);
+  };
+  // Per test: a price on a row sells that test; on a heading, every row under it (TORCH, Revmoproba …).
+  const priceCell = (row: FormRow) =>
+    perTest ? (
+      <td className="px-2 py-2">
+        <MoneyInput
+          aria-label={`${row.name} — ${t("lab.price")}`}
+          value={pricing.rowPrices[row.id] ?? null}
+          disabled={!canPrice}
+          onValueChange={(v) => setRowPrice(row.id, v)}
+          className="h-9 w-32 text-right"
+        />
+        {err(`rowPrices.${row.id}`) && <p className="mt-1 text-xs font-medium text-danger">{err(`rowPrices.${row.id}`)}</p>}
+      </td>
+    ) : null;
   // A form with columns holds text rows only: turning columns on makes the other rows text rows.
   const setColumnsOn = (on: boolean) => {
     if (!on) return setColumns([]);
@@ -200,11 +220,12 @@ export function LabFormEditor({
           pricing={pricing}
           onChange={(p) => {
             // The first real price switches the form on (the server does the same): the test is on sale at once.
-            if (!wasPriced && (p.formPrice ?? 0) > 0) setActive(true);
+            if (!wasPriced && hasPrice(p)) setActive(true);
             setPricing(p);
           }}
           canPrice={canPrice}
           sectionName={sectionName}
+          total={totalOf(pricing, rows)}
           error={err("formPrice") ?? err("mode") ?? err("sectionId")}
         />
       </Card>
@@ -223,6 +244,7 @@ export function LabFormEditor({
               <th className="w-28 px-2 py-2">{t("lab.unit")}</th>
               <th className="w-48 px-2 py-2">{t("lab.refFor")}</th>
               <th className="w-56 px-2 py-2">{t("lab.norm")}</th>
+              {perTest && <th className="w-36 px-2 py-2">{t("lab.price")}</th>}
             <th className="w-28 px-2 py-2" />
             </tr>
           </thead>
@@ -276,6 +298,7 @@ export function LabFormEditor({
                     <td className="px-2 py-2">{nameInput}</td>
                     <td className="px-2 py-2">{kindSelect}</td>
                     <td colSpan={3} />
+                    {priceCell(row)}
                     <td className="px-2 py-2">{tools}</td>
                   </tr>
                 </tbody>
@@ -344,6 +367,7 @@ export function LabFormEditor({
                         </label>
                       )}
                     </td>
+                    {priceCell(row)}
                     <td className="px-2 py-2">{tools}</td>
                   </tr>
                 </tbody>
@@ -396,6 +420,7 @@ export function LabFormEditor({
                         />
                         {problem && <p className="mt-1 text-xs font-medium text-danger">{problem}</p>}
                       </td>
+                      {j === 0 ? priceCell(row) : perTest && <td />}
                       <td className="px-2 py-2">
                         {j === 0 ? (
                           tools
@@ -410,7 +435,7 @@ export function LabFormEditor({
                 })}
                 <tr>
                   <td colSpan={4} />
-                  <td colSpan={3} className="px-2 pb-2">
+                  <td colSpan={perTest ? 4 : 3} className="px-2 pb-2">
                     <button
                       type="button"
                       className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
@@ -685,30 +710,52 @@ function PasteDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (rows: Fo
 }
 
 /**
- * How Reception sees this form: one price for the whole form, one test in the section's category (owner's decision,
- * 2026-12-16: "one lab test, one full price, no separate price for fields"). A form priced per row before shows no
- * price until the lab enters one; saving it then sells the whole form as one test.
+ * How Reception sees this form. The lab chooses per form (owner's decision, 2026-12-19, as on the clinic's paper price
+ * list): "Butun shakl" — one price, one test in the section's category (a blood count); "Har koʻrsatkich" — a price on
+ * each test, typed in the rows below (Albumin, Glyukoza …), each its own test in that category.
  */
 function PricingPanel({
   pricing,
   onChange,
   canPrice,
   sectionName,
+  total,
   error,
 }: {
   pricing: Pricing;
   onChange: (p: Pricing) => void;
   canPrice: boolean;
   sectionName?: string;
+  total: number;
   error?: string;
 }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-3">
       <div className="text-sm font-medium">{t("lab.pricing")}</div>
-      <Field label={t("lab.formPrice")} hint={t("lab.formPriceHint")}>
-        <MoneyInput value={pricing.formPrice} disabled={!canPrice} onValueChange={(formPrice) => onChange({ formPrice })} suffix={t("common.sum")} />
-      </Field>
+      <div className="flex flex-wrap gap-2">
+        {(["FORM", "ROWS"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            disabled={!canPrice}
+            onClick={() => onChange({ ...pricing, mode: m })}
+            className={cn(
+              "rounded-full border px-3 py-1 text-sm font-medium disabled:opacity-60",
+              pricing.mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
+            )}
+          >
+            {t(`lab.priceMode.${m}`)}
+          </button>
+        ))}
+      </div>
+      {pricing.mode === "FORM" ? (
+        <Field label={t("lab.formPrice")} hint={t("lab.formPriceHint")}>
+          <MoneyInput value={pricing.formPrice} disabled={!canPrice} onValueChange={(formPrice) => onChange({ ...pricing, formPrice })} suffix={t("common.sum")} />
+        </Field>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("lab.rowPricesHint", { total: total.toLocaleString("ru-RU") })}</p>
+      )}
       <p className={cn("text-xs", sectionName ? "text-muted-foreground" : "font-medium text-amber-700")}>
         {sectionName ? t("lab.categoryHint", { section: sectionName }) : t("lab.needSection")}
       </p>

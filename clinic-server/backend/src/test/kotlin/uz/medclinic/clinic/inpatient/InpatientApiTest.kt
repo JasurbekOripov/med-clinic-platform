@@ -7,6 +7,7 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import tools.jackson.databind.JsonNode
 import uz.medclinic.clinic.identity.domain.RoleTemplate
 import uz.medclinic.clinic.identity.domain.StaffMember
@@ -33,9 +34,8 @@ class InpatientApiTest : IntegrationTest() {
         cashier = createStaff("cashier", RoleTemplate.CASHIER)
         doctor = createStaff("doctor", RoleTemplate.DOCTOR)
         nurse = createStaff("nurse", RoleTemplate.NURSE)
-        val group = id(post("/api/v1/catalog/groups", """{"name":"Statsionar"}""", admin))
-        val bedDay = id(post("/api/v1/catalog/services", """{"groupId":"$group","name":"Palata standart — 1 kun","price":200000}""", admin))
-        ward = id(post("/api/v1/inpatient/wards", """{"name":"3-palata","beds":2,"serviceId":"$bedDay"}""", admin).andExpect { status { isCreated() } })
+        // The bed-day price is typed in the ward (owner, 2026-12-19): no service in the price list.
+        ward = id(post("/api/v1/inpatient/wards", """{"name":"3-palata","beds":2,"price":200000}""", admin).andExpect { status { isCreated() } })
         patientId = id(post("/api/v1/patients", """{"lastName":"Karimova","firstName":"Dilnoza","gender":"FEMALE","birthDate":"1960-01-01","phone":"901234567"}""", reception))
         post("/api/v1/cashier/shifts", "{}", cashier)
     }
@@ -111,7 +111,28 @@ class InpatientApiTest : IntegrationTest() {
         post("/api/v1/inpatient/stays", """{"patientId":"$patientId","wardId":"$ward","bedNo":1}""", reception)
         post("/api/v1/inpatient/stays", """{"patientId":"$other","wardId":"$ward","bedNo":1}""", reception).andExpect { jsonPath("$.code") { value("stay.bed_taken") } }
         post("/api/v1/inpatient/stays", """{"patientId":"$other","wardId":"$ward","bedNo":3}""", reception).andExpect { jsonPath("$.fieldErrors[0].code") { value("ward.unknown_bed") } }
-        post("/api/v1/inpatient/wards", """{"name":"4-palata","beds":2,"serviceId":"$ward"}""", reception).andExpect { status { isForbidden() } }
+        post("/api/v1/inpatient/wards", """{"name":"4-palata","beds":2,"price":1}""", reception).andExpect { status { isForbidden() } }
         post("/api/v1/inpatient/stays", """{"patientId":"$other","wardId":"$ward","bedNo":2}""", doctor).andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `the admin types the bed-day price in the ward, the price list and reception never show it`() {
+        mockMvc.get("/api/v1/inpatient/wards") { with(asStaff(admin)) }.andExpect { jsonPath("$[0].price") { value(200000) } }
+        val services = json(mockMvc.get("/api/v1/catalog/services") { with(asStaff(reception)) })
+        assertThat((0 until services.size()).map { services[it].path("name").asString() }).doesNotContain("3-palata")
+        val groups = json(mockMvc.get("/api/v1/catalog/groups") { with(asStaff(admin)) })
+        assertThat((0 until groups.size()).map { groups[it].path("area").asString() }).doesNotContain("INPATIENT")
+        post("/api/v1/catalog/groups", """{"name":"X","area":"INPATIENT"}""", admin).andExpect { status { isBadRequest() } }
+
+        val stay = json(post("/api/v1/inpatient/stays", """{"patientId":"$patientId","wardId":"$ward","bedNo":1,"days":1}""", reception))
+        // A new price applies to the days billed from now on.
+        mockMvc.put("/api/v1/inpatient/wards/$ward") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"3-palata","beds":2,"price":250000,"version":0}"""
+        }.andExpect { jsonPath("$.price") { value(250000) } }
+        post("/api/v1/inpatient/stays/${stay.path("id").asString()}/days", """{"days":1,"version":0}""", reception).andExpect { jsonPath("$.billedDays") { value(2) } }
+        val visit = json(mockMvc.get("/api/v1/visits/${stay.path("visitId").asString()}") { with(asStaff(reception)) })
+        assertThat((0 until visit.path("items").size()).map { visit.path("items")[it].path("price").asLong() }).containsExactly(200000L, 250000L)
+        post("/api/v1/inpatient/wards", """{"name":"5-palata","beds":1}""", admin).andExpect { jsonPath("$.fieldErrors[0].field") { value("price") } }
     }
 }

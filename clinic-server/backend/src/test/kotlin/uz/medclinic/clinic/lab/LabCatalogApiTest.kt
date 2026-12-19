@@ -107,11 +107,26 @@ class LabCatalogApiTest : IntegrationTest() {
         assertThat(service("Biokimyo (qon)")!!.path("price").asLong()).isEqualTo(16000)
         assertThat(jdbc.sql("select count(*) from audit_log where action = 'service.updated'").query(Long::class.java).single()).isPositive()
 
-        // No separate price per indicator (owner, 2026-12-16).
-        put("/api/v1/lab/templates/$id/prices", """{"mode":"ROWS","rowPrices":{"$alt":16000},"version":${edited.path("version").asInt() + 1}}""", lab).andExpect {
-            status { isBadRequest() }
-            jsonPath("$.fieldErrors[0].code") { value("lab.one_price_per_form") }
-        }
+        // A price per test instead (owner, 2026-12-19): ALT is sold on its own, the whole-form test leaves the sale.
+        val perTest = json(
+            put("/api/v1/lab/templates/$id/prices", """{"mode":"ROWS","rowPrices":{"$alt":40000},"version":${edited.path("version").asInt() + 1}}""", lab)
+                .andExpect { status { isOk() } },
+        )
+        assertThat(perTest.path("priceMode").asString()).isEqualTo("ROWS")
+        assertThat(service("Biokimyo (qon)")!!.path("active").asBoolean()).isFalse()
+        val altService = service("ALT")!!
+        assertThat(altService.path("price").asLong()).isEqualTo(40000)
+        assertThat(altService.path("active").asBoolean()).isTrue()
+        assertThat(altService.path("groupId").asString()).isEqualTo(group.path("id").asString())
+        orderAndPay(altService.path("id").asString())
+        val newest = get("/api/v1/lab/work", lab).list().last().path("id").asString()
+        assertThat(newest).isNotEqualTo(resultId)
+        val altResult = get("/api/v1/lab/results/$newest", lab)
+        assertThat(altResult.path("rows").list().map { it.path("row").path("name").asString() }).contains("ALT").doesNotContain("TOXO IgG")
+
+        // And back to one price: ALT leaves the sale again.
+        put("/api/v1/lab/templates/$id/prices", """{"mode":"FORM","formPrice":16000,"version":${perTest.path("version").asInt()}}""", lab).andExpect { status { isOk() } }
+        assertThat(service("ALT")!!.path("active").asBoolean()).isFalse()
     }
     @Test
     fun `a new form in a section is its own test in that category, off sale until it has a price`() {

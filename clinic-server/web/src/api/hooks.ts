@@ -904,7 +904,7 @@ export function useInpatientActions() {
   const done = () => invalidate(["inpatient"], ["visits"], ["cashier"]);
   return {
     saveWard: useMutation({
-      mutationFn: ({ id, ...b }: { id?: string; name: string; beds: number; serviceId: string; active: boolean; version?: number }) =>
+      mutationFn: ({ id, ...b }: { id?: string; name: string; beds: number; price?: number; active: boolean; version?: number }) =>
         id ? http.put<Ward>(`/api/v1/inpatient/wards/${id}`, b) : http.post<Ward>("/api/v1/inpatient/wards", b),
       onSuccess: done,
     }),

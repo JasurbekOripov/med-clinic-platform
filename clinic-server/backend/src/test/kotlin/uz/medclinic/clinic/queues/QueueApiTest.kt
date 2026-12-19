@@ -34,7 +34,7 @@ class QueueApiTest : IntegrationTest() {
         doctor = createStaff("cardiologist", RoleTemplate.DOCTOR)
         val cons = id(post("/api/v1/catalog/groups", """{"name":"Konsultatsiyalar"}""", admin))
         val lab = id(post("/api/v1/catalog/groups", """{"name":"Laboratoriya"}""", admin))
-        consultation = id(post("/api/v1/catalog/services", """{"groupId":"$cons","name":"Kardiolog","price":150000,"perDoctor":true}""", admin))
+        consultation = id(post("/api/v1/catalog/services", """{"groupId":"$cons","name":"Kardiolog","price":150000,"perDoctor":true,"doctorIds":["${doctor.id}"]}""", admin))
         blood = id(post("/api/v1/catalog/services", """{"groupId":"$lab","name":"Qon tahlili","price":45000}""", admin))
         sugar = id(post("/api/v1/catalog/services", """{"groupId":"$lab","name":"Glyukoza","price":30000}""", admin))
         cardioQueue = id(post("/api/v1/queues", """{"name":"Kardiolog","prefix":"k","room":"12","doctorId":"${doctor.id}"}""", admin))

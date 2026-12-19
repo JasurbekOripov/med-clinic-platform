@@ -140,9 +140,9 @@ function ServicesTab({ department, departments }: { department: Department; depa
                             {s.code && <span className="font-mono text-xs text-muted-foreground">{s.code}</span>}
                             <span className="font-medium">{s.name}</span>
                             {s.perDoctor && (
-                              <Badge tone="blue">
+                              <Badge tone={s.doctorIds.length > 0 ? "blue" : "amber"}>
                                 <Stethoscope className="mr-1 size-3" aria-hidden />
-                                {t("catalog.perDoctorBadge", { count: s.doctorPrices.length })}
+                                {s.doctorIds.length > 0 ? t("catalog.perDoctorBadge", { count: s.doctorIds.length }) : t("catalog.noDoctorsTicked")}
                               </Badge>
                             )}
                             {!s.active && <Badge tone="gray">{t("catalog.inactive")}</Badge>}
@@ -270,6 +270,15 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
   const [doctorPrices, setDoctorPrices] = React.useState<Record<string, number | null>>(
     Object.fromEntries((service?.doctorPrices ?? []).map((d) => [d.staffId, d.price])),
   );
+  // Doctors the Admin ticks for this service; only they appear at Reception (owner, 2026-12-19).
+  const [ticked, setTicked] = React.useState<ReadonlySet<string>>(() => new Set(service?.doctorIds ?? []));
+  const tick = (id: string, on: boolean) =>
+    setTicked((s) => {
+      const next = new Set(s);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   const server = fieldErrors(t, save.error);
   const sum = t("common.sum");
 
@@ -277,9 +286,11 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
   const doctorRows = React.useMemo(() => {
     const list = (doctors.data ?? []).map((d) => ({ id: d.id, fullName: d.fullName, former: false }));
     const known = new Set(list.map((d) => d.id));
-    for (const id of Object.keys(doctorPrices)) if (!known.has(id)) list.push({ id, fullName: t("catalog.formerDoctor"), former: true });
+    for (const id of new Set([...Object.keys(doctorPrices), ...ticked])) {
+      if (!known.has(id)) list.push({ id, fullName: t("catalog.formerDoctor"), former: true });
+    }
     return list;
-  }, [doctors.data, doctorPrices, t]);
+  }, [doctors.data, doctorPrices, ticked, t]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -289,7 +300,10 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
     save.mutate(
       {
         id: service?.id,
-        body: { groupId: group, code: code.trim() || undefined, name, price: price ?? undefined, perDoctor, doctorPrices: prices, active, version: service?.version },
+        body: {
+          groupId: group, code: code.trim() || undefined, name, price: price ?? undefined, perDoctor, doctorPrices: prices,
+          doctorIds: perDoctor ? [...ticked] : [], active, version: service?.version,
+        },
       },
       { onSuccess: () => { toast.success(t("common.saved")); onClose(); } },
     );
@@ -340,8 +354,16 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
                 <ul className="max-h-72 divide-y divide-border overflow-y-auto">
                   {doctorRows.map((d) => (
                     <li key={d.id} className="flex items-center gap-3 px-4 py-2">
-                      <span className={cn("flex-1 text-sm", d.former && "italic text-muted-foreground")}>{d.fullName}</span>
-                      <div className="w-44">
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          checked={ticked.has(d.id)}
+                          onChange={(e) => tick(d.id, e.target.checked)}
+                        />
+                        <span className={cn("text-sm", d.former && "italic text-muted-foreground")}>{d.fullName}</span>
+                      </label>
+                      <div className={cn("w-44", !ticked.has(d.id) && "invisible")}>
                         <MoneyInput
                           aria-label={d.fullName}
                           value={doctorPrices[d.id] ?? null}
