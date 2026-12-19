@@ -48,12 +48,12 @@ export function LabResultDocument({ results, clinic }: { results: LabResult[]; c
       {(testsRef, scale) => (
     <A4Page>
       <LetterheadHeader clinic={clinic} />
-      <table className="mt-5 w-full border-collapse font-sans text-[10pt]">
+      <table className="mt-4 w-full border-collapse font-sans text-[10pt] leading-snug">
         <tbody>
           {facts.map(([label, value], i) => (
             <tr key={label}>
-              <th className="w-48 border border-neutral-500 bg-neutral-100 px-2 py-1 text-left font-semibold">{label}</th>
-              <td className={cn("border border-neutral-500 px-2 py-1", i === 0 && "font-bold")}>{value}</td>
+              <th className="w-48 border border-neutral-500 bg-neutral-100 px-2 py-0.5 text-left font-semibold">{label}</th>
+              <td className={cn("border border-neutral-500 px-2 py-0.5", i === 0 && "font-bold")}>{value}</td>
             </tr>
           ))}
         </tbody>
@@ -72,8 +72,8 @@ export function LabResultDocument({ results, clinic }: { results: LabResult[]; c
   );
 }
 
-/** Smallest shrink of the tests (text about 6 pt): smaller would be hard to read, so the rest goes to page 2. */
-const MIN_SCALE = 0.6;
+/** Smallest shrink of the tests (text about 5.5 pt): smaller would be hard to read, so the rest goes to page 2. */
+const MIN_SCALE = 0.55;
 /** One A4 page's content height, as A4Page sets it (297 mm − 2 × 15 mm, less 5 mm so rounding never spills over). */
 const PAGE_MM = 262;
 const MM = 96 / 25.4;
@@ -118,35 +118,35 @@ function TestBlock({ result }: { result: LabResult }) {
   const { t } = useTranslation();
   return (
     <div>
-      <h1 className="mt-5 break-after-avoid text-center font-sans text-[13pt] font-bold uppercase tracking-wide">
+      <h1 className="mt-3 break-after-avoid text-center font-sans text-[13pt] font-bold uppercase tracking-wide">
         {result.templateName ?? result.serviceName} <span className="font-semibold">({t("lab.results")})</span>
       </h1>
       {result.columns.length > 0 ? (
         <CellsTable result={result} />
       ) : (
-      <table className="mt-3 w-full border-collapse font-sans text-[10pt]">
+      <table className="mt-2 w-full border-collapse font-sans text-[10pt] leading-tight">
         <thead>
           <tr className="bg-neutral-200 text-[9.5pt]">
-            <th className="border border-neutral-500 px-2 py-1.5 text-left">{t("lab.indicator")}</th>
-            <th className="w-32 border border-neutral-500 px-2 py-1.5 text-center">{t("lab.result")}</th>
-            <th className="border border-neutral-500 px-2 py-1.5 text-center">{t("lab.norm")}</th>
-            <th className="w-24 border border-neutral-500 px-2 py-1.5 text-center">{t("lab.unit")}</th>
+            <th className="border border-neutral-500 px-2 py-0.5 text-left">{t("lab.indicator")}</th>
+            <th className="w-32 border border-neutral-500 px-2 py-0.5 text-center">{t("lab.result")}</th>
+            <th className="border border-neutral-500 px-2 py-0.5 text-center">{t("lab.norm")}</th>
+            <th className="w-24 border border-neutral-500 px-2 py-0.5 text-center">{t("lab.unit")}</th>
           </tr>
         </thead>
         <tbody>
           {result.rows.map(({ row, value, flag }) =>
             row.kind === "HEADER" ? (
               <tr key={row.id}>
-                <td colSpan={4} className="border border-neutral-500 bg-neutral-50 px-2 py-1 font-bold uppercase tracking-wide">{row.name}</td>
+                <td colSpan={4} className="border border-neutral-500 bg-neutral-50 px-2 py-px font-bold uppercase tracking-wide">{row.name}</td>
               </tr>
             ) : (
               <tr key={row.id} className="break-inside-avoid align-top">
-                <td className="border border-neutral-500 px-2 py-1 font-semibold">{row.name}</td>
-                <td className={cn("whitespace-pre-line border border-neutral-500 px-2 py-1 text-center tabular-nums", isAbnormal(flag) && "font-bold", isCritical(flag) && "underline")}>
+                <td className="border border-neutral-500 px-2 py-px font-semibold">{row.name}</td>
+                <td className={cn("whitespace-pre-line border border-neutral-500 px-2 py-px text-center tabular-nums", isAbnormal(flag) && "font-bold", isCritical(flag) && "underline")}>
                   {display(value, row.kind, row.decimals, t)} {flagMark(flag)}
                 </td>
-                <td className="border border-neutral-500 px-2 py-1 text-center">{allNorms(row, t)}</td>
-                <td className="border border-neutral-500 px-2 py-1 text-center">{row.unit}</td>
+                <td className="border border-neutral-500 px-2 py-px text-center">{allNorms(row, t)}</td>
+                <td className="border border-neutral-500 px-2 py-px text-center">{row.unit}</td>
               </tr>
             ),
           )}
@@ -177,30 +177,30 @@ function CellsTable({ result }: { result: LabResult }) {
   const { t } = useTranslation();
   const columns = result.columns;
   return (
-    <table className="mt-3 w-full border-collapse font-sans text-[10pt]">
+    <table className="mt-2 w-full border-collapse font-sans text-[10pt] leading-tight">
       <thead>
         <tr className="bg-neutral-200 text-[9.5pt]">
-          <th className="border border-neutral-500 px-2 py-1.5 text-left">{t("lab.indicator")}</th>
-          {columns.map((c) => <th key={c.id} className="border border-neutral-500 px-2 py-1.5 text-center">{c.name}</th>)}
-          <th className="w-20 border border-neutral-500 px-2 py-1.5 text-center">{t("lab.unit")}</th>
+          <th className="border border-neutral-500 px-2 py-0.5 text-left">{t("lab.indicator")}</th>
+          {columns.map((c) => <th key={c.id} className="border border-neutral-500 px-2 py-0.5 text-center">{c.name}</th>)}
+          <th className="w-20 border border-neutral-500 px-2 py-0.5 text-center">{t("lab.unit")}</th>
         </tr>
       </thead>
       <tbody>
         {result.rows.map(({ row, value }) =>
           row.kind === "HEADER" ? (
             <tr key={row.id}>
-              <td colSpan={columns.length + 2} className="border border-neutral-500 bg-neutral-50 px-2 py-1 font-bold uppercase tracking-wide">{row.name}</td>
+              <td colSpan={columns.length + 2} className="border border-neutral-500 bg-neutral-50 px-2 py-px font-bold uppercase tracking-wide">{row.name}</td>
             </tr>
           ) : (
             <tr key={row.id} className="break-inside-avoid align-top">
-              <td className="border border-neutral-500 px-2 py-1 font-semibold">{row.name}</td>
+              <td className="border border-neutral-500 px-2 py-px font-semibold">{row.name}</td>
               {columns.map((c) => (
-                <td key={c.id} className="border border-neutral-500 px-2 py-1 text-center">
+                <td key={c.id} className="border border-neutral-500 px-2 py-px text-center">
                   {value?.cells?.[c.id] ?? "—"}
                   {row.columnNorms?.[c.id] && <div className="text-[8pt] text-neutral-600">{t("lab.norm")}: {row.columnNorms[c.id]}</div>}
                 </td>
               ))}
-              <td className="border border-neutral-500 px-2 py-1 text-center">{row.unit}</td>
+              <td className="border border-neutral-500 px-2 py-px text-center">{row.unit}</td>
             </tr>
           ),
         )}

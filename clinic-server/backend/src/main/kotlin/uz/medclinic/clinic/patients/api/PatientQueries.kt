@@ -14,6 +14,8 @@ data class PatientSummary(
     /** Separately for short forms such as a tube label ("KARIMOVA D."). */
     val lastName: String,
     val firstName: String,
+    /** When the card was opened (registration). */
+    val registeredAt: java.time.Instant,
 )
 
 interface PatientQueries {

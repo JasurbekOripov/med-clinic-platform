@@ -3613,6 +3613,11 @@ export interface components {
             cardNo: number;
             fullName: string;
             phone: string;
+            gender: string;
+            /** Format: date */
+            birthDate: string;
+            /** Format: date-time */
+            registeredAt: string;
         };
         VisitListResponse: {
             /** Format: uuid */

@@ -862,7 +862,7 @@
       "sortAmountDesc": "Summa: kattadan",
       "sortAmountAsc": "Summa: kichikdan",
       "clear": "Filtrlarni tozalash",
-      "found": "{{count}} ta bemor, {{visits}} ta tashrif",
+      "found": "{{count}} ta bemor",
       "empty": "Bu filtrlar boʻyicha bemor topilmadi",
       "visitNo": "Tashrif №{{no}}",
       "paid": "Toʻlangan",

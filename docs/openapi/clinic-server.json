@@ -9364,9 +9364,20 @@
           },
           "phone" : {
             "type" : "string"
+          },
+          "gender" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "registeredAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         },
-        "required" : [ "cardNo", "fullName", "id", "phone" ]
+        "required" : [ "birthDate", "cardNo", "fullName", "gender", "id", "phone", "registeredAt" ]
       },
       "VisitListResponse" : {
         "type" : "object",

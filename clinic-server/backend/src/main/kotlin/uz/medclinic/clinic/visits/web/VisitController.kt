@@ -91,7 +91,15 @@ data class UpdateVisitRequest(val discountTypeId: UUID? = null, val agentId: UUI
 
 data class AllowRequest(@field:Size(min = 1, max = 100) val itemIds: Set<UUID> = emptySet(), @field:Size(max = 500) val reason: String?, val version: Int?)
 
-data class VisitListPatient(val id: UUID, val cardNo: Long, val fullName: String, val phone: String)
+data class VisitListPatient(
+    val id: UUID,
+    val cardNo: Long,
+    val fullName: String,
+    val phone: String,
+    val gender: String,
+    val birthDate: LocalDate,
+    val registeredAt: Instant,
+)
 
 /** One visit of Reception's list: who, when, what, how much and whether it is paid. */
 data class VisitListResponse(
@@ -133,7 +141,7 @@ class VisitController(private val visits: VisitService, private val patients: Pa
         val people = patients.findAll(result.items.map { it.patientId })
         return PageResponse.of(result) { v ->
             VisitListResponse(
-                v.id, v.visitNo, people[v.patientId]?.let { VisitListPatient(it.id, it.cardNo, it.fullName, it.phone) },
+                v.id, v.visitNo, people[v.patientId]?.let { VisitListPatient(it.id, it.cardNo, it.fullName, it.phone, it.gender, it.birthDate, it.registeredAt) },
                 v.createdAt, v.services, v.total, v.paid, v.unpaid,
             )
         }

@@ -98,6 +98,7 @@ class PatientService(
 
     private fun summary(p: Patient) = PatientSummary(
         p.id, p.cardNo, p.details.fullName, p.details.gender.name, p.details.birthDate, p.details.phone.e164, p.details.lastName, p.details.firstName,
+        p.createdAt,
     )
 
     private fun load(id: UUID, version: Int): Patient = get(id).also { if (it.version != version) throw VersionConflictException(ENTITY, id) }
