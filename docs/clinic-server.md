@@ -298,7 +298,7 @@ one result, one barcode and one print. A form linked by hand to several services
 one. Switching between the two ways, the services the form no longer sells leave the price list
 (`LabPriceList.retire`: soft delete when never priced, otherwise off sale; past visits keep their own copy).
 A form linked by hand to one service for the whole form shows that service's price and keeps the service when priced.
-`add-lab-forms` and `lab-forms.json` price every form as one test. The lab runs its part itself (owner,
+`add-lab-forms` and `lab-forms.json` price each form as the paper price list does (owner, 2026-12-19): `"price": "FORM"` one test, `"price": "ROWS"` one test per row marked `"price": true`, all at 0; forms are saved switched on, so a test goes on sale once the Admin types its price. The lab runs its part itself (owner,
 2026-12-17): the first real price of a form nobody had priced switches the form on (the editor ticks "active" as the
 price is typed), so its test is on sale at once; a priced form the lab switched off stays off when only its price
 changes. `activate-priced-lab-forms.bat` switches on, through the API, every form already priced but still off. `lab-per-test.bat` (owner, 2026-12-19, with the paper price list) switches the forms listed in `price-lists/lab-per-test.json` (Biokimyo, Gormonlar, Onkomarkerlar, TORCH, Ekspress-test, Revmoproba) to one test per row, or per listed heading (Bilirubin; each TORCH infection), every new test at price 0 and off sale until the Admin types its price; prices already set stay. A form created switched on

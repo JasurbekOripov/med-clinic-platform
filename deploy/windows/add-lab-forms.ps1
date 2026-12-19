@@ -3,9 +3,10 @@
 # validated and audited exactly as when the lab builds a form in the browser.
 #
 # - Each lab section becomes a price-list category; each form is priced as the lab does it on the form's price
-#   screen: the whole form as one test, one price (owner, 2026-12-16: no separate price per indicator). The price is 0.
-# - New forms are saved INACTIVE, so their tests cannot be ordered yet. The lab opens each form, sets its prices
-#   and switches it on; only then do its tests appear for Reception and doctors.
+#   screen, as the file says per form (owner, 2026-12-19, from the clinic's paper price list): "FORM" = the whole
+#   form as one test, "ROWS" = one test per row marked "price": true. Every price is 0 until the Admin types it.
+# - New forms are saved switched on (owner, 2026-12-19: "keep prices 0, the Admin will set them"): a test at price 0
+#   is not on sale, and goes on sale as soon as the Admin types its price (lab form editor, or Narxlar + "Faol").
 # - Safe to run again: a form that already exists (same name, case and spaces ignored) is left as it is; if it was
 #   never priced (an earlier run stopped half-way), its prices are set.
 # - Placeholder forms made by an earlier add-services.ps1 (one text row named after the test, linked to its service):
@@ -43,7 +44,8 @@ foreach ($f in $forms) {
     if ($seenForms.ContainsKey((Key $f.name))) { $problems += "form twice in the file: '$($f.name)'" }
     $seenForms[(Key $f.name)] = $true
     if ([string]::IsNullOrWhiteSpace($f.section)) { $problems += "form '$($f.name)' has no section" }
-    if ($f.price -ne 'FORM') { $problems += "form '$($f.name)': price must be FORM (one price per form)" }
+    if (@('FORM', 'ROWS') -notcontains $f.price) { $problems += "form '$($f.name)': price must be FORM or ROWS" }
+    if ($f.price -eq 'ROWS' -and -not (@($f.rows) | Where-Object { Prop $_ 'price' })) { $problems += "form '$($f.name)': ROWS but no row has price: true" }
     if (@($f.rows).Count -eq 0) { $problems += "form '$($f.name)' has no rows" }
 }
 if ($problems) { throw "Nothing was changed. Fix the file first:`n  " + ($problems -join "`n  ") }
@@ -84,7 +86,7 @@ function Build-Form($f, [string]$sectionId) {
         }
         if (Prop $r 'price') { $priced += $id }
     }
-    $body = @{ name = $f.name; sectionId = $sectionId; tubeTypeId = $null; services = @(); rows = $rows; columns = $columns; active = $false }
+    $body = @{ name = $f.name; sectionId = $sectionId; tubeTypeId = $null; services = @(); rows = $rows; columns = $columns; active = $true }
     [pscustomobject]@{ Body = $body; Priced = $priced }
 }
 
@@ -97,11 +99,18 @@ function Test-Placeholder($t) {
         $null -eq (Prop $t 'priceMode') -and $links.Count -le 1 -and -not ($links | Where-Object { $null -ne (Prop $_ 'rowIds') })
 }
 
-# The whole form as one test at price 0 (the server takes one price per form only). The ids are no longer used.
+# Prices at 0, as the file says (owner, 2026-12-19, with the paper price list): FORM = the whole form as one test;
+# ROWS = one test per row marked "price": true (a heading sells the rows under it together).
 function Set-ZeroPrices($template, $f, [string[]]$pricedIds) {
-    $body = @{ mode = 'FORM'; formPrice = 0; rowPrices = @{}; version = $template.version }
+    if ($f.price -eq 'ROWS') {
+        $rowPrices = [ordered]@{}
+        foreach ($id in $pricedIds) { $rowPrices[$id] = 0 }
+        $body = @{ mode = 'ROWS'; formPrice = $null; rowPrices = $rowPrices; version = $template.version }
+    } else {
+        $body = @{ mode = 'FORM'; formPrice = 0; rowPrices = @{}; version = $template.version }
+    }
     Invoke-Api PUT "/api/v1/lab/templates/$($template.id)/prices" $body | Out-Null
-    1
+    if ($f.price -eq 'ROWS') { @($pricedIds).Count } else { 1 }
 }
 
 # --- sign in ----------------------------------------------------------------------------------------------
@@ -148,7 +157,12 @@ foreach ($f in $forms) {
         }
         $kept++
         if ($null -eq (Prop $existing 'priceMode') -and @($existing.services).Count -eq 0) {
-            $n = Set-ZeroPrices $existing $f $null
+            # Rows of the file matched by name to the form's own rows (ROWS mode).
+            $ids = @(@($f.rows) | Where-Object { Prop $_ 'price' } | ForEach-Object {
+                $name = Key $_.name
+                @($existing.rows) | Where-Object { (Key $_.name) -eq $name } | Select-Object -First 1 | ForEach-Object { [string]$_.id }
+            })
+            $n = Set-ZeroPrices $existing $f $ids
             $tests += $n
             Say "'$($f.name)': already there, priced now ($n tests)"
         } else {
@@ -204,4 +218,4 @@ Disconnect-Clinic
 
 Step 'Done'
 Say "$addedSections new sections, $addedForms new forms ($tests tests at price 0), $completed placeholders completed, $removed placeholders removed, $kept forms already there."
-if ($addedForms -gt 0) { Say 'Next, as the lab: open each form, set its prices, check the norms and switch it on.' }
+if ($addedForms -gt 0) { Say 'Next, as the Admin: type each test''s price (lab form editor, column Narx; or Narxlar). A test goes on sale once it has a price.' }

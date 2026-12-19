@@ -1,2726 +1,2841 @@
 {
- "source": "The clinic's own Word result forms and order forms (from the owner, 2026-12-15). Norms and units as the clinic prints them; rows without a printed norm have none (results print without a norm until the lab adds one). No patient data.",
- "placeholders": {
-  "note": "Forms an earlier add-services.ps1 made: one text row named after the test, linked to its service. A placeholder with the same name as a form above gets that form's rows. These ones are replaced by rows of the forms above (or, for colposcopy, are not lab tests) and may be removed while their service was never priced or switched on.",
-  "replaced": [
-   "Прогестерон (ИХЛА)",
-   "Антитела к тиреопероксидазе (АТ-ТПО) (ИХЛА)",
-   "Пролактин (ИХЛА)",
-   "Тиреотропный ТТГ (ИХЛА)",
-   "Трийодтиронин сво Т4 (ИХЛА)",
-   "Тироксин общий Т3 (ИХЛА)",
-   "Тестостерон (ИХЛА)",
-   "Toxoplasma (ИХЛА)",
-   "Cytomegalovirus (ИХЛА)",
-   "Herpes Simplex (ИХЛА)",
-   "Rubella (ИХЛА)",
-   "Умумий холестерин",
-   "Триглицеридлар (TG)",
-   "HDL-холестерин (HDL-C) юкори зичликдаги липопротеин",
-   "LDL-холестерин (LDL-C) паст зичликдаги липопротеин",
-   "Гомоцистеин",
-   "Кольпоскопия",
-   "Кольпоскопия с фотографией"
+  "source": "The clinic's own Word result forms and order forms (from the owner, 2026-12-15). Norms and units as the clinic prints them; rows without a printed norm have none (results print without a norm until the lab adds one). No patient data.",
+  "placeholders": {
+    "note": "Forms an earlier add-services.ps1 made: one text row named after the test, linked to its service. A placeholder with the same name as a form above gets that form's rows. These ones are replaced by rows of the forms above (or, for colposcopy, are not lab tests) and may be removed while their service was never priced or switched on.",
+    "replaced": [
+      "Прогестерон (ИХЛА)",
+      "Антитела к тиреопероксидазе (АТ-ТПО) (ИХЛА)",
+      "Пролактин (ИХЛА)",
+      "Тиреотропный ТТГ (ИХЛА)",
+      "Трийодтиронин сво Т4 (ИХЛА)",
+      "Тироксин общий Т3 (ИХЛА)",
+      "Тестостерон (ИХЛА)",
+      "Toxoplasma (ИХЛА)",
+      "Cytomegalovirus (ИХЛА)",
+      "Herpes Simplex (ИХЛА)",
+      "Rubella (ИХЛА)",
+      "Умумий холестерин",
+      "Триглицеридлар (TG)",
+      "HDL-холестерин (HDL-C) юкори зичликдаги липопротеин",
+      "LDL-холестерин (LDL-C) паст зичликдаги липопротеин",
+      "Гомоцистеин",
+      "Кольпоскопия",
+      "Кольпоскопия с фотографией"
+    ]
+  },
+  "forms": [
+    {
+      "name": "Общий анализ крови (24 показателя)",
+      "section": "Гематология",
+      "price": "FORM",
+      "source": "Қон тахлили 2.docx (BC-5000)",
+      "rows": [
+        {
+          "kind": "NUMBER",
+          "name": "Лейкоциты — абсолютные значения (WBC)",
+          "decimals": 2,
+          "unit": "×10⁹/л",
+          "ranges": [
+            {
+              "low": 4,
+              "high": 10
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Нейтрофилы — абсолютные значения (Neu#)",
+          "decimals": 2,
+          "ranges": [
+            {
+              "low": 2,
+              "high": 7
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Лимфоциты — абсолютные значения (Lym#)",
+          "decimals": 2,
+          "ranges": [
+            {
+              "low": 0.8,
+              "high": 4
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Моноциты — абсолютные значения (Mon#)",
+          "decimals": 2,
+          "ranges": [
+            {
+              "low": 0.12,
+              "high": 1.2
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Эозинофилы — абсолютные значения (Eos#)",
+          "decimals": 2,
+          "ranges": [
+            {
+              "low": 0.02,
+              "high": 0.5
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Базофилы — абсолютные значения (Bas#)",
+          "decimals": 2,
+          "ranges": [
+            {
+              "low": 0,
+              "high": 0.1
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Процент нейтрофилов (Neu%)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 50,
+              "high": 70
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Процент лимфоцитов (Lym%)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 19,
+              "high": 39
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Процент моноцитов (Mon%)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 3,
+              "high": 11
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Процент эозинофилов (Eos%)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 0.5,
+              "high": 5
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Процент базофилов (Bas%)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 0,
+              "high": 1
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Эритроциты (RBC)",
+          "decimals": 2,
+          "ranges": [
+            {
+              "low": 4,
+              "high": 5.5
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Гемоглобин (HGB)",
+          "decimals": 0,
+          "ranges": [
+            {
+              "low": 130,
+              "high": 160
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Гематокрит (HCT)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 38,
+              "high": 54
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Средний объём эритроцитов (MCV)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 80,
+              "high": 100
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Среднее содержание гемоглобина в эритроците (MCH)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 27,
+              "high": 34
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Средняя концентрация гемоглобина в эритроците (MCHC)",
+          "decimals": 0,
+          "ranges": [
+            {
+              "low": 320,
+              "high": 360
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Анизоцитоз эритроцитов (RDW-CV)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 11,
+              "high": 16
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Анизоцитоз эритроцитов — абсолютные значения (RDW-SD)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 35,
+              "high": 56
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Тромбоциты (PLT)",
+          "decimals": 0,
+          "ranges": [
+            {
+              "low": 180,
+              "high": 320
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Средний объём тромбоцитов (MPV)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 6.5,
+              "high": 12
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Анизоцитоз тромбоцитов (PDW)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 9,
+              "high": 17
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Тромбокрит (PCT)",
+          "decimals": 3,
+          "ranges": [
+            {
+              "low": 0.108,
+              "high": 0.282
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Скорость оседания эритроцитов (СОЭ)",
+          "decimals": 0,
+          "unit": "мм/ч",
+          "ranges": [
+            {
+              "low": 2,
+              "high": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Время свёртываемости",
+      "section": "Гематология",
+      "price": "FORM",
+      "source": "Время свертывания.docx",
+      "rows": [
+        {
+          "kind": "TEXT",
+          "name": "Время свёртывания",
+          "normal": "Н. 3 мин 20 сек / К. 5 мин 50 сек"
+        }
+      ]
+    },
+    {
+      "name": "Коагулограмма",
+      "section": "Гематология",
+      "price": "FORM",
+      "source": "каоголлограмма.docx",
+      "rows": [
+        {
+          "kind": "NUMBER",
+          "name": "Протромбиновое время (PT)",
+          "decimals": 1,
+          "unit": "сек",
+          "ranges": [
+            {
+              "low": 8,
+              "high": 15
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "ПТИ",
+          "decimals": 1,
+          "unit": "%",
+          "ranges": [
+            {
+              "low": 70,
+              "high": 100
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "МНО (INR)",
+          "decimals": 2,
+          "ranges": [
+            {
+              "low": 0.8,
+              "high": 1.25
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Фибриноген (FIB)",
+          "decimals": 0,
+          "unit": "мг/дл",
+          "ranges": [
+            {
+              "low": 200,
+              "high": 400
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T1",
+              "low": 240,
+              "high": 500
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T2",
+              "low": 240,
+              "high": 500
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T3",
+              "low": 370,
+              "high": 600
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Тромбиновое время (TT)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 8,
+              "high": 16
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "АЧТВ (PTT), сек",
+          "decimals": 1,
+          "unit": "сек",
+          "ranges": [
+            {
+              "low": 27,
+              "high": 36
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "АЧТВ (PTT), соотношение",
+          "decimals": 2,
+          "ranges": [
+            {
+              "low": 0.8,
+              "high": 1.25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Резус-фактор и группа крови",
+      "section": "Гематология",
+      "price": "FORM",
+      "source": "кон гурухи.docx",
+      "rows": [
+        {
+          "kind": "CHOICE",
+          "name": "Группа крови",
+          "options": [
+            {
+              "label": "I (0)",
+              "normal": true
+            },
+            {
+              "label": "II (A)",
+              "normal": true
+            },
+            {
+              "label": "III (B)",
+              "normal": true
+            },
+            {
+              "label": "IV (AB)",
+              "normal": true
+            }
+          ]
+        },
+        {
+          "kind": "CHOICE",
+          "name": "Резус-фактор",
+          "options": [
+            {
+              "label": "Rh (+)",
+              "normal": true
+            },
+            {
+              "label": "Rh (−)",
+              "normal": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Биохимический анализ крови",
+      "section": "Биохимия",
+      "price": "ROWS",
+      "source": "Биохимия бланк - копия.docx; analyzer test list (photo)",
+      "rows": [
+        {
+          "kind": "NUMBER",
+          "name": "Глюкоза",
+          "decimals": 1,
+          "unit": "ммоль/л",
+          "ranges": [
+            {
+              "low": 3,
+              "high": 6.4
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Общий белок",
+          "decimals": 0,
+          "unit": "г/л",
+          "ranges": [
+            {
+              "low": 66,
+              "high": 87
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Альбумин",
+          "decimals": 1,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Мочевина",
+          "decimals": 1,
+          "unit": "ммоль/л",
+          "ranges": [
+            {
+              "low": 1.7,
+              "high": 8.3
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Мочевая кислота",
+          "decimals": 1,
+          "unit": "мкмоль/л",
+          "ranges": [
+            {
+              "low": 2.4,
+              "high": 7
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Креатинин",
+          "decimals": 1,
+          "unit": "мкмоль/л",
+          "ranges": [
+            {
+              "sex": "MALE",
+              "low": 53,
+              "high": 97
+            },
+            {
+              "sex": "FEMALE",
+              "low": 44,
+              "high": 80
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Остаточный азот в крови",
+          "decimals": 1,
+          "unit": "ммоль/л",
+          "ranges": [
+            {
+              "low": 0.8,
+              "high": 1
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Альфа-амилаза (диастаза)",
+          "decimals": 1,
+          "unit": "Ед/л",
+          "ranges": [
+            {
+              "low": 30,
+              "high": 90
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "АЛТ (аланинаминотрансфераза)",
+          "decimals": 0,
+          "unit": "Ед/л",
+          "ranges": [
+            {
+              "sex": "MALE",
+              "low": 10,
+              "high": 42
+            },
+            {
+              "sex": "FEMALE",
+              "low": 10,
+              "high": 32
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "АСТ (аспартатаминотрансфераза)",
+          "decimals": 0,
+          "unit": "Ед/л",
+          "ranges": [
+            {
+              "sex": "MALE",
+              "low": 10,
+              "high": 37
+            },
+            {
+              "sex": "FEMALE",
+              "low": 10,
+              "high": 31
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "ГГТ",
+          "decimals": 1,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Щелочная фосфатаза (ALP)",
+          "decimals": 1,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "ЛДГ",
+          "decimals": 1,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "КФК (CK-NAC)",
+          "decimals": 1,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Тимоловая проба",
+          "decimals": 1,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Гликированный гемоглобин (HbA1c)",
+          "decimals": 1,
+          "price": true
+        },
+        {
+          "kind": "HEADER",
+          "name": "Билирубин (общий, прямой, непрямой)",
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Билирубин общий",
+          "decimals": 1,
+          "unit": "мкмоль/л",
+          "ranges": [
+            {
+              "low": 1.1,
+              "high": 18.8
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Билирубин прямой",
+          "decimals": 2,
+          "unit": "мкмоль/л",
+          "ranges": [
+            {
+              "low": 0.25,
+              "high": 4.3
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Билирубин непрямой",
+          "decimals": 2,
+          "unit": "мкмоль/л",
+          "ranges": [
+            {
+              "low": 0.85,
+              "high": 14.5
+            }
+          ]
+        },
+        {
+          "kind": "HEADER",
+          "name": "Электролиты"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Кальций",
+          "decimals": 2,
+          "unit": "ммоль/л",
+          "ranges": [
+            {
+              "low": 2.02,
+              "high": 2.6
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Калий",
+          "decimals": 1,
+          "unit": "ммоль/л",
+          "ranges": [
+            {
+              "low": 3.6,
+              "high": 5.5
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Натрий",
+          "decimals": 1,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Магний",
+          "decimals": 2,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Фосфор",
+          "decimals": 2,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Железо",
+          "decimals": 1,
+          "price": true
+        },
+        {
+          "kind": "HEADER",
+          "name": "Сердечно-сосудистые маркеры (липиды)"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Холестерин общий",
+          "decimals": 1,
+          "unit": "ммоль/л",
+          "ranges": [
+            {
+              "high": 5.7,
+              "text": "до 5.7"
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Триглицериды (TG)",
+          "decimals": 2,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "HDL-холестерин (ЛПВП)",
+          "decimals": 2,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "LDL-холестерин (ЛПНП)",
+          "decimals": 2,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Гомоцистеин",
+          "decimals": 1,
+          "price": true
+        }
+      ]
+    },
+    {
+      "name": "Анализ гормонов",
+      "section": "Гормоны (ИХЛА)",
+      "price": "ROWS",
+      "source": "Анализ гормонов.docx and single-hormone forms",
+      "rows": [
+        {
+          "kind": "NUMBER",
+          "name": "ЛГ (лютеинизирующий гормон)",
+          "decimals": 1,
+          "unit": "мЕд/л",
+          "ranges": [
+            {
+              "ageTo": {
+                "value": 11,
+                "unit": "YEARS"
+              },
+              "low": 1,
+              "high": 5
+            },
+            {
+              "sex": "MALE",
+              "ageFrom": {
+                "value": 11,
+                "unit": "YEARS"
+              },
+              "low": 1.5,
+              "high": 9
+            },
+            {
+              "sex": "FEMALE",
+              "state": "FOLLICULAR",
+              "low": 2,
+              "high": 9.5
+            },
+            {
+              "sex": "FEMALE",
+              "state": "OVULATION",
+              "low": 10,
+              "high": 45
+            },
+            {
+              "sex": "FEMALE",
+              "state": "LUTEAL",
+              "low": 0.5,
+              "high": 17
+            },
+            {
+              "sex": "FEMALE",
+              "state": "POSTMENOPAUSE",
+              "low": 5,
+              "high": 5.7
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "ФСГ (фолликулостимулирующий гормон)",
+          "decimals": 1,
+          "unit": "МЕ/л",
+          "ranges": [
+            {
+              "ageTo": {
+                "value": 11,
+                "unit": "YEARS"
+              },
+              "low": 0,
+              "high": 4
+            },
+            {
+              "sex": "MALE",
+              "ageFrom": {
+                "value": 11,
+                "unit": "YEARS"
+              },
+              "low": 0.8,
+              "high": 25
+            },
+            {
+              "sex": "FEMALE",
+              "state": "FOLLICULAR",
+              "low": 3,
+              "high": 12
+            },
+            {
+              "sex": "FEMALE",
+              "state": "OVULATION",
+              "low": 6,
+              "high": 25
+            },
+            {
+              "sex": "FEMALE",
+              "state": "LUTEAL",
+              "low": 2,
+              "high": 12
+            },
+            {
+              "sex": "FEMALE",
+              "state": "POSTMENOPAUSE",
+              "low": 10,
+              "high": 150
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Пролактин",
+          "decimals": 1,
+          "unit": "мМЕ/л",
+          "ranges": [
+            {
+              "sex": "MALE",
+              "low": 60,
+              "high": 560
+            },
+            {
+              "sex": "FEMALE",
+              "state": "FOLLICULAR",
+              "low": 60,
+              "high": 600
+            },
+            {
+              "sex": "FEMALE",
+              "state": "LUTEAL",
+              "low": 120,
+              "high": 900
+            },
+            {
+              "sex": "FEMALE",
+              "state": "POSTMENOPAUSE",
+              "low": 40,
+              "high": 550
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T1",
+              "high": 2000,
+              "text": "до 2000"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T2",
+              "high": 6000,
+              "text": "до 6000"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T3",
+              "high": 10000,
+              "text": "до 10000"
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Тестостерон",
+          "decimals": 1,
+          "unit": "нмоль/л",
+          "ranges": [
+            {
+              "sex": "MALE",
+              "ageFrom": {
+                "value": 20,
+                "unit": "YEARS"
+              },
+              "ageTo": {
+                "value": 40,
+                "unit": "YEARS"
+              },
+              "low": 9,
+              "high": 38
+            },
+            {
+              "sex": "MALE",
+              "ageFrom": {
+                "value": 40,
+                "unit": "YEARS"
+              },
+              "ageTo": {
+                "value": 56,
+                "unit": "YEARS"
+              },
+              "low": 6.9,
+              "high": 21
+            },
+            {
+              "sex": "MALE",
+              "ageFrom": {
+                "value": 56,
+                "unit": "YEARS"
+              },
+              "low": 5.9,
+              "high": 18.1
+            },
+            {
+              "sex": "FEMALE",
+              "low": 0,
+              "high": 4.6
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "ТТГ (тиреотропный гормон)",
+          "decimals": 2,
+          "unit": "нмоль/л",
+          "ranges": [
+            {
+              "low": 0.3,
+              "high": 4
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Т3 (трийодтиронин)",
+          "decimals": 2,
+          "unit": "нмоль/л",
+          "ranges": [
+            {
+              "low": 1.2,
+              "high": 3.2
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Т4 (тироксин)",
+          "decimals": 1,
+          "unit": "нмоль/л",
+          "ranges": [
+            {
+              "low": 60,
+              "high": 160
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Антитела к тиреопероксидазе (АТ-ТПО)",
+          "decimals": 1,
+          "unit": "МЕ/мл",
+          "ranges": [
+            {
+              "high": 30,
+              "text": "<30"
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "ХГЧ (хорионический гонадотропин)",
+          "decimals": 1,
+          "unit": "нмоль/л",
+          "ranges": [
+            {
+              "sex": "MALE",
+              "high": 15,
+              "text": "до 15"
+            },
+            {
+              "sex": "FEMALE",
+              "high": 15,
+              "text": "до 15"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 1-2 нед.",
+              "low": 50,
+              "high": 300
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 2-3 нед.",
+              "low": 100,
+              "high": 1000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 3-4 нед.",
+              "low": 500,
+              "high": 5000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 4-5 нед.",
+              "low": 5000,
+              "high": 30000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 6-7 нед.",
+              "low": 50000,
+              "high": 200000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 7-8 нед.",
+              "low": 50000,
+              "high": 220000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 8-9 нед.",
+              "low": 35000,
+              "high": 140000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 9-10 нед.",
+              "low": 32500,
+              "high": 130000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 10-11 нед.",
+              "low": 30000,
+              "high": 120000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 11-12 нед.",
+              "low": 27500,
+              "high": 110000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 13-14 нед.",
+              "low": 25000,
+              "high": 100000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 15-16 нед.",
+              "low": 20000,
+              "high": 80000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 17-21 нед.",
+              "low": 15000,
+              "high": 60000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 22-24 нед.",
+              "low": 6000,
+              "high": 50000
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Беременность 25-40 нед.",
+              "low": 1000,
+              "high": 50000
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Прогестерон",
+          "decimals": 1,
+          "unit": "нмоль/л",
+          "ranges": [
+            {
+              "sex": "MALE",
+              "high": 4,
+              "text": "до 4,0"
+            },
+            {
+              "sex": "MALE",
+              "ageFrom": {
+                "value": 12,
+                "unit": "YEARS"
+              },
+              "ageTo": {
+                "value": 18,
+                "unit": "YEARS"
+              },
+              "low": 0.3,
+              "high": 4.3
+            },
+            {
+              "sex": "FEMALE",
+              "ageFrom": {
+                "value": 12,
+                "unit": "YEARS"
+              },
+              "ageTo": {
+                "value": 18,
+                "unit": "YEARS"
+              },
+              "low": 0.3,
+              "high": 41
+            },
+            {
+              "sex": "FEMALE",
+              "state": "FOLLICULAR",
+              "low": 0.6,
+              "high": 4.6
+            },
+            {
+              "sex": "FEMALE",
+              "state": "OVULATION",
+              "low": 11,
+              "high": 80
+            },
+            {
+              "sex": "FEMALE",
+              "state": "LUTEAL",
+              "low": 7.5,
+              "high": 80
+            },
+            {
+              "sex": "FEMALE",
+              "state": "POSTMENOPAUSE",
+              "low": 0,
+              "high": 2.3
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T1",
+              "low": 36,
+              "high": 240
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T2",
+              "low": 60,
+              "high": 240
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T3",
+              "low": 156,
+              "high": 722
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Эстрадиол",
+          "decimals": 3,
+          "unit": "нмоль/л",
+          "ranges": [
+            {
+              "sex": "MALE",
+              "low": 0.029,
+              "high": 0.3
+            },
+            {
+              "sex": "FEMALE",
+              "state": "FOLLICULAR",
+              "low": 0.05,
+              "high": 0.7
+            },
+            {
+              "sex": "FEMALE",
+              "state": "OVULATION",
+              "low": 0.34,
+              "high": 1.8
+            },
+            {
+              "sex": "FEMALE",
+              "state": "LUTEAL",
+              "low": 0.1,
+              "high": 1.1
+            },
+            {
+              "sex": "FEMALE",
+              "state": "POSTMENOPAUSE",
+              "high": 0.23,
+              "text": "до 0,23"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T1",
+              "text": "01–10.5"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T2",
+              "low": 3,
+              "high": 21
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T3",
+              "low": 6,
+              "high": 80
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Кортизол",
+          "decimals": 1,
+          "unit": "нмоль/л",
+          "ranges": [
+            {
+              "low": 140,
+              "high": 600
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Витамин D",
+          "decimals": 1,
+          "unit": "нг/мл",
+          "ranges": [
+            {
+              "low": 12.6,
+              "high": 42.3
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Витамин B12",
+          "decimals": 1,
+          "unit": "нг/мл",
+          "ranges": [
+            {
+              "low": 200,
+              "high": 900
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Ренин",
+          "decimals": 1,
+          "unit": "нг/мл",
+          "ranges": [
+            {
+              "low": 2.3,
+              "high": 13.3
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Ферритин",
+          "decimals": 1,
+          "unit": "нг/мл",
+          "ranges": [
+            {
+              "sex": "MALE",
+              "text": "35-40 лет — 125"
+            },
+            {
+              "sex": "FEMALE",
+              "text": "20-45 лет — 86"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T1",
+              "text": "70"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T2",
+              "text": "38"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T3",
+              "text": "16"
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "ПАББ-А (PAPP-A)",
+          "decimals": 0,
+          "unit": "мЕд/л",
+          "ranges": [
+            {
+              "sex": "MALE",
+              "high": 150,
+              "text": "до 150"
+            },
+            {
+              "sex": "FEMALE",
+              "high": 150,
+              "text": "до 150"
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Соматотропный гормон (СТГ)",
+          "decimals": 2,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Прокальцитонин",
+          "decimals": 2,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Антимюллеров гормон (АМГ)",
+          "decimals": 2,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "АКТГ",
+          "decimals": 1,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Инсулин",
+          "decimals": 1,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "IgE общий (аллергия)",
+          "decimals": 1,
+          "price": true
+        }
+      ]
+    },
+    {
+      "name": "Опухолевые маркеры",
+      "section": "Онкомаркеры",
+      "price": "ROWS",
+      "source": "опухолевые маркеры 12/2.docx, ПСА.docx, Д-демир.docx",
+      "rows": [
+        {
+          "kind": "NUMBER",
+          "name": "РЭА (CEA) — онкомаркер внутренних органов",
+          "decimals": 2,
+          "unit": "нг/мл",
+          "ranges": [
+            {
+              "low": 0,
+              "high": 10
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "АФП — онкомаркер печени",
+          "decimals": 2,
+          "unit": "МЕ/мл",
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "ПСА общий — онкомаркер аденомы простаты",
+          "decimals": 2,
+          "ranges": [
+            {
+              "sex": "MALE",
+              "ageTo": {
+                "value": 41,
+                "unit": "YEARS"
+              },
+              "low": 0,
+              "high": 4
+            },
+            {
+              "sex": "MALE",
+              "ageFrom": {
+                "value": 41,
+                "unit": "YEARS"
+              },
+              "ageTo": {
+                "value": 61,
+                "unit": "YEARS"
+              },
+              "low": 0,
+              "high": 5.5
+            },
+            {
+              "sex": "MALE",
+              "ageFrom": {
+                "value": 61,
+                "unit": "YEARS"
+              },
+              "text": "7,0"
+            },
+            {
+              "sex": "FEMALE",
+              "text": "0,45"
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "ПСА свободный",
+          "decimals": 2,
+          "unit": "нг/мл",
+          "ranges": [
+            {
+              "text": ">10.0 (аденокарцинома простаты <10)"
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "СА 15-3 — онкомаркер молочной железы",
+          "decimals": 2,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "СА 125 — онкомаркер яичников",
+          "decimals": 2,
+          "unit": "Ед/мл",
+          "ranges": [
+            {
+              "high": 35,
+              "text": "до 35"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T1",
+              "high": 60,
+              "text": "до 60"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T2",
+              "high": 150,
+              "text": "до 150"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "PREGNANCY_T3",
+              "high": 200,
+              "text": "до 200"
+            },
+            {
+              "sex": "FEMALE",
+              "state": "CUSTOM",
+              "customState": "Лактация",
+              "high": 80,
+              "text": "до 80"
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "SCC(A) — шейки матки",
+          "decimals": 1,
+          "unit": "мкг/л",
+          "ranges": [
+            {
+              "low": 0,
+              "high": 1.5
+            }
+          ],
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "CYFRA 21-1 — мочевого пузыря",
+          "decimals": 2,
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Д-димер",
+          "decimals": 1,
+          "unit": "нг/мл",
+          "ranges": [
+            {
+              "low": 0,
+              "high": 250
+            }
+          ],
+          "price": true
+        }
+      ]
+    },
+    {
+      "name": "TORCH-инфекции",
+      "section": "TORCH-инфекции (ИХЛА)",
+      "price": "ROWS",
+      "source": "Тorch инфекция.docx (IgG norm 0,9; no IgM norm printed)",
+      "rows": [
+        {
+          "kind": "HEADER",
+          "name": "Toxoplasma",
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Toxoplasma IgG",
+          "decimals": 2,
+          "ranges": [
+            {
+              "text": "0,9"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Toxoplasma IgM",
+          "decimals": 2
+        },
+        {
+          "kind": "HEADER",
+          "name": "Herpes Simplex",
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Herpes Simplex IgG",
+          "decimals": 2,
+          "ranges": [
+            {
+              "text": "0,9"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Herpes Simplex IgM",
+          "decimals": 2
+        },
+        {
+          "kind": "HEADER",
+          "name": "Cytomegalovirus",
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Cytomegalovirus IgG",
+          "decimals": 2,
+          "ranges": [
+            {
+              "text": "0,9"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Cytomegalovirus IgM",
+          "decimals": 2
+        },
+        {
+          "kind": "HEADER",
+          "name": "Chlamydia trachomatis",
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Chlamydia trachomatis IgG",
+          "decimals": 2,
+          "ranges": [
+            {
+              "text": "0,9"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Chlamydia trachomatis IgM",
+          "decimals": 2
+        },
+        {
+          "kind": "HEADER",
+          "name": "Ureaplasma urealyticum",
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Ureaplasma urealyticum IgG",
+          "decimals": 2,
+          "ranges": [
+            {
+              "text": "0,9"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Ureaplasma urealyticum IgM",
+          "decimals": 2
+        },
+        {
+          "kind": "HEADER",
+          "name": "Mycoplasma hominis",
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Mycoplasma hominis IgG",
+          "decimals": 2,
+          "ranges": [
+            {
+              "text": "0,9"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Mycoplasma hominis IgM",
+          "decimals": 2
+        },
+        {
+          "kind": "HEADER",
+          "name": "Rubella",
+          "price": true
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Rubella IgG",
+          "decimals": 2,
+          "ranges": [
+            {
+              "text": "0,9"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Rubella IgM",
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "name": "Серологический анализ крови (экспресс-тест)",
+      "section": "Серология",
+      "price": "ROWS",
+      "source": "АНАЛИЗ КРОВИ 1.docx; order form",
+      "rows": [
+        {
+          "kind": "POS_NEG",
+          "name": "Гепатит A (HAV)",
+          "price": true
+        },
+        {
+          "kind": "POS_NEG",
+          "name": "HBsAg (гепатит B)",
+          "price": true
+        },
+        {
+          "kind": "POS_NEG",
+          "name": "Anti-HCV (гепатит C)",
+          "price": true
+        },
+        {
+          "kind": "POS_NEG",
+          "name": "ВИЧ 1/2 (строго с паспортом)",
+          "price": true
+        },
+        {
+          "kind": "POS_NEG",
+          "name": "Реакция Вассермана (RW)",
+          "price": true
+        },
+        {
+          "kind": "POS_NEG",
+          "name": "COVID-19 IgG",
+          "price": true
+        },
+        {
+          "kind": "POS_NEG",
+          "name": "COVID-19 IgM",
+          "price": true
+        }
+      ]
+    },
+    {
+      "name": "Реакция Райта (бруцеллёз)",
+      "section": "Серология",
+      "price": "FORM",
+      "source": "Бруселла.docx",
+      "columns": [
+        "1:50",
+        "1:100",
+        "1:200",
+        "1:400",
+        "1:600"
+      ],
+      "rows": [
+        {
+          "kind": "TEXT",
+          "name": "Реакция Райта"
+        }
+      ]
+    },
+    {
+      "name": "Ревмопробы",
+      "section": "Ревмопробы",
+      "price": "ROWS",
+      "source": "РЕВМОПРОБА БЛАНК.docx",
+      "rows": [
+        {
+          "kind": "TEXT",
+          "name": "Ревматоидный фактор (RF)",
+          "normal": "<30 МЕд/мл",
+          "price": true
+        },
+        {
+          "kind": "TEXT",
+          "name": "С-реактивный белок (CRP)",
+          "normal": "<5 мг/л",
+          "price": true
+        },
+        {
+          "kind": "TEXT",
+          "name": "Антистрептолизин-О (ASLO)",
+          "normal": "<200 Ед/мл",
+          "price": true
+        }
+      ]
+    },
+    {
+      "name": "Общий анализ мочи",
+      "section": "Анализ мочи",
+      "price": "FORM",
+      "source": "общий анализ мочи 22.docx",
+      "rows": [
+        {
+          "kind": "HEADER",
+          "name": "Физико-химические свойства мочи"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Цвет",
+          "normal": "Соломенно-жёлтая"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Прозрачность",
+          "normal": "Прозрачная"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Удельный вес (SG)",
+          "decimals": 0,
+          "ranges": [
+            {
+              "low": 1010,
+              "high": 1030
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Реакция (pH)",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 5,
+              "high": 7
+            }
+          ]
+        },
+        {
+          "kind": "TEXT",
+          "name": "Белок (PRO)",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Глюкоза (GLU)",
+          "normal": "отрицательный"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Аскорбиновая кислота (ASC)",
+          "normal": "отрицательный"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Лейкоциты (LEU)",
+          "normal": "отрицательный"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Эритроциты (BLD)",
+          "normal": "отрицательный"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Билирубин (BIL)",
+          "normal": "отрицательный"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Уробилиноген (URO)",
+          "normal": "3.5 mmol/L"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Кетоны (KET)",
+          "normal": "1.5 mmol/L"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Нитриты (NIT)",
+          "normal": "отрицательный"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Желчные пигменты",
+          "normal": "отрицательный"
+        },
+        {
+          "kind": "HEADER",
+          "name": "Микроскопия осадка мочи"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Эпителий плоский",
+          "normal": "2–3/1"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Эпителий почечный",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Лейкоциты",
+          "normal": "единичные/1"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Эритроциты",
+          "normal": "0–1"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Цилиндры лейкоцитарные",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Цилиндры эритроцитарные",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Цилиндры зернистые",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Цилиндры гиалиновые",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Цилиндры восковидные",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Слизь",
+          "normal": "-"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Соли: ураты",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Оксалаты",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Аморфные фосфаты",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Трипельфосфаты",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Кристаллы мочевой кислоты",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Бактерии",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Дрожжевые грибки",
+          "normal": "abs"
+        }
+      ]
+    },
+    {
+      "name": "Анализ мочи по Нечипоренко",
+      "section": "Анализ мочи",
+      "price": "FORM",
+      "source": "Анализ мочи по ничепоренко.docx",
+      "rows": [
+        {
+          "kind": "NUMBER",
+          "name": "Количество лейкоцитов",
+          "decimals": 0,
+          "unit": "/мл",
+          "ranges": [
+            {
+              "high": 2000,
+              "text": "до 2000/мл"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Количество эритроцитов",
+          "decimals": 0,
+          "unit": "/мл",
+          "ranges": [
+            {
+              "high": 1000,
+              "text": "до 1000/мл"
+            }
+          ]
+        },
+        {
+          "kind": "TEXT",
+          "name": "Количество цилиндров",
+          "normal": "abs"
+        }
+      ]
+    },
+    {
+      "name": "Анализ мочи по Зимницкому",
+      "section": "Анализ мочи",
+      "price": "FORM",
+      "source": "ЗИМНИЦКИЙ.docx (amounts look like ml, header says litres)",
+      "columns": [
+        "Нисбий зичлиги",
+        "Сийдик миқдори"
+      ],
+      "rows": [
+        {
+          "kind": "TEXT",
+          "name": "06:00–09:00"
+        },
+        {
+          "kind": "TEXT",
+          "name": "09:00–12:00"
+        },
+        {
+          "kind": "TEXT",
+          "name": "12:00–15:00"
+        },
+        {
+          "kind": "TEXT",
+          "name": "15:00–18:00"
+        },
+        {
+          "kind": "TEXT",
+          "name": "18:00–21:00"
+        },
+        {
+          "kind": "TEXT",
+          "name": "21:00–24:00"
+        },
+        {
+          "kind": "TEXT",
+          "name": "24:00–03:00"
+        },
+        {
+          "kind": "TEXT",
+          "name": "03:00–06:00"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Кундузги диурез"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Тунги диурез"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Умумий диурез"
+        }
+      ]
+    },
+    {
+      "name": "Мазок из трех точек",
+      "section": "Анализ выделений",
+      "price": "FORM",
+      "source": "Mазок из 3-х точек.docx",
+      "columns": [
+        "Uretra",
+        "Vagina",
+        "Servical"
+      ],
+      "rows": [
+        {
+          "kind": "TEXT",
+          "name": "Эпителий",
+          "norms": {
+            "Uretra": "0-5",
+            "Vagina": "0-5 в п/з",
+            "Servical": "0-30 в п/з"
+          }
+        },
+        {
+          "kind": "TEXT",
+          "name": "Лейкоциты",
+          "norms": {
+            "Uretra": "abs",
+            "Vagina": "0-10 в п/з",
+            "Servical": "0-10 в п/з"
+          }
+        },
+        {
+          "kind": "TEXT",
+          "name": "Эритроциты",
+          "norms": {
+            "Uretra": "abs",
+            "Vagina": "abs",
+            "Servical": "abs"
+          }
+        },
+        {
+          "kind": "TEXT",
+          "name": "Слизь",
+          "norms": {
+            "Uretra": "abs",
+            "Vagina": "abs",
+            "Servical": "abs"
+          }
+        },
+        {
+          "kind": "TEXT",
+          "name": "Флора",
+          "norms": {
+            "Uretra": "abs",
+            "Vagina": "abs",
+            "Servical": "abs"
+          }
+        },
+        {
+          "kind": "TEXT",
+          "name": "Гонококки",
+          "norms": {
+            "Uretra": "abs",
+            "Vagina": "abs",
+            "Servical": "abs"
+          }
+        },
+        {
+          "kind": "TEXT",
+          "name": "Трихомонады",
+          "norms": {
+            "Uretra": "abs",
+            "Vagina": "abs",
+            "Servical": "abs"
+          }
+        },
+        {
+          "kind": "TEXT",
+          "name": "Дрожжевые грибки и споры",
+          "norms": {
+            "Uretra": "abs",
+            "Vagina": "abs",
+            "Servical": "abs"
+          }
+        },
+        {
+          "kind": "TEXT",
+          "name": "Ключевые клетки",
+          "norms": {
+            "Uretra": "abs",
+            "Vagina": "abs",
+            "Servical": "abs"
+          }
+        },
+        {
+          "kind": "TEXT",
+          "name": "Chlamydia trachomatis",
+          "norms": {
+            "Uretra": "abs",
+            "Vagina": "abs",
+            "Servical": "abs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Мазок из уретры",
+      "section": "Анализ выделений",
+      "price": "FORM",
+      "source": "мазок уз уретры.docx",
+      "rows": [
+        {
+          "kind": "TEXT",
+          "name": "Эпителий",
+          "normal": "1-3"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Лейкоциты",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Эритроциты",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Слизь",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Флора (кокки)",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Гонококки",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Трихомонады",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Дрожжевые грибки и споры",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Ключевые клетки",
+          "normal": "abs"
+        }
+      ]
+    },
+    {
+      "name": "Проба Стомея-Майерса",
+      "section": "Анализ выделений",
+      "price": "FORM",
+      "source": "Mазок из 4-х точек.docx (no norms printed)",
+      "columns": [
+        "I",
+        "II",
+        "III (сок простаты)",
+        "IV"
+      ],
+      "rows": [
+        {
+          "kind": "TEXT",
+          "name": "Эпителий"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Лейкоциты"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Эритроциты"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Слизь"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Кристаллы мочевой кислоты"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Трихомонады"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Бактерии (кокки)"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Гонококки"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Лецитиновое зерно"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Сперматозоиды"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Chlamydia"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Аморфные фосфаты"
+        }
+      ]
+    },
+    {
+      "name": "Сок простаты",
+      "section": "Анализ выделений",
+      "price": "FORM",
+      "source": "Aнализ секрета предс.железы.docx",
+      "rows": [
+        {
+          "kind": "NUMBER",
+          "name": "Количество",
+          "decimals": 1,
+          "unit": "мл",
+          "ranges": [
+            {
+              "low": 0.5,
+              "high": 2
+            }
+          ]
+        },
+        {
+          "kind": "TEXT",
+          "name": "Цвет",
+          "normal": "Беловатый"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Запах",
+          "normal": "Специфический"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "pH",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 6.4,
+              "high": 7
+            }
+          ]
+        },
+        {
+          "kind": "TEXT",
+          "name": "Эпителий",
+          "normal": "1-2 в п/з"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Лейкоциты",
+          "normal": "0-5 в п/з"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Эритроциты",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Амилоидные тельца",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Лецитиновые зёрна",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Кристаллизация",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Макрофаги",
+          "normal": "0-1 в п/з"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Гонококки",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Трихомонады",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Дрожжевые грибки и споры",
+          "normal": "abs"
+        }
+      ]
+    },
+    {
+      "name": "Спермограмма",
+      "section": "Анализ выделений",
+      "price": "FORM",
+      "source": "сперма 2.docx and the printed result (photo)",
+      "rows": [
+        {
+          "kind": "NUMBER",
+          "name": "Период воздержания",
+          "decimals": 0,
+          "unit": "дней",
+          "ranges": [
+            {
+              "low": 3,
+              "high": 7
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Объём эякулята",
+          "decimals": 1,
+          "unit": "мл",
+          "ranges": [
+            {
+              "low": 2,
+              "high": 4
+            }
+          ]
+        },
+        {
+          "kind": "TEXT",
+          "name": "Цвет эякулята",
+          "normal": "Серовато-жёлтая"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Прозрачность",
+          "normal": "Мутная"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Запах",
+          "normal": "Специфический"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Время разжижения",
+          "decimals": 0,
+          "unit": "мин",
+          "ranges": [
+            {
+              "low": 10,
+              "high": 40
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Вязкость эякулята",
+          "decimals": 1,
+          "unit": "см",
+          "ranges": [
+            {
+              "high": 2,
+              "text": "до 2 см"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "pH эякулята",
+          "decimals": 1,
+          "ranges": [
+            {
+              "low": 7.2,
+              "high": 8
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Концентрация сперматозоидов (в 1 мл)",
+          "decimals": 1,
+          "unit": "млн",
+          "ranges": [
+            {
+              "low": 15,
+              "text": "свыше 15 млн"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Концентрация сперматозоидов во всём эякуляте",
+          "decimals": 1,
+          "unit": "млн",
+          "ranges": [
+            {
+              "low": 39,
+              "text": "свыше 39 млн"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Количество живых сперматозоидов",
+          "decimals": 0,
+          "unit": "%",
+          "ranges": [
+            {
+              "low": 58,
+              "text": "более 58%"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Количество мёртвых сперматозоидов",
+          "decimals": 0,
+          "unit": "%",
+          "ranges": [
+            {
+              "high": 42,
+              "text": "менее 42%"
+            }
+          ]
+        },
+        {
+          "kind": "HEADER",
+          "name": "Морфология сперматозоидов"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "(a) быстрое прямолинейное",
+          "decimals": 0,
+          "unit": "%",
+          "ranges": [
+            {
+              "low": 25,
+              "text": "свыше 25%"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "(b) медленное прямолинейное",
+          "decimals": 0,
+          "unit": "%",
+          "ranges": [
+            {
+              "low": 0,
+              "high": 25
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "(c) непрямолинейное",
+          "decimals": 0,
+          "unit": "%",
+          "ranges": [
+            {
+              "low": 5,
+              "high": 15
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "(d) неподвижные",
+          "decimals": 0,
+          "unit": "%",
+          "ranges": [
+            {
+              "low": 10,
+              "high": 35
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "A+B",
+          "decimals": 0,
+          "unit": "%",
+          "ranges": [
+            {
+              "low": 32,
+              "text": "свыше 32%"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "A+B+C",
+          "decimals": 0,
+          "unit": "%",
+          "ranges": [
+            {
+              "low": 40,
+              "text": "свыше 40%"
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Сперматозоиды без патологии",
+          "decimals": 0,
+          "unit": "%",
+          "ranges": [
+            {
+              "low": 70,
+              "high": 85
+            }
+          ]
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Патологические формы",
+          "decimals": 0,
+          "unit": "%",
+          "ranges": [
+            {
+              "low": 15,
+              "high": 30
+            }
+          ]
+        },
+        {
+          "kind": "HEADER",
+          "name": "Патология головки (норма 0–20%)"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Макросомия",
+          "decimals": 0,
+          "unit": "%"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Микросомия",
+          "decimals": 0,
+          "unit": "%"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Удвоение головки",
+          "decimals": 0,
+          "unit": "%"
+        },
+        {
+          "kind": "HEADER",
+          "name": "Патология шейки (норма 0–5%)"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Утолщение",
+          "decimals": 0,
+          "unit": "%"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Сужение",
+          "decimals": 0,
+          "unit": "%"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Искривление",
+          "decimals": 0,
+          "unit": "%"
+        },
+        {
+          "kind": "HEADER",
+          "name": "Патология хвоста (норма 0–5%)"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Укорочение",
+          "decimals": 0,
+          "unit": "%"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Раздвоение",
+          "decimals": 0,
+          "unit": "%"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Отсутствие хвоста",
+          "decimals": 0,
+          "unit": "%"
+        },
+        {
+          "kind": "HEADER",
+          "name": "Микроскопия"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Клетки сперматогенеза",
+          "normal": "не более 5 млн/мл"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Лейкоциты",
+          "normal": "0-5 в п/зр"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Эритроциты",
+          "normal": "0-1 в п/зр"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Эпителиальные клетки",
+          "normal": "единичные"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Лецитиновое зерно",
+          "normal": "++++"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Агглютинация сперматозоидов",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Агрегация сперматозоидов",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Кристаллизация (кристаллы Бетхера)",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Элементы семенных пузырьков",
+          "normal": "+"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Микрофлора",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Споры дрожжевых грибов",
+          "normal": "abs"
+        },
+        {
+          "kind": "TEXT",
+          "name": "Амилоиды",
+          "normal": "abs"
+        }
+      ]
+    },
+    {
+      "name": "ПАП тест",
+      "section": "Анализ выделений",
+      "price": "FORM",
+      "source": "order form only (no result form given)",
+      "rows": [
+        {
+          "kind": "TEXT",
+          "name": "Результат"
+        }
+      ]
+    },
+    {
+      "name": "Цитология",
+      "section": "Анализ выделений",
+      "price": "FORM",
+      "source": "order form only (no result form given)",
+      "rows": [
+        {
+          "kind": "TEXT",
+          "name": "Результат"
+        }
+      ]
+    },
+    {
+      "name": "Сахар и белок в моче",
+      "section": "Анализ мочи",
+      "price": "FORM",
+      "source": "paper price list: «Сийдикда қанд / оқсил миқдори»; norms to be filled by the lab",
+      "rows": [
+        {
+          "kind": "NUMBER",
+          "name": "Глюкоза в моче",
+          "decimals": 2,
+          "unit": "ммоль/л"
+        },
+        {
+          "kind": "NUMBER",
+          "name": "Белок в моче",
+          "decimals": 3,
+          "unit": "г/л"
+        }
+      ]
+    },
+    {
+      "name": "Соскоб кожи на грибок",
+      "section": "Анализ выделений",
+      "price": "FORM",
+      "source": "paper price list: «Тери ораси замбуруғ»",
+      "rows": [
+        {
+          "kind": "TEXT",
+          "name": "Результат"
+        }
+      ]
+    }
   ]
- },
- "forms": [
-  {
-   "name": "Общий анализ крови (24 показателя)",
-   "section": "Гематология",
-   "price": "FORM",
-   "source": "Қон тахлили 2.docx (BC-5000)",
-   "rows": [
-    {
-     "kind": "NUMBER",
-     "name": "Лейкоциты — абсолютные значения (WBC)",
-     "decimals": 2,
-     "unit": "×10⁹/л",
-     "ranges": [
-      {
-       "low": 4.0,
-       "high": 10.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Нейтрофилы — абсолютные значения (Neu#)",
-     "decimals": 2,
-     "ranges": [
-      {
-       "low": 2.0,
-       "high": 7.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Лимфоциты — абсолютные значения (Lym#)",
-     "decimals": 2,
-     "ranges": [
-      {
-       "low": 0.8,
-       "high": 4.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Моноциты — абсолютные значения (Mon#)",
-     "decimals": 2,
-     "ranges": [
-      {
-       "low": 0.12,
-       "high": 1.2
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Эозинофилы — абсолютные значения (Eos#)",
-     "decimals": 2,
-     "ranges": [
-      {
-       "low": 0.02,
-       "high": 0.5
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Базофилы — абсолютные значения (Bas#)",
-     "decimals": 2,
-     "ranges": [
-      {
-       "low": 0.0,
-       "high": 0.1
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Процент нейтрофилов (Neu%)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 50.0,
-       "high": 70.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Процент лимфоцитов (Lym%)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 19.0,
-       "high": 39.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Процент моноцитов (Mon%)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 3.0,
-       "high": 11.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Процент эозинофилов (Eos%)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 0.5,
-       "high": 5.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Процент базофилов (Bas%)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 0.0,
-       "high": 1.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Эритроциты (RBC)",
-     "decimals": 2,
-     "ranges": [
-      {
-       "low": 4.0,
-       "high": 5.5
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Гемоглобин (HGB)",
-     "decimals": 0,
-     "ranges": [
-      {
-       "low": 130,
-       "high": 160
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Гематокрит (HCT)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 38.0,
-       "high": 54.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Средний объём эритроцитов (MCV)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 80.0,
-       "high": 100.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Среднее содержание гемоглобина в эритроците (MCH)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 27.0,
-       "high": 34.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Средняя концентрация гемоглобина в эритроците (MCHC)",
-     "decimals": 0,
-     "ranges": [
-      {
-       "low": 320,
-       "high": 360
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Анизоцитоз эритроцитов (RDW-CV)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 11.0,
-       "high": 16.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Анизоцитоз эритроцитов — абсолютные значения (RDW-SD)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 35.0,
-       "high": 56.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Тромбоциты (PLT)",
-     "decimals": 0,
-     "ranges": [
-      {
-       "low": 180,
-       "high": 320
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Средний объём тромбоцитов (MPV)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 6.5,
-       "high": 12.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Анизоцитоз тромбоцитов (PDW)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 9.0,
-       "high": 17.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Тромбокрит (PCT)",
-     "decimals": 3,
-     "ranges": [
-      {
-       "low": 0.108,
-       "high": 0.282
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Скорость оседания эритроцитов (СОЭ)",
-     "decimals": 0,
-     "unit": "мм/ч",
-     "ranges": [
-      {
-       "low": 2,
-       "high": 10
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "Время свёртываемости",
-   "section": "Гематология",
-   "price": "FORM",
-   "source": "Время свертывания.docx",
-   "rows": [
-    {
-     "kind": "TEXT",
-     "name": "Время свёртывания",
-     "normal": "Н. 3 мин 20 сек / К. 5 мин 50 сек"
-    }
-   ]
-  },
-  {
-   "name": "Коагулограмма",
-   "section": "Гематология",
-   "price": "FORM",
-   "source": "каоголлограмма.docx",
-   "rows": [
-    {
-     "kind": "NUMBER",
-     "name": "Протромбиновое время (PT)",
-     "decimals": 1,
-     "unit": "сек",
-     "ranges": [
-      {
-       "low": 8,
-       "high": 15
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "ПТИ",
-     "decimals": 1,
-     "unit": "%",
-     "ranges": [
-      {
-       "low": 70,
-       "high": 100
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "МНО (INR)",
-     "decimals": 2,
-     "ranges": [
-      {
-       "low": 0.8,
-       "high": 1.25
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Фибриноген (FIB)",
-     "decimals": 0,
-     "unit": "мг/дл",
-     "ranges": [
-      {
-       "low": 200,
-       "high": 400
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T1",
-       "low": 240,
-       "high": 500
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T2",
-       "low": 240,
-       "high": 500
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T3",
-       "low": 370,
-       "high": 600
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Тромбиновое время (TT)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 8,
-       "high": 16
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "АЧТВ (PTT), сек",
-     "decimals": 1,
-     "unit": "сек",
-     "ranges": [
-      {
-       "low": 27,
-       "high": 36
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "АЧТВ (PTT), соотношение",
-     "decimals": 2,
-     "ranges": [
-      {
-       "low": 0.8,
-       "high": 1.25
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "Резус-фактор и группа крови",
-   "section": "Гематология",
-   "price": "FORM",
-   "source": "кон гурухи.docx",
-   "rows": [
-    {
-     "kind": "CHOICE",
-     "name": "Группа крови",
-     "options": [
-      {
-       "label": "I (0)",
-       "normal": true
-      },
-      {
-       "label": "II (A)",
-       "normal": true
-      },
-      {
-       "label": "III (B)",
-       "normal": true
-      },
-      {
-       "label": "IV (AB)",
-       "normal": true
-      }
-     ]
-    },
-    {
-     "kind": "CHOICE",
-     "name": "Резус-фактор",
-     "options": [
-      {
-       "label": "Rh (+)",
-       "normal": true
-      },
-      {
-       "label": "Rh (−)",
-       "normal": true
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "Биохимический анализ крови",
-   "section": "Биохимия",
-   "price": "FORM",
-   "source": "Биохимия бланк - копия.docx; analyzer test list (photo)",
-   "rows": [
-    {
-     "kind": "NUMBER",
-     "name": "Глюкоза",
-     "decimals": 1,
-     "unit": "ммоль/л",
-     "ranges": [
-      {
-       "low": 3.0,
-       "high": 6.4
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Общий белок",
-     "decimals": 0,
-     "unit": "г/л",
-     "ranges": [
-      {
-       "low": 66,
-       "high": 87
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Альбумин",
-     "decimals": 1
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Мочевина",
-     "decimals": 1,
-     "unit": "ммоль/л",
-     "ranges": [
-      {
-       "low": 1.7,
-       "high": 8.3
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Мочевая кислота",
-     "decimals": 1,
-     "unit": "мкмоль/л",
-     "ranges": [
-      {
-       "low": 2.4,
-       "high": 7.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Креатинин",
-     "decimals": 1,
-     "unit": "мкмоль/л",
-     "ranges": [
-      {
-       "sex": "MALE",
-       "low": 53,
-       "high": 97
-      },
-      {
-       "sex": "FEMALE",
-       "low": 44,
-       "high": 80
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Остаточный азот в крови",
-     "decimals": 1,
-     "unit": "ммоль/л",
-     "ranges": [
-      {
-       "low": 0.8,
-       "high": 1.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Альфа-амилаза (диастаза)",
-     "decimals": 1,
-     "unit": "Ед/л",
-     "ranges": [
-      {
-       "low": 30,
-       "high": 90
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "АЛТ (аланинаминотрансфераза)",
-     "decimals": 0,
-     "unit": "Ед/л",
-     "ranges": [
-      {
-       "sex": "MALE",
-       "low": 10,
-       "high": 42
-      },
-      {
-       "sex": "FEMALE",
-       "low": 10,
-       "high": 32
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "АСТ (аспартатаминотрансфераза)",
-     "decimals": 0,
-     "unit": "Ед/л",
-     "ranges": [
-      {
-       "sex": "MALE",
-       "low": 10,
-       "high": 37
-      },
-      {
-       "sex": "FEMALE",
-       "low": 10,
-       "high": 31
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "ГГТ",
-     "decimals": 1
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Щелочная фосфатаза (ALP)",
-     "decimals": 1
-    },
-    {
-     "kind": "NUMBER",
-     "name": "ЛДГ",
-     "decimals": 1
-    },
-    {
-     "kind": "NUMBER",
-     "name": "КФК (CK-NAC)",
-     "decimals": 1
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Тимоловая проба",
-     "decimals": 1
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Гликированный гемоглобин (HbA1c)",
-     "decimals": 1
-    },
-    {
-     "kind": "HEADER",
-     "name": "Билирубин (общий, прямой, непрямой)"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Билирубин общий",
-     "decimals": 1,
-     "unit": "мкмоль/л",
-     "ranges": [
-      {
-       "low": 1.1,
-       "high": 18.8
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Билирубин прямой",
-     "decimals": 2,
-     "unit": "мкмоль/л",
-     "ranges": [
-      {
-       "low": 0.25,
-       "high": 4.3
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Билирубин непрямой",
-     "decimals": 2,
-     "unit": "мкмоль/л",
-     "ranges": [
-      {
-       "low": 0.85,
-       "high": 14.5
-      }
-     ]
-    },
-    {
-     "kind": "HEADER",
-     "name": "Электролиты"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Кальций",
-     "decimals": 2,
-     "unit": "ммоль/л",
-     "ranges": [
-      {
-       "low": 2.02,
-       "high": 2.6
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Калий",
-     "decimals": 1,
-     "unit": "ммоль/л",
-     "ranges": [
-      {
-       "low": 3.6,
-       "high": 5.5
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Натрий",
-     "decimals": 1
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Магний",
-     "decimals": 2
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Фосфор",
-     "decimals": 2
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Железо",
-     "decimals": 1
-    },
-    {
-     "kind": "HEADER",
-     "name": "Сердечно-сосудистые маркеры (липиды)"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Холестерин общий",
-     "decimals": 1,
-     "unit": "ммоль/л",
-     "ranges": [
-      {
-       "high": 5.7,
-       "text": "до 5.7"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Триглицериды (TG)",
-     "decimals": 2
-    },
-    {
-     "kind": "NUMBER",
-     "name": "HDL-холестерин (ЛПВП)",
-     "decimals": 2
-    },
-    {
-     "kind": "NUMBER",
-     "name": "LDL-холестерин (ЛПНП)",
-     "decimals": 2
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Гомоцистеин",
-     "decimals": 1
-    }
-   ]
-  },
-  {
-   "name": "Анализ гормонов",
-   "section": "Гормоны (ИХЛА)",
-   "price": "FORM",
-   "source": "Анализ гормонов.docx and single-hormone forms",
-   "rows": [
-    {
-     "kind": "NUMBER",
-     "name": "ЛГ (лютеинизирующий гормон)",
-     "decimals": 1,
-     "unit": "мЕд/л",
-     "ranges": [
-      {
-       "ageTo": {
-        "value": 11,
-        "unit": "YEARS"
-       },
-       "low": 1.0,
-       "high": 5.0
-      },
-      {
-       "sex": "MALE",
-       "ageFrom": {
-        "value": 11,
-        "unit": "YEARS"
-       },
-       "low": 1.5,
-       "high": 9.0
-      },
-      {
-       "sex": "FEMALE",
-       "state": "FOLLICULAR",
-       "low": 2.0,
-       "high": 9.5
-      },
-      {
-       "sex": "FEMALE",
-       "state": "OVULATION",
-       "low": 10,
-       "high": 45
-      },
-      {
-       "sex": "FEMALE",
-       "state": "LUTEAL",
-       "low": 0.5,
-       "high": 17
-      },
-      {
-       "sex": "FEMALE",
-       "state": "POSTMENOPAUSE",
-       "low": 5.0,
-       "high": 5.7
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "ФСГ (фолликулостимулирующий гормон)",
-     "decimals": 1,
-     "unit": "МЕ/л",
-     "ranges": [
-      {
-       "ageTo": {
-        "value": 11,
-        "unit": "YEARS"
-       },
-       "low": 0,
-       "high": 4
-      },
-      {
-       "sex": "MALE",
-       "ageFrom": {
-        "value": 11,
-        "unit": "YEARS"
-       },
-       "low": 0.8,
-       "high": 25
-      },
-      {
-       "sex": "FEMALE",
-       "state": "FOLLICULAR",
-       "low": 3,
-       "high": 12
-      },
-      {
-       "sex": "FEMALE",
-       "state": "OVULATION",
-       "low": 6,
-       "high": 25
-      },
-      {
-       "sex": "FEMALE",
-       "state": "LUTEAL",
-       "low": 2,
-       "high": 12
-      },
-      {
-       "sex": "FEMALE",
-       "state": "POSTMENOPAUSE",
-       "low": 10,
-       "high": 150
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Пролактин",
-     "decimals": 1,
-     "unit": "мМЕ/л",
-     "ranges": [
-      {
-       "sex": "MALE",
-       "low": 60,
-       "high": 560
-      },
-      {
-       "sex": "FEMALE",
-       "state": "FOLLICULAR",
-       "low": 60,
-       "high": 600
-      },
-      {
-       "sex": "FEMALE",
-       "state": "LUTEAL",
-       "low": 120,
-       "high": 900
-      },
-      {
-       "sex": "FEMALE",
-       "state": "POSTMENOPAUSE",
-       "low": 40,
-       "high": 550
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T1",
-       "high": 2000,
-       "text": "до 2000"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T2",
-       "high": 6000,
-       "text": "до 6000"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T3",
-       "high": 10000,
-       "text": "до 10000"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Тестостерон",
-     "decimals": 1,
-     "unit": "нмоль/л",
-     "ranges": [
-      {
-       "sex": "MALE",
-       "ageFrom": {
-        "value": 20,
-        "unit": "YEARS"
-       },
-       "ageTo": {
-        "value": 40,
-        "unit": "YEARS"
-       },
-       "low": 9.0,
-       "high": 38
-      },
-      {
-       "sex": "MALE",
-       "ageFrom": {
-        "value": 40,
-        "unit": "YEARS"
-       },
-       "ageTo": {
-        "value": 56,
-        "unit": "YEARS"
-       },
-       "low": 6.9,
-       "high": 21
-      },
-      {
-       "sex": "MALE",
-       "ageFrom": {
-        "value": 56,
-        "unit": "YEARS"
-       },
-       "low": 5.9,
-       "high": 18.1
-      },
-      {
-       "sex": "FEMALE",
-       "low": 0,
-       "high": 4.6
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "ТТГ (тиреотропный гормон)",
-     "decimals": 2,
-     "unit": "нмоль/л",
-     "ranges": [
-      {
-       "low": 0.3,
-       "high": 4.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Т3 (трийодтиронин)",
-     "decimals": 2,
-     "unit": "нмоль/л",
-     "ranges": [
-      {
-       "low": 1.2,
-       "high": 3.2
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Т4 (тироксин)",
-     "decimals": 1,
-     "unit": "нмоль/л",
-     "ranges": [
-      {
-       "low": 60,
-       "high": 160
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Антитела к тиреопероксидазе (АТ-ТПО)",
-     "decimals": 1,
-     "unit": "МЕ/мл",
-     "ranges": [
-      {
-       "high": 30,
-       "text": "<30"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "ХГЧ (хорионический гонадотропин)",
-     "decimals": 1,
-     "unit": "нмоль/л",
-     "ranges": [
-      {
-       "sex": "MALE",
-       "high": 15,
-       "text": "до 15"
-      },
-      {
-       "sex": "FEMALE",
-       "high": 15,
-       "text": "до 15"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 1-2 нед.",
-       "low": 50,
-       "high": 300
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 2-3 нед.",
-       "low": 100,
-       "high": 1000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 3-4 нед.",
-       "low": 500,
-       "high": 5000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 4-5 нед.",
-       "low": 5000,
-       "high": 30000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 6-7 нед.",
-       "low": 50000,
-       "high": 200000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 7-8 нед.",
-       "low": 50000,
-       "high": 220000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 8-9 нед.",
-       "low": 35000,
-       "high": 140000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 9-10 нед.",
-       "low": 32500,
-       "high": 130000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 10-11 нед.",
-       "low": 30000,
-       "high": 120000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 11-12 нед.",
-       "low": 27500,
-       "high": 110000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 13-14 нед.",
-       "low": 25000,
-       "high": 100000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 15-16 нед.",
-       "low": 20000,
-       "high": 80000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 17-21 нед.",
-       "low": 15000,
-       "high": 60000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 22-24 нед.",
-       "low": 6000,
-       "high": 50000
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Беременность 25-40 нед.",
-       "low": 1000,
-       "high": 50000
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Прогестерон",
-     "decimals": 1,
-     "unit": "нмоль/л",
-     "ranges": [
-      {
-       "sex": "MALE",
-       "high": 4.0,
-       "text": "до 4,0"
-      },
-      {
-       "sex": "MALE",
-       "ageFrom": {
-        "value": 12,
-        "unit": "YEARS"
-       },
-       "ageTo": {
-        "value": 18,
-        "unit": "YEARS"
-       },
-       "low": 0.3,
-       "high": 4.3
-      },
-      {
-       "sex": "FEMALE",
-       "ageFrom": {
-        "value": 12,
-        "unit": "YEARS"
-       },
-       "ageTo": {
-        "value": 18,
-        "unit": "YEARS"
-       },
-       "low": 0.3,
-       "high": 41
-      },
-      {
-       "sex": "FEMALE",
-       "state": "FOLLICULAR",
-       "low": 0.6,
-       "high": 4.6
-      },
-      {
-       "sex": "FEMALE",
-       "state": "OVULATION",
-       "low": 11,
-       "high": 80
-      },
-      {
-       "sex": "FEMALE",
-       "state": "LUTEAL",
-       "low": 7.5,
-       "high": 80
-      },
-      {
-       "sex": "FEMALE",
-       "state": "POSTMENOPAUSE",
-       "low": 0,
-       "high": 2.3
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T1",
-       "low": 36,
-       "high": 240
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T2",
-       "low": 60,
-       "high": 240
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T3",
-       "low": 156,
-       "high": 722
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Эстрадиол",
-     "decimals": 3,
-     "unit": "нмоль/л",
-     "ranges": [
-      {
-       "sex": "MALE",
-       "low": 0.029,
-       "high": 0.3
-      },
-      {
-       "sex": "FEMALE",
-       "state": "FOLLICULAR",
-       "low": 0.05,
-       "high": 0.7
-      },
-      {
-       "sex": "FEMALE",
-       "state": "OVULATION",
-       "low": 0.34,
-       "high": 1.8
-      },
-      {
-       "sex": "FEMALE",
-       "state": "LUTEAL",
-       "low": 0.1,
-       "high": 1.1
-      },
-      {
-       "sex": "FEMALE",
-       "state": "POSTMENOPAUSE",
-       "high": 0.23,
-       "text": "до 0,23"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T1",
-       "text": "01–10.5"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T2",
-       "low": 3.0,
-       "high": 21
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T3",
-       "low": 6.0,
-       "high": 80
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Кортизол",
-     "decimals": 1,
-     "unit": "нмоль/л",
-     "ranges": [
-      {
-       "low": 140,
-       "high": 600
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Витамин D",
-     "decimals": 1,
-     "unit": "нг/мл",
-     "ranges": [
-      {
-       "low": 12.6,
-       "high": 42.3
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Витамин B12",
-     "decimals": 1,
-     "unit": "нг/мл",
-     "ranges": [
-      {
-       "low": 200,
-       "high": 900
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Ренин",
-     "decimals": 1,
-     "unit": "нг/мл",
-     "ranges": [
-      {
-       "low": 2.3,
-       "high": 13.3
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Ферритин",
-     "decimals": 1,
-     "unit": "нг/мл",
-     "ranges": [
-      {
-       "sex": "MALE",
-       "text": "35-40 лет — 125"
-      },
-      {
-       "sex": "FEMALE",
-       "text": "20-45 лет — 86"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T1",
-       "text": "70"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T2",
-       "text": "38"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T3",
-       "text": "16"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "ПАББ-А (PAPP-A)",
-     "decimals": 0,
-     "unit": "мЕд/л",
-     "ranges": [
-      {
-       "sex": "MALE",
-       "high": 150,
-       "text": "до 150"
-      },
-      {
-       "sex": "FEMALE",
-       "high": 150,
-       "text": "до 150"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Соматотропный гормон (СТГ)",
-     "decimals": 2
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Прокальцитонин",
-     "decimals": 2
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Антимюллеров гормон (АМГ)",
-     "decimals": 2
-    },
-    {
-     "kind": "NUMBER",
-     "name": "АКТГ",
-     "decimals": 1
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Инсулин",
-     "decimals": 1
-    },
-    {
-     "kind": "NUMBER",
-     "name": "IgE общий (аллергия)",
-     "decimals": 1
-    }
-   ]
-  },
-  {
-   "name": "Опухолевые маркеры",
-   "section": "Онкомаркеры",
-   "price": "FORM",
-   "source": "опухолевые маркеры 12/2.docx, ПСА.docx, Д-демир.docx",
-   "rows": [
-    {
-     "kind": "NUMBER",
-     "name": "РЭА (CEA) — онкомаркер внутренних органов",
-     "decimals": 2,
-     "unit": "нг/мл",
-     "ranges": [
-      {
-       "low": 0,
-       "high": 10
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "ПСА общий — онкомаркер аденомы простаты",
-     "decimals": 2,
-     "ranges": [
-      {
-       "sex": "MALE",
-       "ageTo": {
-        "value": 41,
-        "unit": "YEARS"
-       },
-       "low": 0,
-       "high": 4
-      },
-      {
-       "sex": "MALE",
-       "ageFrom": {
-        "value": 41,
-        "unit": "YEARS"
-       },
-       "ageTo": {
-        "value": 61,
-        "unit": "YEARS"
-       },
-       "low": 0,
-       "high": 5.5
-      },
-      {
-       "sex": "MALE",
-       "ageFrom": {
-        "value": 61,
-        "unit": "YEARS"
-       },
-       "text": "7,0"
-      },
-      {
-       "sex": "FEMALE",
-       "text": "0,45"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "ПСА свободный",
-     "decimals": 2,
-     "unit": "нг/мл",
-     "ranges": [
-      {
-       "text": ">10.0 (аденокарцинома простаты <10)"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "СА 15-3 — онкомаркер молочной железы",
-     "decimals": 2
-    },
-    {
-     "kind": "NUMBER",
-     "name": "СА 125 — онкомаркер яичников",
-     "decimals": 2,
-     "unit": "Ед/мл",
-     "ranges": [
-      {
-       "high": 35,
-       "text": "до 35"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T1",
-       "high": 60,
-       "text": "до 60"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T2",
-       "high": 150,
-       "text": "до 150"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "PREGNANCY_T3",
-       "high": 200,
-       "text": "до 200"
-      },
-      {
-       "sex": "FEMALE",
-       "state": "CUSTOM",
-       "customState": "Лактация",
-       "high": 80,
-       "text": "до 80"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "SCC(A) — шейки матки",
-     "decimals": 1,
-     "unit": "мкг/л",
-     "ranges": [
-      {
-       "low": 0,
-       "high": 1.5
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "CYFRA 21-1 — мочевого пузыря",
-     "decimals": 2
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Д-димер",
-     "decimals": 1,
-     "unit": "нг/мл",
-     "ranges": [
-      {
-       "low": 0,
-       "high": 250
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "TORCH-инфекции",
-   "section": "TORCH-инфекции (ИХЛА)",
-   "price": "FORM",
-   "source": "Тorch инфекция.docx (IgG norm 0,9; no IgM norm printed)",
-   "rows": [
-    {
-     "kind": "HEADER",
-     "name": "Toxoplasma"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Toxoplasma IgG",
-     "decimals": 2,
-     "ranges": [
-      {
-       "text": "0,9"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Toxoplasma IgM",
-     "decimals": 2
-    },
-    {
-     "kind": "HEADER",
-     "name": "Herpes Simplex"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Herpes Simplex IgG",
-     "decimals": 2,
-     "ranges": [
-      {
-       "text": "0,9"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Herpes Simplex IgM",
-     "decimals": 2
-    },
-    {
-     "kind": "HEADER",
-     "name": "Cytomegalovirus"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Cytomegalovirus IgG",
-     "decimals": 2,
-     "ranges": [
-      {
-       "text": "0,9"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Cytomegalovirus IgM",
-     "decimals": 2
-    },
-    {
-     "kind": "HEADER",
-     "name": "Chlamydia trachomatis"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Chlamydia trachomatis IgG",
-     "decimals": 2,
-     "ranges": [
-      {
-       "text": "0,9"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Chlamydia trachomatis IgM",
-     "decimals": 2
-    },
-    {
-     "kind": "HEADER",
-     "name": "Ureaplasma urealyticum"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Ureaplasma urealyticum IgG",
-     "decimals": 2,
-     "ranges": [
-      {
-       "text": "0,9"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Ureaplasma urealyticum IgM",
-     "decimals": 2
-    },
-    {
-     "kind": "HEADER",
-     "name": "Mycoplasma hominis"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Mycoplasma hominis IgG",
-     "decimals": 2,
-     "ranges": [
-      {
-       "text": "0,9"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Mycoplasma hominis IgM",
-     "decimals": 2
-    },
-    {
-     "kind": "HEADER",
-     "name": "Rubella"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Rubella IgG",
-     "decimals": 2,
-     "ranges": [
-      {
-       "text": "0,9"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Rubella IgM",
-     "decimals": 2
-    }
-   ]
-  },
-  {
-   "name": "Серологический анализ крови (экспресс-тест)",
-   "section": "Серология",
-   "price": "FORM",
-   "source": "АНАЛИЗ КРОВИ 1.docx; order form",
-   "rows": [
-    {
-     "kind": "POS_NEG",
-     "name": "Гепатит A (HAV)"
-    },
-    {
-     "kind": "POS_NEG",
-     "name": "HBsAg (гепатит B)"
-    },
-    {
-     "kind": "POS_NEG",
-     "name": "Anti-HCV (гепатит C)"
-    },
-    {
-     "kind": "POS_NEG",
-     "name": "ВИЧ 1/2 (строго с паспортом)"
-    },
-    {
-     "kind": "POS_NEG",
-     "name": "Реакция Вассермана (RW)"
-    },
-    {
-     "kind": "POS_NEG",
-     "name": "COVID-19 IgG"
-    },
-    {
-     "kind": "POS_NEG",
-     "name": "COVID-19 IgM"
-    }
-   ]
-  },
-  {
-   "name": "Реакция Райта (бруцеллёз)",
-   "section": "Серология",
-   "price": "FORM",
-   "source": "Бруселла.docx",
-   "columns": [
-    "1:50",
-    "1:100",
-    "1:200",
-    "1:400",
-    "1:600"
-   ],
-   "rows": [
-    {
-     "kind": "TEXT",
-     "name": "Реакция Райта"
-    }
-   ]
-  },
-  {
-   "name": "Ревмопробы",
-   "section": "Ревмопробы",
-   "price": "FORM",
-   "source": "РЕВМОПРОБА БЛАНК.docx",
-   "rows": [
-    {
-     "kind": "TEXT",
-     "name": "Ревматоидный фактор (RF)",
-     "normal": "<30 МЕд/мл"
-    },
-    {
-     "kind": "TEXT",
-     "name": "С-реактивный белок (CRP)",
-     "normal": "<5 мг/л"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Антистрептолизин-О (ASLO)",
-     "normal": "<200 Ед/мл"
-    }
-   ]
-  },
-  {
-   "name": "Общий анализ мочи",
-   "section": "Анализ мочи",
-   "price": "FORM",
-   "source": "общий анализ мочи 22.docx",
-   "rows": [
-    {
-     "kind": "HEADER",
-     "name": "Физико-химические свойства мочи"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Цвет",
-     "normal": "Соломенно-жёлтая"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Прозрачность",
-     "normal": "Прозрачная"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Удельный вес (SG)",
-     "decimals": 0,
-     "ranges": [
-      {
-       "low": 1010,
-       "high": 1030
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Реакция (pH)",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 5.0,
-       "high": 7.0
-      }
-     ]
-    },
-    {
-     "kind": "TEXT",
-     "name": "Белок (PRO)",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Глюкоза (GLU)",
-     "normal": "отрицательный"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Аскорбиновая кислота (ASC)",
-     "normal": "отрицательный"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Лейкоциты (LEU)",
-     "normal": "отрицательный"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Эритроциты (BLD)",
-     "normal": "отрицательный"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Билирубин (BIL)",
-     "normal": "отрицательный"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Уробилиноген (URO)",
-     "normal": "3.5 mmol/L"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Кетоны (KET)",
-     "normal": "1.5 mmol/L"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Нитриты (NIT)",
-     "normal": "отрицательный"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Желчные пигменты",
-     "normal": "отрицательный"
-    },
-    {
-     "kind": "HEADER",
-     "name": "Микроскопия осадка мочи"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Эпителий плоский",
-     "normal": "2–3/1"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Эпителий почечный",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Лейкоциты",
-     "normal": "единичные/1"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Эритроциты",
-     "normal": "0–1"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Цилиндры лейкоцитарные",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Цилиндры эритроцитарные",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Цилиндры зернистые",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Цилиндры гиалиновые",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Цилиндры восковидные",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Слизь",
-     "normal": "-"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Соли: ураты",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Оксалаты",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Аморфные фосфаты",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Трипельфосфаты",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Кристаллы мочевой кислоты",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Бактерии",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Дрожжевые грибки",
-     "normal": "abs"
-    }
-   ]
-  },
-  {
-   "name": "Анализ мочи по Нечипоренко",
-   "section": "Анализ мочи",
-   "price": "FORM",
-   "source": "Анализ мочи по ничепоренко.docx",
-   "rows": [
-    {
-     "kind": "NUMBER",
-     "name": "Количество лейкоцитов",
-     "decimals": 0,
-     "unit": "/мл",
-     "ranges": [
-      {
-       "high": 2000,
-       "text": "до 2000/мл"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Количество эритроцитов",
-     "decimals": 0,
-     "unit": "/мл",
-     "ranges": [
-      {
-       "high": 1000,
-       "text": "до 1000/мл"
-      }
-     ]
-    },
-    {
-     "kind": "TEXT",
-     "name": "Количество цилиндров",
-     "normal": "abs"
-    }
-   ]
-  },
-  {
-   "name": "Анализ мочи по Зимницкому",
-   "section": "Анализ мочи",
-   "price": "FORM",
-   "source": "ЗИМНИЦКИЙ.docx (amounts look like ml, header says litres)",
-   "columns": [
-    "Нисбий зичлиги",
-    "Сийдик миқдори"
-   ],
-   "rows": [
-    {
-     "kind": "TEXT",
-     "name": "06:00–09:00"
-    },
-    {
-     "kind": "TEXT",
-     "name": "09:00–12:00"
-    },
-    {
-     "kind": "TEXT",
-     "name": "12:00–15:00"
-    },
-    {
-     "kind": "TEXT",
-     "name": "15:00–18:00"
-    },
-    {
-     "kind": "TEXT",
-     "name": "18:00–21:00"
-    },
-    {
-     "kind": "TEXT",
-     "name": "21:00–24:00"
-    },
-    {
-     "kind": "TEXT",
-     "name": "24:00–03:00"
-    },
-    {
-     "kind": "TEXT",
-     "name": "03:00–06:00"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Кундузги диурез"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Тунги диурез"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Умумий диурез"
-    }
-   ]
-  },
-  {
-   "name": "Мазок из трех точек",
-   "section": "Анализ выделений",
-   "price": "FORM",
-   "source": "Mазок из 3-х точек.docx",
-   "columns": [
-    "Uretra",
-    "Vagina",
-    "Servical"
-   ],
-   "rows": [
-    {
-     "kind": "TEXT",
-     "name": "Эпителий",
-     "norms": {
-      "Uretra": "0-5",
-      "Vagina": "0-5 в п/з",
-      "Servical": "0-30 в п/з"
-     }
-    },
-    {
-     "kind": "TEXT",
-     "name": "Лейкоциты",
-     "norms": {
-      "Uretra": "abs",
-      "Vagina": "0-10 в п/з",
-      "Servical": "0-10 в п/з"
-     }
-    },
-    {
-     "kind": "TEXT",
-     "name": "Эритроциты",
-     "norms": {
-      "Uretra": "abs",
-      "Vagina": "abs",
-      "Servical": "abs"
-     }
-    },
-    {
-     "kind": "TEXT",
-     "name": "Слизь",
-     "norms": {
-      "Uretra": "abs",
-      "Vagina": "abs",
-      "Servical": "abs"
-     }
-    },
-    {
-     "kind": "TEXT",
-     "name": "Флора",
-     "norms": {
-      "Uretra": "abs",
-      "Vagina": "abs",
-      "Servical": "abs"
-     }
-    },
-    {
-     "kind": "TEXT",
-     "name": "Гонококки",
-     "norms": {
-      "Uretra": "abs",
-      "Vagina": "abs",
-      "Servical": "abs"
-     }
-    },
-    {
-     "kind": "TEXT",
-     "name": "Трихомонады",
-     "norms": {
-      "Uretra": "abs",
-      "Vagina": "abs",
-      "Servical": "abs"
-     }
-    },
-    {
-     "kind": "TEXT",
-     "name": "Дрожжевые грибки и споры",
-     "norms": {
-      "Uretra": "abs",
-      "Vagina": "abs",
-      "Servical": "abs"
-     }
-    },
-    {
-     "kind": "TEXT",
-     "name": "Ключевые клетки",
-     "norms": {
-      "Uretra": "abs",
-      "Vagina": "abs",
-      "Servical": "abs"
-     }
-    },
-    {
-     "kind": "TEXT",
-     "name": "Chlamydia trachomatis",
-     "norms": {
-      "Uretra": "abs",
-      "Vagina": "abs",
-      "Servical": "abs"
-     }
-    }
-   ]
-  },
-  {
-   "name": "Мазок из уретры",
-   "section": "Анализ выделений",
-   "price": "FORM",
-   "source": "мазок уз уретры.docx",
-   "rows": [
-    {
-     "kind": "TEXT",
-     "name": "Эпителий",
-     "normal": "1-3"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Лейкоциты",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Эритроциты",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Слизь",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Флора (кокки)",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Гонококки",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Трихомонады",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Дрожжевые грибки и споры",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Ключевые клетки",
-     "normal": "abs"
-    }
-   ]
-  },
-  {
-   "name": "Проба Стомея-Майерса",
-   "section": "Анализ выделений",
-   "price": "FORM",
-   "source": "Mазок из 4-х точек.docx (no norms printed)",
-   "columns": [
-    "I",
-    "II",
-    "III (сок простаты)",
-    "IV"
-   ],
-   "rows": [
-    {
-     "kind": "TEXT",
-     "name": "Эпителий"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Лейкоциты"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Эритроциты"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Слизь"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Кристаллы мочевой кислоты"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Трихомонады"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Бактерии (кокки)"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Гонококки"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Лецитиновое зерно"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Сперматозоиды"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Chlamydia"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Аморфные фосфаты"
-    }
-   ]
-  },
-  {
-   "name": "Сок простаты",
-   "section": "Анализ выделений",
-   "price": "FORM",
-   "source": "Aнализ секрета предс.железы.docx",
-   "rows": [
-    {
-     "kind": "NUMBER",
-     "name": "Количество",
-     "decimals": 1,
-     "unit": "мл",
-     "ranges": [
-      {
-       "low": 0.5,
-       "high": 2
-      }
-     ]
-    },
-    {
-     "kind": "TEXT",
-     "name": "Цвет",
-     "normal": "Беловатый"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Запах",
-     "normal": "Специфический"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "pH",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 6.4,
-       "high": 7.0
-      }
-     ]
-    },
-    {
-     "kind": "TEXT",
-     "name": "Эпителий",
-     "normal": "1-2 в п/з"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Лейкоциты",
-     "normal": "0-5 в п/з"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Эритроциты",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Амилоидные тельца",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Лецитиновые зёрна",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Кристаллизация",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Макрофаги",
-     "normal": "0-1 в п/з"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Гонококки",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Трихомонады",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Дрожжевые грибки и споры",
-     "normal": "abs"
-    }
-   ]
-  },
-  {
-   "name": "Спермограмма",
-   "section": "Анализ выделений",
-   "price": "FORM",
-   "source": "сперма 2.docx and the printed result (photo)",
-   "rows": [
-    {
-     "kind": "NUMBER",
-     "name": "Период воздержания",
-     "decimals": 0,
-     "unit": "дней",
-     "ranges": [
-      {
-       "low": 3,
-       "high": 7
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Объём эякулята",
-     "decimals": 1,
-     "unit": "мл",
-     "ranges": [
-      {
-       "low": 2,
-       "high": 4
-      }
-     ]
-    },
-    {
-     "kind": "TEXT",
-     "name": "Цвет эякулята",
-     "normal": "Серовато-жёлтая"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Прозрачность",
-     "normal": "Мутная"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Запах",
-     "normal": "Специфический"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Время разжижения",
-     "decimals": 0,
-     "unit": "мин",
-     "ranges": [
-      {
-       "low": 10,
-       "high": 40
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Вязкость эякулята",
-     "decimals": 1,
-     "unit": "см",
-     "ranges": [
-      {
-       "high": 2,
-       "text": "до 2 см"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "pH эякулята",
-     "decimals": 1,
-     "ranges": [
-      {
-       "low": 7.2,
-       "high": 8.0
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Концентрация сперматозоидов (в 1 мл)",
-     "decimals": 1,
-     "unit": "млн",
-     "ranges": [
-      {
-       "low": 15,
-       "text": "свыше 15 млн"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Концентрация сперматозоидов во всём эякуляте",
-     "decimals": 1,
-     "unit": "млн",
-     "ranges": [
-      {
-       "low": 39,
-       "text": "свыше 39 млн"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Количество живых сперматозоидов",
-     "decimals": 0,
-     "unit": "%",
-     "ranges": [
-      {
-       "low": 58,
-       "text": "более 58%"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Количество мёртвых сперматозоидов",
-     "decimals": 0,
-     "unit": "%",
-     "ranges": [
-      {
-       "high": 42,
-       "text": "менее 42%"
-      }
-     ]
-    },
-    {
-     "kind": "HEADER",
-     "name": "Морфология сперматозоидов"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "(a) быстрое прямолинейное",
-     "decimals": 0,
-     "unit": "%",
-     "ranges": [
-      {
-       "low": 25,
-       "text": "свыше 25%"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "(b) медленное прямолинейное",
-     "decimals": 0,
-     "unit": "%",
-     "ranges": [
-      {
-       "low": 0,
-       "high": 25
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "(c) непрямолинейное",
-     "decimals": 0,
-     "unit": "%",
-     "ranges": [
-      {
-       "low": 5,
-       "high": 15
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "(d) неподвижные",
-     "decimals": 0,
-     "unit": "%",
-     "ranges": [
-      {
-       "low": 10,
-       "high": 35
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "A+B",
-     "decimals": 0,
-     "unit": "%",
-     "ranges": [
-      {
-       "low": 32,
-       "text": "свыше 32%"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "A+B+C",
-     "decimals": 0,
-     "unit": "%",
-     "ranges": [
-      {
-       "low": 40,
-       "text": "свыше 40%"
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Сперматозоиды без патологии",
-     "decimals": 0,
-     "unit": "%",
-     "ranges": [
-      {
-       "low": 70,
-       "high": 85
-      }
-     ]
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Патологические формы",
-     "decimals": 0,
-     "unit": "%",
-     "ranges": [
-      {
-       "low": 15,
-       "high": 30
-      }
-     ]
-    },
-    {
-     "kind": "HEADER",
-     "name": "Патология головки (норма 0–20%)"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Макросомия",
-     "decimals": 0,
-     "unit": "%"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Микросомия",
-     "decimals": 0,
-     "unit": "%"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Удвоение головки",
-     "decimals": 0,
-     "unit": "%"
-    },
-    {
-     "kind": "HEADER",
-     "name": "Патология шейки (норма 0–5%)"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Утолщение",
-     "decimals": 0,
-     "unit": "%"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Сужение",
-     "decimals": 0,
-     "unit": "%"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Искривление",
-     "decimals": 0,
-     "unit": "%"
-    },
-    {
-     "kind": "HEADER",
-     "name": "Патология хвоста (норма 0–5%)"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Укорочение",
-     "decimals": 0,
-     "unit": "%"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Раздвоение",
-     "decimals": 0,
-     "unit": "%"
-    },
-    {
-     "kind": "NUMBER",
-     "name": "Отсутствие хвоста",
-     "decimals": 0,
-     "unit": "%"
-    },
-    {
-     "kind": "HEADER",
-     "name": "Микроскопия"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Клетки сперматогенеза",
-     "normal": "не более 5 млн/мл"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Лейкоциты",
-     "normal": "0-5 в п/зр"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Эритроциты",
-     "normal": "0-1 в п/зр"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Эпителиальные клетки",
-     "normal": "единичные"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Лецитиновое зерно",
-     "normal": "++++"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Агглютинация сперматозоидов",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Агрегация сперматозоидов",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Кристаллизация (кристаллы Бетхера)",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Элементы семенных пузырьков",
-     "normal": "+"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Микрофлора",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Споры дрожжевых грибов",
-     "normal": "abs"
-    },
-    {
-     "kind": "TEXT",
-     "name": "Амилоиды",
-     "normal": "abs"
-    }
-   ]
-  },
-  {
-   "name": "ПАП тест",
-   "section": "Анализ выделений",
-   "price": "FORM",
-   "source": "order form only (no result form given)",
-   "rows": [
-    {
-     "kind": "TEXT",
-     "name": "Результат"
-    }
-   ]
-  },
-  {
-   "name": "Цитология",
-   "section": "Анализ выделений",
-   "price": "FORM",
-   "source": "order form only (no result form given)",
-   "rows": [
-    {
-     "kind": "TEXT",
-     "name": "Результат"
-    }
-   ]
-  }
- ]
 }
