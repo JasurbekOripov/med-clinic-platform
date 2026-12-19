@@ -11,9 +11,10 @@ import { formatDate, formatDateTime, formatPhone, todayInTashkent } from "@medcl
 import { formatAmount } from "@medclinic/web-ui/lib/money";
 import { cn } from "@medclinic/web-ui/lib/utils";
 import { usePatients, useVisitSearch } from "@/api/hooks";
-import type { Patient, VisitListItem, VisitSort } from "@/api/types";
+import type { Patient, VisitSort } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 import { ageOn } from "./age";
+import { groupByPatient, type PatientGroup } from "./patientGroups";
 import { PatientDialog } from "./PatientDialog";
 import { filtersOn, NO_FILTERS, preset, searchOf, type VisitFilters } from "./visitFilters";
 
@@ -53,11 +54,13 @@ export function PatientsPage() {
   // Only with dates alone: payment and amount filters are about visits.
   const byRegistration = byVisits && Boolean(filters.from || filters.to) && !filters.payment && filters.minAmount == null && filters.maxAmount == null;
   const registered = usePatients({ page: 0, registeredFrom: filters.from || undefined, registeredTo: filters.to || undefined }, byRegistration);
-  const registeredItems = byRegistration ? (registered.data?.items ?? []) : [];
+  // Registrations without a visit are listed with the first page of visits.
+  const registeredItems = byRegistration && page === 0 ? (registered.data?.items ?? []) : [];
   const current = byVisits ? visits : patients;
   const patientItems = patients.data?.items ?? [];
   const visitItems = visits.data?.items ?? [];
-  const count = byVisits ? visitItems.length : patientItems.length;
+  const groups = byVisits ? groupByPatient(visitItems, registeredItems, filters.sort) : [];
+  const count = byVisits ? groups.length : patientItems.length;
 
   React.useEffect(() => {
     const id = setTimeout(() => {
@@ -86,7 +89,7 @@ export function PatientsPage() {
   }, [canCreate]);
 
   const open = (i: number) => {
-    const id = byVisits ? visitItems[i]?.patient?.id : patientItems[i]?.id;
+    const id = byVisits ? groups[i]?.patient?.id : patientItems[i]?.id;
     if (id) navigate(`/patients/${id}`);
     return Boolean(id);
   };
@@ -152,40 +155,21 @@ export function PatientsPage() {
         ) : current.error ? (
           <ErrorState error={current.error} onRetry={() => void current.refetch()} />
         ) : byVisits ? (
-          <>
-          {registeredItems.length > 0 && (
-            <div className="border-b border-border">
-              <div className="px-5 pt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("patients.filters.registered", { count: registered.data?.totalItems ?? registeredItems.length })}
-              </div>
-              <ul className="divide-y divide-border p-2" aria-label={t("patients.filters.registered", { count: registeredItems.length })}>
-                {registeredItems.map((p) => (
-                  <li key={p.id}>
-                    <PatientRow patient={p} selected={false} onHover={() => undefined} onOpen={() => navigate(`/patients/${p.id}`)} />
-                  </li>
-                ))}
-              </ul>
-              {(registered.data?.totalItems ?? 0) > registeredItems.length && (
-                <p className="px-5 pb-3 text-xs text-muted-foreground">{t("patients.filters.registeredMore", { count: (registered.data?.totalItems ?? 0) - registeredItems.length })}</p>
-              )}
-            </div>
-          )}
-          {visitItems.length === 0 ? (
+          groups.length === 0 ? (
             <EmptyState text={t("patients.filters.empty")} />
           ) : (
             <>
               <div className="px-5 pt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("patients.filters.found", { count: visits.data?.totalItems ?? visitItems.length })}
+                {t("patients.filters.found", { count: groups.length, visits: visits.data?.totalItems ?? visitItems.length })}
               </div>
-              <ul className={cn("divide-y divide-border p-2", visits.isFetching && "opacity-70")} role="listbox" aria-label={t("patients.title")}>
-                {visitItems.map((v, i) => (
-                  <VisitRow key={v.id} visit={v} selected={i === active} onHover={() => setActive(i)} onOpen={() => open(i)} />
+              <ul className={cn("divide-y divide-border p-2", (visits.isFetching || registered.isFetching) && "opacity-70")} role="listbox" aria-label={t("patients.title")}>
+                {groups.map((g, i) => (
+                  <PatientVisitsRow key={g.key} group={g} selected={i === active} onHover={() => setActive(i)} onOpen={() => open(i)} />
                 ))}
               </ul>
               <Pagination page={page} totalPages={visits.data?.totalPages ?? 1} onPage={setPage} />
             </>
-          )}
-          </>
+          )
         ) : patientItems.length === 0 ? (
           <EmptyState text={t("patients.empty")} action={canCreate ? <p className="text-sm">{t("patients.emptyHint")}</p> : undefined} />
         ) : (
@@ -304,9 +288,13 @@ function FilterBar({ filters, onChange, onClear }: { filters: VisitFilters; onCh
   );
 }
 
-function VisitRow({ visit, selected, onHover, onOpen }: { visit: VisitListItem; selected: boolean; onHover: () => void; onOpen: () => void }) {
+/** A patient of the filtered list: the card on top, each visit of those days inside (time, number, services, sum). */
+function PatientVisitsRow({ group, selected, onHover, onOpen }: { group: PatientGroup; selected: boolean; onHover: () => void; onOpen: () => void }) {
   const { t } = useTranslation();
-  const p = visit.patient;
+  const p = group.patient;
+  const card = group.card;
+  const total = group.visits.reduce((sum, v) => sum + v.total, 0);
+  const unpaid = group.visits.reduce((sum, v) => sum + v.unpaid, 0);
   return (
     <li role="option" aria-selected={selected}>
       <button
@@ -314,30 +302,51 @@ function VisitRow({ visit, selected, onHover, onOpen }: { visit: VisitListItem; 
         onMouseEnter={onHover}
         onClick={onOpen}
         disabled={!p}
-        className={cn("flex w-full items-center gap-4 rounded-lg px-4 py-3 text-left transition-colors", selected ? "bg-primary/10" : "hover:bg-muted")}
+        className={cn("w-full rounded-lg px-4 py-3 text-left transition-colors", selected ? "bg-primary/10" : "hover:bg-muted")}
       >
-        <div className="w-36 shrink-0 text-sm">
-          <div className="font-medium tabular-nums">{formatDateTime(visit.createdAt)}</div>
-          <div className="text-xs text-muted-foreground">{t("patients.filters.visitNo", { no: visit.visitNo })}</div>
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-base font-medium">{p?.fullName ?? "—"}</div>
-          <div className="truncate text-sm text-muted-foreground">
-            {p ? `${t("patients.card")} ${p.cardNo} · ${formatPhone(p.phone)} · ` : ""}
-            {visit.services.length > 0 ? visit.services.join(", ") : t("patients.filters.nothing")}
+        <div className="flex items-center gap-4">
+          <div className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", card?.gender === "FEMALE" ? "bg-rose-100 text-rose-700" : "bg-sky-100 text-sky-700")}>
+            <UserRound className="size-5" aria-hidden />
           </div>
-        </div>
-        <div className="shrink-0 text-right">
-          <div className="font-semibold tabular-nums">
-            {formatAmount(visit.total)} <span className="text-xs font-normal text-muted-foreground">{t("common.sum")}</span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-base font-medium">{p?.fullName ?? "—"}</div>
+            <div className="text-sm text-muted-foreground">
+              {p ? `${t("patients.card")} ${p.cardNo} · ${formatPhone(p.phone)}` : ""}
+              {card ? ` · ${t("patients.registeredOn", { date: formatDateTime(card.createdAt) })}` : ""}
+            </div>
           </div>
-          {visit.total > 0 &&
-            (visit.unpaid > 0 ? (
-              <Badge tone="red">{t("patients.filters.unpaid", { amount: formatAmount(visit.unpaid) })}</Badge>
+          <div className="shrink-0 text-right">
+            {group.visits.length === 0 ? (
+              <span className="text-sm text-muted-foreground">{t("patients.filters.noVisit")}</span>
             ) : (
-              <Badge tone="green">{t("patients.filters.paid")}</Badge>
-            ))}
+              <>
+                <div className="font-semibold tabular-nums">
+                  {formatAmount(total)} <span className="text-xs font-normal text-muted-foreground">{t("common.sum")}</span>
+                </div>
+                {total > 0 &&
+                  (unpaid > 0 ? (
+                    <Badge tone="red">{t("patients.filters.unpaid", { amount: formatAmount(unpaid) })}</Badge>
+                  ) : (
+                    <Badge tone="green">{t("patients.filters.paid")}</Badge>
+                  ))}
+              </>
+            )}
+          </div>
         </div>
+        {group.visits.length > 0 && (
+          <ul className="ml-[3.75rem] mt-2 space-y-1 border-l-2 border-border pl-3 text-sm">
+            {group.visits.map((v) => (
+              <li key={v.id} className="flex items-baseline gap-3">
+                <span className="w-32 shrink-0 tabular-nums text-muted-foreground">{formatDateTime(v.createdAt)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{t("patients.filters.visitNo", { no: v.visitNo })}</span>
+                <span className="min-w-0 flex-1 truncate">{v.services.length > 0 ? v.services.join(", ") : t("patients.filters.nothing")}</span>
+                <span className={cn("shrink-0 tabular-nums", v.unpaid > 0 && "font-semibold text-red-700")}>
+                  {formatAmount(v.total)} {t("common.sum")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </button>
     </li>
   );

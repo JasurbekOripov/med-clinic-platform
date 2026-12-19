@@ -862,15 +862,14 @@
       "sortAmountDesc": "Summa: kattadan",
       "sortAmountAsc": "Summa: kichikdan",
       "clear": "Filtrlarni tozalash",
-      "found": "{{count}} ta tashrif",
-      "empty": "Bu filtrlar boʻyicha tashrif topilmadi",
+      "found": "{{count}} ta bemor, {{visits}} ta tashrif",
+      "empty": "Bu filtrlar boʻyicha bemor topilmadi",
       "visitNo": "Tashrif №{{no}}",
       "paid": "Toʻlangan",
       "unpaid": "Toʻlanmagan: {{amount}} soʻm",
       "nothing": "Xizmat yoʻq",
       "total": "Jami",
-      "registered": "Shu kunlarda roʻyxatdan oʻtganlar: {{count}}",
-      "registeredMore": "va yana {{count}} ta — qidiruvdan toping"
+      "noVisit": "Tashrif yoʻq"
     },
     "registeredOn": "Roʻyxatga olingan: {{date}}"
   },
