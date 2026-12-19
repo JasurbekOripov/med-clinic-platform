@@ -48,7 +48,7 @@ export function LabResultDocument({ results, clinic }: { results: LabResult[]; c
       {(testsRef, scale) => (
     <A4Page>
       <LetterheadHeader clinic={clinic} />
-      {/* Compact (owner, 2026-12-19): the patient's name on its own line, the other facts two per line. */}
+      {/* Compact (owner, 2026-12-19): two facts per line. */}
       <table className="mt-3 w-full border-collapse font-sans text-[9pt] leading-snug">
         <tbody>
           {pairs(facts).map((line) => (
@@ -67,9 +67,9 @@ export function LabResultDocument({ results, clinic }: { results: LabResult[]; c
         {results.map((result) => <TestBlock key={result.id} result={result} />)}
         <p className="mt-3 font-sans text-[8.5pt] text-neutral-600">{t("lab.legend")}</p>
       </div>
-      <div className="flex-1" data-print-spacer />
+
       {[...signers.values()].map((r) => (
-        <SignatureFooter key={r.id} role={t("lab.performedBy")} name={r.readyByName} signatureUrl={`/api/v1/lab/results/${r.id}/signature`} clinic={clinic} />
+        <SignatureFooter key={r.id} role={t("lab.performedBy")} name={r.readyByName} signatureUrl={`/api/v1/lab/results/${r.id}/signature`} clinic={clinic} compact />
       ))}
     </A4Page>
       )}
@@ -77,23 +77,24 @@ export function LabResultDocument({ results, clinic }: { results: LabResult[]; c
   );
 }
 
-/** The first fact (the patient's name) alone, then the rest two by two. */
+/** Two facts per line: name and birth date, then the analysis and result dates side by side (owner, 2026-12-19). */
 function pairs(facts: [string, string][]): [string, string][][] {
-  const [name, ...rest] = facts;
-  const out: [string, string][][] = name ? [[name]] : [];
-  for (let i = 0; i < rest.length; i += 2) out.push(rest.slice(i, i + 2));
+  const out: [string, string][][] = [];
+  for (let i = 0; i < facts.length; i += 2) out.push(facts.slice(i, i + 2));
   return out;
 }
 
 /** Smallest shrink of the tests (text about 5.5 pt): smaller would be hard to read, so the rest goes to page 2. */
 const MIN_SCALE = 0.55;
-/** One A4 page's content height, as A4Page sets it (297 mm − 2 × 15 mm, less 5 mm so rounding never spills over). */
-const PAGE_MM = 262;
+/** One A4 page's content height (297 mm − 2 × 15 mm margins), less 4 mm so rounding never spills onto a second page. */
+const PAGE_MM = 263;
 const MM = 96 / 25.4;
 
 /**
- * Measures the printout once before it is printed (it is hidden on screen, so it is shown off-screen for that
- * moment, before the browser paints) and returns the scale at which the tests' part lets everything fit one page.
+ * Measures the printout before it is printed (it is hidden on screen, so it is shown off-screen for that moment,
+ * before the browser paints) and returns the scale of the tests' part at which everything, signature included, fills
+ * one page: as large as fits (owner, 2026-12-19: "bigger results"), never above 1 or below [MIN_SCALE]. Zoom does
+ * not shrink a page exactly in proportion (borders, line rounding), so it measures again a few times.
  */
 function FitToPage({ children }: { children: (testsRef: React.RefObject<HTMLDivElement | null>, scale: number) => React.ReactNode }) {
   const testsRef = React.useRef<HTMLDivElement | null>(null);
@@ -105,13 +106,30 @@ function FitToPage({ children }: { children: (testsRef: React.RefObject<HTMLDivE
     if (!tests || !article || !root) return;
     const saved = root.getAttribute("style");
     root.setAttribute("style", "display:block;position:fixed;left:-10000px;top:0;width:210mm;visibility:hidden");
+    // The content's height: the article itself is at least a page tall, so measure to the bottom of its last child.
+    const height = () => {
+      const last = article.lastElementChild;
+      return last ? last.getBoundingClientRect().bottom - article.getBoundingClientRect().top : 0;
+    };
     try {
-      const spacer = article.querySelector<HTMLElement>("[data-print-spacer]");
-      const natural = article.getBoundingClientRect().height - (spacer?.getBoundingClientRect().height ?? 0);
-      const own = tests.getBoundingClientRect().height;
-      const room = (PAGE_MM - 5) * MM - (natural - own);
-      if (natural > (PAGE_MM - 5) * MM && own > 0 && room > 0) setScale(Math.max(MIN_SCALE, Math.min(1, room / own)));
+      const target = PAGE_MM * MM;
+      tests.style.zoom = "";
+      if (height() <= target) return;
+      let s = 1;
+      for (let i = 0; i < 4; i++) {
+        const fixed = height() - tests.getBoundingClientRect().height;
+        const own = tests.getBoundingClientRect().height / s;
+        s = Math.max(MIN_SCALE, Math.min(1, (target - fixed) / own));
+        tests.style.zoom = String(s);
+        if (s === MIN_SCALE) break;
+      }
+      while (height() > target && s > MIN_SCALE) {
+        s = Math.max(MIN_SCALE, s - 0.01);
+        tests.style.zoom = String(s);
+      }
+      setScale(s);
     } finally {
+      tests.style.zoom = "";
       if (saved == null) root.removeAttribute("style");
       else root.setAttribute("style", saved);
     }

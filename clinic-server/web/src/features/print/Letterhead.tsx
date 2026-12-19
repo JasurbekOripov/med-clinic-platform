@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatPhone } from "@medclinic/web-ui/lib/format";
+import { cn } from "@medclinic/web-ui/lib/utils";
 import type { PrintSettings } from "@/api/types";
 import { ageOn } from "@/features/patients/age";
 
@@ -94,27 +95,28 @@ export function PatientBox({ patient, extra, facts = [] }: { patient: PatientFac
 }
 
 /** Name of the responsible person with the signature image over a line, a place for the stamp, and the page footer. */
-export function SignatureFooter({ role, name, signatureUrl, clinic }: { role: string; name: string | null | undefined; signatureUrl: string; clinic: PrintSettings | undefined }) {
+/** [compact]: a smaller block right under the content (lab results, owner 2026-12-19), instead of the full one. */
+export function SignatureFooter({ role, name, signatureUrl, clinic, compact = false }: { role: string; name: string | null | undefined; signatureUrl: string; clinic: PrintSettings | undefined; compact?: boolean }) {
   const { t } = useTranslation();
   const [signature, setSignature] = React.useState(true);
   return (
-    <footer className="mt-10 break-inside-avoid">
-      <div className="flex items-end gap-6 font-sans text-[10.5pt]">
+    <footer className={cn(compact ? "mt-4" : "mt-10", "break-inside-avoid")}>
+      <div className={cn("flex items-end gap-6 font-sans", compact ? "text-[9.5pt]" : "text-[10.5pt]")}>
         <div className="min-w-0">
           <div className="text-neutral-600">{role}</div>
           <div className="font-bold">{name}</div>
         </div>
-        <div className="relative ml-auto h-[20mm] w-[55mm] border-b border-black">
+        <div className={cn("relative ml-auto border-b border-black", compact ? "h-[13mm] w-[45mm]" : "h-[20mm] w-[55mm]")}>
           {signature && (
-            <img src={signatureUrl} alt="" className="absolute bottom-0 left-1/2 max-h-[20mm] max-w-[55mm] -translate-x-1/2 object-contain" onError={() => setSignature(false)} />
+            <img src={signatureUrl} alt="" className={cn("absolute bottom-0 left-1/2 -translate-x-1/2 object-contain", compact ? "max-h-[13mm] max-w-[45mm]" : "max-h-[20mm] max-w-[55mm]")} onError={() => setSignature(false)} />
           )}
           <div className="absolute -bottom-5 w-full text-center text-[8pt] text-neutral-600">{t("conclusions.signature")}</div>
         </div>
-        <div className="flex size-[24mm] shrink-0 items-center justify-center rounded-full border border-dashed border-neutral-500 text-[9pt] text-neutral-500">
+        <div className={cn("flex shrink-0 items-center justify-center rounded-full border border-dashed border-neutral-500 text-neutral-500", compact ? "size-[16mm] text-[8pt]" : "size-[24mm] text-[9pt]")}>
           {t("conclusions.stamp")}
         </div>
       </div>
-      <div className="mt-8 border-t border-neutral-300 pt-1.5 text-center font-sans text-[8pt] text-neutral-600">
+      <div className={cn(compact ? "mt-6" : "mt-8", "border-t border-neutral-300 pt-1.5 text-center font-sans text-[8pt] text-neutral-600")}>
         {[clinic?.name, clinic?.phone && formatPhone(clinic.phone)].filter(Boolean).join(" · ")}
       </div>
     </footer>
