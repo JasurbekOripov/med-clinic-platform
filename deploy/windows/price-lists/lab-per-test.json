@@ -1,0 +1,14 @@
+{
+  "source": "The clinic's paper price list (DOCTOR OLIM MED SENTR, photo of 2026-12-19): these forms are sold one test per line. Every value row becomes its own test, except the rows under a heading listed here, which are sold together as that heading (Bilirubin: one test for total, direct and indirect; TORCH: one test per infection for IgG and IgM). Forms not listed (blood count, coagulogram, urine, smears ...) stay one price for the whole form.",
+  "forms": [
+    { "form": "Биохимический анализ крови", "headings": [ "Билирубин (общий, прямой, непрямой)" ] },
+    { "form": "Анализ гормонов", "headings": [] },
+    { "form": "Опухолевые маркеры", "headings": [] },
+    {
+      "form": "TORCH-инфекции",
+      "headings": [ "Toxoplasma", "Herpes Simplex", "Cytomegalovirus", "Chlamydia trachomatis", "Ureaplasma urealyticum", "Mycoplasma hominis", "Rubella" ]
+    },
+    { "form": "Серологический анализ крови (экспресс-тест)", "headings": [] },
+    { "form": "Ревмопробы", "headings": [] }
+  ]
+}

@@ -301,7 +301,7 @@ A form linked by hand to one service for the whole form shows that service's pri
 `add-lab-forms` and `lab-forms.json` price every form as one test. The lab runs its part itself (owner,
 2026-12-17): the first real price of a form nobody had priced switches the form on (the editor ticks "active" as the
 price is typed), so its test is on sale at once; a priced form the lab switched off stays off when only its price
-changes. `activate-priced-lab-forms.bat` switches on, through the API, every form already priced but still off. A form created switched on
+changes. `activate-priced-lab-forms.bat` switches on, through the API, every form already priced but still off. `lab-per-test.bat` (owner, 2026-12-19, with the paper price list) switches the forms listed in `price-lists/lab-per-test.json` (Biokimyo, Gormonlar, Onkomarkerlar, TORCH, Ekspress-test, Revmoproba) to one test per row, or per listed heading (Bilirubin; each TORCH infection), every new test at price 0 and off sale until the Admin types its price; prices already set stay. A form created switched on
 under a section with no service linked by hand is its own test at once (a form saved switched off becomes one when it
 is switched on unpriced, or gets the services of its first pricing) (owner's
 decision, 2026-12-15): one whole-form service in the section's category, price 0 and off sale until the Admin
