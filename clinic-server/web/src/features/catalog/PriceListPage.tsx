@@ -28,6 +28,7 @@ import {
 import type { DiscountType, ServiceDepartment, ServiceGroup, ServiceItem } from "@/api/types";
 import { CONSULTATION, type Department, departmentOf, departmentsList, LAB, placementOf } from "./departments";
 import { matchesSearch } from "./search";
+import { priceLabel } from "@/features/visits/pricing";
 
 /** The menu's "Narxlar" items open the page on a department (`?d=LAB`) or on the discounts (`?d=discounts`). */
 export const DISCOUNTS = "discounts";
@@ -149,7 +150,7 @@ function ServicesTab({ department, departments }: { department: Department; depa
                           </div>
                         </div>
                         <div className="text-right font-semibold tabular-nums">
-                          {formatAmount(s.price)} <span className="text-sm font-normal text-muted-foreground">{t("common.sum")}</span>
+                          {priceLabel(s, formatAmount)} <span className="text-sm font-normal text-muted-foreground">{t("common.sum")}</span>
                         </div>
                         <Button size="icon" variant="ghost" aria-label={t("common.edit")} onClick={() => setServiceDialog({ service: s })}>
                           <Pencil />
@@ -254,7 +255,7 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
   service?: ServiceItem;
   groupId?: string;
   groups: ServiceGroup[];
-  /** New services of the consultations department start with an own price per doctor. */
+  /** Services of the consultations department always have doctors, each with their own price (owner, 2026-12-23). */
   consultations: boolean;
   onClose: () => void;
 }) {
@@ -265,7 +266,7 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
   const [code, setCode] = React.useState(service?.code ?? "");
   const [name, setName] = React.useState(service?.name ?? "");
   const [price, setPrice] = React.useState<number | null>(service?.price ?? null);
-  const [perDoctor, setPerDoctor] = React.useState(service?.perDoctor ?? consultations);
+  const [chosenPerDoctor, setPerDoctor] = React.useState(service?.perDoctor ?? consultations);
   const [active, setActive] = React.useState(service?.active ?? true);
   const [doctorPrices, setDoctorPrices] = React.useState<Record<string, number | null>>(
     Object.fromEntries((service?.doctorPrices ?? []).map((d) => [d.staffId, d.price])),
@@ -281,6 +282,10 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
     });
   const server = fieldErrors(t, save.error);
   const sum = t("common.sum");
+  const consultationGroup = groups.find((g) => g.id === group)?.area === CONSULTATION;
+  const perDoctor = chosenPerDoctor || consultationGroup;
+  const missingPrice = (id: string) => doctorPrices[id] === null || doctorPrices[id] === undefined;
+  const incomplete = perDoctor ? [...ticked].some(missingPrice) : price === null;
 
   // Doctors who left keep their saved price (shown, editable, removable) so saving never drops data silently.
   const doctorRows = React.useMemo(() => {
@@ -301,7 +306,7 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
       {
         id: service?.id,
         body: {
-          groupId: group, code: code.trim() || undefined, name, price: price ?? undefined, perDoctor, doctorPrices: prices,
+          groupId: group, code: code.trim() || undefined, name, price: perDoctor ? undefined : (price ?? undefined), perDoctor, doctorPrices: prices,
           doctorIds: perDoctor ? [...ticked] : [], active, version: service?.version,
         },
       },
@@ -322,7 +327,7 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
               <Input value={code} maxLength={20} onChange={(e) => setCode(e.target.value)} className="font-mono" />
             </Field>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className={cn("grid gap-4", !perDoctor && "sm:grid-cols-2")}>
             <Field label={t("catalog.group")} error={server.groupId}>
               <Select value={group} onChange={(e) => setGroup(e.target.value)}>
                 {groups.map((g) => (
@@ -330,16 +335,25 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
                 ))}
               </Select>
             </Field>
-            <Field label={perDoctor ? t("catalog.basePrice") : t("catalog.price")} error={server.price}>
-              <MoneyInput value={price} onValueChange={setPrice} suffix={sum} />
-            </Field>
+            {!perDoctor && (
+              <Field label={t("catalog.price")} error={server.price}>
+                <MoneyInput value={price} onValueChange={setPrice} suffix={sum} />
+              </Field>
+            )}
           </div>
 
           <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3">
-            <input type="checkbox" className="mt-1 size-4 accent-primary" checked={perDoctor} onChange={(e) => setPerDoctor(e.target.checked)} />
+            <input
+              type="checkbox"
+              className="mt-1 size-4 accent-primary"
+              checked={perDoctor}
+              disabled={consultationGroup}
+              onChange={(e) => setPerDoctor(e.target.checked)}
+            />
             <span>
               <span className="block text-sm font-medium">{t("catalog.perDoctor")}</span>
-              <span className="block text-xs text-muted-foreground">{t("catalog.perDoctorHint")}</span>
+              <span className="block text-xs text-muted-foreground">{t(consultationGroup ? "catalog.perDoctorConsultationHint" : "catalog.perDoctorHint")}</span>
+              {server.perDoctor && <span className="block text-xs text-destructive">{server.perDoctor}</span>}
             </span>
           </label>
 
@@ -367,10 +381,11 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
                         <MoneyInput
                           aria-label={d.fullName}
                           value={doctorPrices[d.id] ?? null}
-                          placeholder={price !== null ? formatAmount(price) : undefined}
                           onValueChange={(v) => setDoctorPrices((m) => ({ ...m, [d.id]: v }))}
                           suffix={sum}
+                          className={cn(ticked.has(d.id) && missingPrice(d.id) && "border-amber-400")}
                         />
+                        {server[`doctorPrices.${d.id}`] && <span className="block text-xs text-destructive">{server[`doctorPrices.${d.id}`]}</span>}
                       </div>
                     </li>
                   ))}
@@ -387,7 +402,7 @@ function ServiceDialog({ service, groupId, groups, consultations, onClose }: {
           <FormError error={save.error} />
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
-            <Button type="submit" disabled={save.isPending || !name.trim() || price === null || !group}>{t("common.save")}</Button>
+            <Button type="submit" disabled={save.isPending || !name.trim() || incomplete || !group}>{t("common.save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

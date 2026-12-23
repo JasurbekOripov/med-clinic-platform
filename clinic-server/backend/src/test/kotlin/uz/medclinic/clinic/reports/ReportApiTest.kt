@@ -50,7 +50,7 @@ class ReportApiTest : IntegrationTest() {
     fun `money, doctors' pay and agents' fees for a period, and the Excel file`() {
         val cons = id(post("/api/v1/catalog/groups", """{"name":"Konsultatsiyalar"}""", admin))
         val lab = id(post("/api/v1/catalog/groups", """{"name":"Laboratoriya"}""", admin))
-        val consultation = id(post("/api/v1/catalog/services", """{"groupId":"$cons","name":"Konsultatsiya","price":150000,"perDoctor":true,"doctorIds":["${cardio.id}","${neuro.id}"]}""", admin))
+        val consultation = id(post("/api/v1/catalog/services", """{"groupId":"$cons","name":"Konsultatsiya","price":150000,"perDoctor":true,"doctorPrices":[{"staffId":"${cardio.id}","price":150000},{"staffId":"${neuro.id}","price":150000}],"doctorIds":["${cardio.id}","${neuro.id}"]}""", admin))
         val blood = id(post("/api/v1/catalog/services", """{"groupId":"$lab","name":"Qon tahlili","price":40000}""", admin))
         val discount = id(post("/api/v1/catalog/discounts", """{"name":"Nafaqaxoʻr","percent":10}""", admin))
         val agent = id(post("/api/v1/agents", """{"name":"Dr. Rahimov","fee":50000}""", admin))

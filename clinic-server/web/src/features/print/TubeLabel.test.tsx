@@ -73,8 +73,8 @@ describe("tube label", () => {
     expect(labelPaper("portrait")).toBe("labelPortrait");
     const { container } = render(<OrientedTubeLabel label={label} orientation="portrait" />);
     const page = container.querySelector<HTMLElement>("[data-orientation=portrait]")!;
-    expect(page.className).toContain("w-[25mm]");
-    expect((page.firstElementChild as HTMLElement).style.transform).toBe("translateX(25mm) rotate(90deg)");
+    expect(page.className).toContain("w-[30mm]");
+    expect((page.firstElementChild as HTMLElement).style.transform).toBe("translateX(30mm) rotate(90deg)");
     expect(container.querySelector(".tube-label")).toBeTruthy();
     window.localStorage.clear();
   });

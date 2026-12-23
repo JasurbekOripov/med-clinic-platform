@@ -24,7 +24,7 @@ export const labelKey = (l: Pick<SampleLabel, "sampleNo" | "sectionName">) => `$
 export const barcodeText = (no: number) => String(no).padStart(6, "0");
 
 /**
- * One 40 x 25 mm tube label: the first name in full, Code 128 barcode with the tube's number, section (bold: labels of
+ * One 40 x 30 mm tube label: the first name in full, Code 128 barcode with the tube's number, section (bold: labels of
  * one tube differ only by it), tube, date, the patient as "Karimova D. A." and the card number. Black on white only,
  * sized in millimetres so a thermal printer prints it as previewed.
  */
@@ -39,10 +39,10 @@ export function TubeLabel({ label }: { label: SampleLabel }) {
     // scanners need on both sides; the bars stay proportional whatever the number's length.
     svg.current.setAttribute("preserveAspectRatio", "none");
     svg.current.style.width = "26mm";
-    svg.current.style.height = "9mm";
+    svg.current.style.height = "13mm";
   }, [text]);
   return (
-    <div className="tube-label flex h-[25mm] w-[40mm] flex-col overflow-hidden bg-white px-[1.5mm] py-[1mm] font-sans leading-tight text-black">
+    <div className="tube-label flex h-[30mm] w-[40mm] flex-col overflow-hidden bg-white px-[1.5mm] py-[1mm] font-sans leading-tight text-black">
       <div className="truncate text-[9pt] font-bold">{firstNameOf(label.firstName)}</div>
       <svg ref={svg} role="img" aria-label={text} className="mx-auto mt-[0.5mm] block" />
       <div className="text-center font-mono text-[7pt] tracking-wider">{text}</div>
@@ -63,7 +63,7 @@ export function TubeLabel({ label }: { label: SampleLabel }) {
 }
 
 /**
- * How the label paper lies in the printer (owner, 2026-12-23): landscape 40 x 25 mm, or portrait 25 x 40 mm, where the
+ * How the label paper lies in the printer (owner, 2026-12-23): landscape 40 x 30 mm, or portrait 30 x 40 mm, where the
  * label is turned a quarter turn to fit. Each computer remembers its own choice, as each has its own printer and paper.
  */
 export type LabelOrientation = "landscape" | "portrait";
@@ -93,8 +93,8 @@ export const labelPaper = (o: LabelOrientation) => (o === "portrait" ? "labelPor
 export function OrientedTubeLabel({ label, orientation }: { label: SampleLabel; orientation: LabelOrientation }) {
   if (orientation === "landscape") return <TubeLabel label={label} />;
   return (
-    <div className="relative h-[40mm] w-[25mm] overflow-hidden bg-white" data-orientation="portrait">
-      <div className="absolute left-0 top-0 origin-top-left" style={{ transform: "translateX(25mm) rotate(90deg)" }}>
+    <div className="relative h-[40mm] w-[30mm] overflow-hidden bg-white" data-orientation="portrait">
+      <div className="absolute left-0 top-0 origin-top-left" style={{ transform: "translateX(30mm) rotate(90deg)" }}>
         <TubeLabel label={label} />
       </div>
     </div>

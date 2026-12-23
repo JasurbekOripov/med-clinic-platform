@@ -10,11 +10,11 @@ const PAGE_CSS: Record<PaperSize, string> = {
   // No page margin: Chrome and Edge print their header and footer (page address such as "localhost:8081", date, title)
   // in the margin, so without one they print none. `A4Page` keeps 15 mm on every side of every page itself.
   a4: "@page { size: A4; margin: 0; }",
-  // ASSUMPTION: 40 x 25 mm thermal tube labels (the common size for blood tubes; the clinic's label printer is not
-  // known yet). One label per page; the label printer's driver must have the same paper size set.
-  label: "@page { size: 40mm 25mm; margin: 0; }",
-  // The same label on paper fed the other way (25 mm wide, 40 mm tall): the label is printed turned a quarter turn.
-  labelPortrait: "@page { size: 25mm 40mm; margin: 0; }",
+  // 40 x 30 mm thermal tube labels, the clinic's paper (owner, 2026-12-23). One label per page; the label printer's
+  // driver must have the same paper size set.
+  label: "@page { size: 40mm 30mm; margin: 0; }",
+  // The same label on paper fed the other way (30 mm wide, 40 mm tall): the label is printed turned a quarter turn.
+  labelPortrait: "@page { size: 30mm 40mm; margin: 0; }",
 };
 
 export function printDocument(paper: PaperSize): void {

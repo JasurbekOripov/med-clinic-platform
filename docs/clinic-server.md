@@ -127,7 +127,7 @@ Development and tests use `clinic.vendor.dev-keyring`, honoured only in the dev/
 
 | Module | Contents |
 |---|---|
-| `catalog` | price list, changed only with `PRICE_LIST_MANAGE` (Admin); read by reception and cashiers. Groups → services (optional code, one name as the clinic writes it, price in whole UZS). A service can have **an own price per doctor** (consultations; doctors = active staff of non-system roles with `CONSULTATION_WRITE`; no own price → base price). Lab and other services: one price for all. Services can be deactivated or soft-deleted; visits will copy name and price, so past visits never change. **Discount types** (name + 1–100 %), created by the Admin; Reception picks one per visit from a list (no document number). Percent discount rounds half up to whole sum. Every change audited. |
+| `catalog` | price list, changed only with `PRICE_LIST_MANAGE` (Admin); read by reception and cashiers. Groups → services (optional code, one name as the clinic writes it, price in whole UZS). A service can have **an own price per doctor** (consultations; doctors = active staff of non-system roles with `CONSULTATION_WRITE`; no general price: every ticked doctor has their own). Lab and other services: one price for all. Services can be deactivated or soft-deleted; visits will copy name and price, so past visits never change. **Discount types** (name + 1–100 %), created by the Admin; Reception picks one per visit from a list (no document number). Percent discount rounds half up to whole sum. Every change audited. |
 | `agents` | referral agents managed with `AGENT_MANAGE` (Admin): name, optional phone, **fixed fee per paid referred visit** (UZS), notes, active. Reception reads the list to record who referred a visit; the visit will copy the fee, the Admin report sums fees owed and payouts. Soft delete, audited. |
 | `visits` | a visit groups services ordered for one patient; name, price, the visit's single discount and the agent fee are copied at ordering. Reception (`VISIT_CREATE`) orders, a consultation needs a doctor (doctor's own price); `VISIT_EDIT_UNPAID` cancels only unpaid services (reason required) and changes the discount (re-prices unpaid services only); the agent is fixed after the first payment. **Doctors, lab and nurses get only paid services or those the Admin allowed** (`EMERGENCY_ALLOW`, reason required, the amount stays owed) — enforced by the server. Publishes `VisitItemsPaid`. |
 | `cashier` | basic cashier (`PAYMENT_ACCEPT`): list of visits with unpaid services, pay chosen services in cash, card or transfer; the visit row is locked so a service is paid once, and the total the cashier saw must still match (409 `payment.amount_changed`). Immutable payment with copied lines and a receipt number; 80 mm receipt printed from Chrome with the clinic's receipt texts (`/settings/print`). Shifts (X/Z), refunds (Admin) and the debts list come in M5. |
@@ -161,6 +161,14 @@ with an optional own price. Reception's doctor list for that service shows only 
 "Shifokor tanlanmagan" in the price list. Who can be ticked: active staff allowed to write consultations. Existing
 consultations started with nobody ticked (owner's choice, V39); own prices of a doctor not ticked are kept and apply
 again once they are ticked.
+
+No general consultation price (owner, 2026-12-23: "there should not be a general price but per doctor ... make it
+mandatory to choose the doctor for consultation because we need to calculate the salary of the doctor"): a per-doctor
+service has no base price (`price` is stored as 0 and ignored on input); each ticked doctor needs their own price
+(`catalog.doctor_price_required` on `doctorPrices.<staffId>`). Every service in a Konsultatsiyalar group is per-doctor,
+so Reception must always choose the doctor (`catalog.consultation_needs_doctors` on a flat-priced service there, or on
+moving a group with flat-priced services into Konsultatsiyalar). Price lists show a consultation as the range of its
+doctors' prices.
 
 ## 9. M3 as built — doctor's conclusions
 
@@ -281,11 +289,11 @@ get their blank margin) with the number under it; **section** (bold, the only di
 · tube, date and time taken; the patient as surname and initials ("Amonov A. K.") and the card number. No material line (owner's choice). Numbers are on
 the work list too. The lab scans a label (or types the number) on the work list: one analysis opens, a tube shared by
 several forms or sections lists them (`GET /api/v1/lab/history?sampleNo=`).
-ASSUMPTION: 40 x 25 mm thermal labels, 203 dpi (checked: the barcode decodes at that resolution); the label printer and
-its size are not known yet; its driver needs the same paper size. Printing goes through the browser dialog until the
+Labels are 40 x 30 mm (owner, 2026-12-23: "barcode is size 30x40"), thermal, 203 dpi (checked: the barcode decodes at
+that resolution); the barcode is 26 x 13 mm. The label printer's driver needs the same paper size. Printing goes through the browser dialog until the
 Print Agent exists.
-**Paper orientation** (owner, 2026-12-23): the labels dialog offers "Yotiq (40×25)" or "Tik (25×40)", because the lab has
-label paper both ways. Portrait prints the same label turned a quarter turn clockwise onto a 25 x 40 mm page. Each
+**Paper orientation** (owner, 2026-12-23): the labels dialog offers "Yotiq (40×30)" or "Tik (30×40)", because the lab has
+label paper both ways. Portrait prints the same label turned a quarter turn clockwise onto a 30 x 40 mm page. Each
 computer remembers its own choice in the browser (`clinic.labelOrientation`), as each has its own printer and paper.
 
 Lab categories and prices (owner's decision, 2026-12-12: "reception sees Bioximiya, clicks it and sees ALT, AST"; the

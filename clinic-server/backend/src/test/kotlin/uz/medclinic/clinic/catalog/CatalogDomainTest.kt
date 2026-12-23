@@ -25,12 +25,17 @@ class CatalogDomainTest {
     }
 
     @Test
-    fun `doctor price overrides the base price only for that doctor`() {
-        val consultation = ServiceDetails.of(group, "K-1", " Kardiolog  konsultatsiyasi ", 150_000, true, mapOf(doctor to 200_000), true)
+    fun `a consultation has no general price, every ticked doctor has their own`() {
+        val consultation = ServiceDetails.of(group, "K-1", " Kardiolog  konsultatsiyasi ", 150_000, true, mapOf(doctor to 200_000), true, setOf(doctor))
         assertThat(consultation.name).isEqualTo("Kardiolog konsultatsiyasi")
+        assertThat(consultation.price).isEqualTo(0)
         assertThat(consultation.priceFor(doctor)).isEqualTo(200_000)
-        assertThat(consultation.priceFor(UUID.randomUUID())).isEqualTo(150_000)
-        assertThat(consultation.priceFor(null)).isEqualTo(150_000)
+        assertThat(ServiceDetails.of(group, null, "Massaj", 50_000, false, emptyMap(), true).priceFor(doctor)).isEqualTo(50_000)
+        val other = UUID.randomUUID()
+        assertThatThrownBy { ServiceDetails.of(group, null, "Nevrolog", null, true, mapOf(doctor to 1), true, setOf(doctor, other)) }
+            .isInstanceOfSatisfying(ValidationException::class.java) { ex ->
+                assertThat(ex.violations.map { it.field to it.code }).containsExactly("doctorPrices.$other" to "catalog.doctor_price_required")
+            }
     }
 
     @Test

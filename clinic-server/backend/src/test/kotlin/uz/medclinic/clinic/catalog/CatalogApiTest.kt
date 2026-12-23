@@ -32,12 +32,19 @@ class CatalogApiTest : IntegrationTest() {
     @Test
     fun `admin builds a price list with an own consultation price per doctor, every change audited`() {
         val group = createGroup("Konsultatsiyalar")
+        // No general price for a consultation: every ticked doctor needs their own (owner, 2026-12-23).
+        post("/api/v1/catalog/services", """{"groupId":"$group","name":"Nevrolog","perDoctor":true,"doctorIds":["${doctor.id}"]}""").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.fieldErrors[0].field") { value("doctorPrices.${doctor.id}") }
+            jsonPath("$.fieldErrors[0].code") { value("catalog.doctor_price_required") }
+        }
         val created = post(
             "/api/v1/catalog/services",
             """{"groupId":"$group","code":"K-1","name":"Kardiolog","price":150000,"perDoctor":true,
-               "doctorPrices":[{"staffId":"${doctor.id}","price":200000}]}""",
+               "doctorPrices":[{"staffId":"${doctor.id}","price":200000}],"doctorIds":["${doctor.id}"]}""",
         ).andExpect {
             status { isCreated() }
+            jsonPath("$.price") { value(0) }
             jsonPath("$.doctorPrices[0].price") { value(200000) }
         }.andReturn()
         val id = body(created.response.contentAsString).path("id").asString()
@@ -46,7 +53,7 @@ class CatalogApiTest : IntegrationTest() {
             with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON
             content = """{"groupId":"$group","code":"K-1","name":"Kardiolog","price":160000,"perDoctor":true,"doctorPrices":[],"version":0}"""
         }.andExpect {
-            jsonPath("$.price") { value(160000) }
+            jsonPath("$.price") { value(0) }
             jsonPath("$.doctorPrices.length()") { value(0) }
         }
         mockMvc.get("/api/v1/catalog/doctors") { with(asStaff(admin)) }.andExpect {
@@ -65,18 +72,18 @@ class CatalogApiTest : IntegrationTest() {
         val reception = createStaff("reception", RoleTemplate.RECEPTION)
         post("/api/v1/catalog/services", """{"groupId":"$group","name":"Y","price":1,"doctorIds":["${doctor.id}"]}""")
             .andExpect { jsonPath("$.fieldErrors[0].code") { value("catalog.doctors_not_per_doctor") } }
-        post("/api/v1/catalog/services", """{"groupId":"$group","name":"Z","price":1,"perDoctor":true,"doctorIds":["${admin.id}"]}""")
+        post("/api/v1/catalog/services", """{"groupId":"$group","name":"Z","perDoctor":true,"doctorPrices":[{"staffId":"${admin.id}","price":1}],"doctorIds":["${admin.id}"]}""")
             .andExpect { jsonPath("$.fieldErrors[0].code") { value("catalog.unknown_doctor") } }
         val created = body(
             post(
                 "/api/v1/catalog/services",
                 """{"groupId":"$group","name":"Kardiolog","price":150000,"perDoctor":true,
-                   "doctorPrices":[{"staffId":"${support.id}","price":90000}],"doctorIds":["${doctor.id}"]}""",
+                   "doctorPrices":[{"staffId":"${support.id}","price":90000},{"staffId":"${doctor.id}","price":150000}],"doctorIds":["${doctor.id}"]}""",
             ).andExpect {
                 status { isCreated() }
                 jsonPath("$.doctorIds.length()") { value(1) }
                 jsonPath("$.doctorIds[0]") { value(doctor.id.toString()) }
-                jsonPath("$.doctorPrices[0].price") { value(90000) }
+                jsonPath("$.doctorPrices.length()") { value(2) }
             }.andReturn().response.contentAsString,
         )
         val service = created.path("id").asString()
@@ -96,7 +103,7 @@ class CatalogApiTest : IntegrationTest() {
         mockMvc.put("/api/v1/catalog/services/$service") {
             with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON
             content = """{"groupId":"$group","name":"Kardiolog","price":150000,"perDoctor":true,
-                "doctorPrices":[{"staffId":"${support.id}","price":90000}],"doctorIds":["${doctor.id}","${support.id}"],"version":0}"""
+                "doctorPrices":[{"staffId":"${support.id}","price":90000},{"staffId":"${doctor.id}","price":150000}],"doctorIds":["${doctor.id}","${support.id}"],"version":0}"""
         }.andExpect { jsonPath("$.doctorIds.length()") { value(2) } }
         post("/api/v1/visits", """{"patientId":"$patient","services":[{"serviceId":"$service","doctorId":"${support.id}"}]}""", reception)
             .andExpect {
@@ -111,6 +118,14 @@ class CatalogApiTest : IntegrationTest() {
     fun `groups sit in a department - consultations, laboratory or one the admin adds, which empties before it goes`() {
         val consult = body(post("/api/v1/catalog/groups", """{"name":"Konsultatsiyalar","area":"CONSULTATION"}""").andReturn().response.contentAsString)
         assertThat(consult.path("area").asString()).isEqualTo("CONSULTATION")
+        // A consultation is always sold with a doctor: no flat-priced service there, nor a group of them moved in.
+        post("/api/v1/catalog/services", """{"groupId":"${consult.path("id").asString()}","name":"Terapevt","price":100000}""")
+            .andExpect { jsonPath("$.fieldErrors[0].code") { value("catalog.consultation_needs_doctors") } }
+        val flat = createGroup("Boshqa")
+        post("/api/v1/catalog/services", """{"groupId":"$flat","name":"Massaj","price":50000}""").andExpect { status { isCreated() } }
+        mockMvc.put("/api/v1/catalog/groups/$flat") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = """{"name":"Boshqa","area":"CONSULTATION","version":0}"""
+        }.andExpect { jsonPath("$.fieldErrors[0].code") { value("catalog.consultation_needs_doctors") } }
         val physio = body(post("/api/v1/catalog/departments", """{"name":"Fizioterapiya"}""").andExpect { status { isCreated() } }.andReturn().response.contentAsString)
         val physioId = physio.path("id").asString()
         post("/api/v1/catalog/departments", """{"name":"fizioterapiya"}""").andExpect { jsonPath("$.code") { value("catalog.department_name_taken") } }

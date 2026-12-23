@@ -122,6 +122,11 @@ class CatalogService(
     fun updateGroup(id: UUID, version: Int, name: String?, sortOrder: Int, placement: Placement? = null): ServiceGroup {
         val current = checked(visibleGroup(groups.findById(id)), GROUP, id, version) { it.version }
         placement?.let(::checkPlacement)
+        if (placement?.area == GroupArea.CONSULTATION && current.placement.area != GroupArea.CONSULTATION &&
+            services.findAll().any { it.details.groupId == id && !it.details.perDoctor }
+        ) {
+            throw ValidationException("area", "catalog.consultation_needs_doctors")
+        }
         val now = clock.instant()
         val updated = groups.update(current.renamed(ServiceGroup.validName(name), sortOrder, now).placed(placement ?: current.placement, now))
         audit.record(AuditEvent("service_group.updated", GROUP, id, before = snapshot(current), after = snapshot(updated)))
@@ -212,7 +217,9 @@ class CatalogService(
      * may stay on an edited service, so saving never fails because of someone else's staff change.
      */
     private fun validateReferences(details: ServiceDetails, keepDoctors: Set<UUID> = emptySet()) {
-        if (visibleGroup(groups.findById(details.groupId)) == null) throw ValidationException("groupId", "catalog.unknown_group")
+        val group = visibleGroup(groups.findById(details.groupId)) ?: throw ValidationException("groupId", "catalog.unknown_group")
+        // A consultation is always sold with its doctor, whose salary depends on it (owner, 2026-12-23).
+        if (group.placement.area == GroupArea.CONSULTATION && !details.perDoctor) throw ValidationException("perDoctor", "catalog.consultation_needs_doctors")
         val doctorIds = doctors().map { it.id }.toSet() + keepDoctors
         val unknown = details.doctorPrices.keys - doctorIds
         if (unknown.isNotEmpty()) throw ValidationException("doctorPrices", "catalog.unknown_doctor")

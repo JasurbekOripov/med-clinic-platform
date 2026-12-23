@@ -13,7 +13,7 @@ import { useAddVisitService, useAgents, useCreateVisit, useDiscountTypes, useDoc
 import type { ServiceItem, Visit } from "@/api/types";
 import { departmentOf, departmentsList } from "@/features/catalog/departments";
 import { matchesSearch } from "@/features/catalog/search";
-import { discountOf, priceFor } from "./pricing";
+import { discountOf, priceFor, priceLabel } from "./pricing";
 
 type Line = { key: number; service: ServiceItem; doctorId: string };
 
@@ -286,7 +286,7 @@ function ServiceRow({ service: s, group, highlighted, onAdd }: { service: Servic
         </span>
         <span className="text-sm tabular-nums">
           {s.perDoctor && <Stethoscope className="mr-1 inline size-3.5 text-muted-foreground" aria-label={t("catalog.perDoctor")} />}
-          {formatAmount(s.price)}
+          {priceLabel(s, formatAmount)}
         </span>
       </button>
     </li>

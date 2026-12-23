@@ -106,9 +106,10 @@ data class ServiceDetails(
     val groupId: UUID,
     val code: String?,
     val name: String,
+    /** Price for everyone; 0 for a [perDoctor] service, which has no general price (owner, 2026-12-23). */
     val price: Long,
     val perDoctor: Boolean,
-    /** Own prices of single doctors (staff id → UZS); only for [perDoctor] services. Others pay [price]. */
+    /** Own prices of single doctors (staff id → UZS); only for [perDoctor] services, required for every ticked doctor. */
     val doctorPrices: Map<UUID, Long>,
     val active: Boolean,
     /**
@@ -117,7 +118,7 @@ data class ServiceDetails(
      */
     val doctors: Set<UUID> = emptySet(),
 ) {
-    /** Price for an order: the doctor's own price if set, otherwise the base price. */
+    /** Price for an order: the doctor's own price; [price] for other services (and for an old per-doctor entry without one). */
     fun priceFor(doctorId: UUID?): Long = doctorId?.let { doctorPrices[it] } ?: price
 
     companion object {
@@ -138,12 +139,14 @@ data class ServiceDetails(
             val cleanCode = e.text("code", code, 20, required = false)
             if (cleanCode != null && !CODE.matches(cleanCode)) e.list += FieldViolation("code", "validation.service_code")
             val cleanName = e.text("name", name, 200, required = true)
-            e.price("price", price)
+            // Consultations have no general price: each ticked doctor has their own (owner, 2026-12-23).
+            if (!perDoctor) e.price("price", price)
+            if (perDoctor) doctors.filter { it !in doctorPrices }.forEach { e.list += FieldViolation("doctorPrices.$it", "catalog.doctor_price_required") }
             if (!perDoctor && doctorPrices.isNotEmpty()) e.list += FieldViolation("doctorPrices", "catalog.doctor_prices_not_per_doctor")
             if (!perDoctor && doctors.isNotEmpty()) e.list += FieldViolation("doctorIds", "catalog.doctors_not_per_doctor")
             doctorPrices.forEach { (staffId, p) -> e.price("doctorPrices.$staffId", p) }
             e.throwIfAny()
-            return ServiceDetails(groupId!!, cleanCode, cleanName!!, price!!, perDoctor, doctorPrices, active, doctors)
+            return ServiceDetails(groupId!!, cleanCode, cleanName!!, if (perDoctor) 0 else price!!, perDoctor, doctorPrices, active, doctors)
         }
     }
 }

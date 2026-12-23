@@ -664,7 +664,9 @@
       "unknown_discount": "Chegirma topilmadi yoki faol emas",
       "department_name_taken": "Bunday nomli boʻlim bor",
       "department_not_empty": "Boʻlimda guruhlar bor: avval ularni boshqa boʻlimga oʻtkazing",
-      "unknown_department": "Bunday boʻlim yoʻq"
+      "unknown_department": "Bunday boʻlim yoʻq",
+      "doctor_price_required": "Bu shifokor uchun narx kiriting",
+      "consultation_needs_doctors": "Konsultatsiyada shifokorlar tanlanadi va har birining oʻz narxi boʻladi"
     },
     "agent": {
       "name_taken": "Bunday nomli agent bor."
@@ -893,12 +895,12 @@
     "code": "Kod",
     "group": "Guruh",
     "price": "Narx",
-    "basePrice": "Asosiy narx",
     "perDoctor": "Shifokorlar tanlanadi",
-    "perDoctorHint": "Konsultatsiyalar uchun. Qabulxonada faqat belgilangan shifokorlar chiqadi; oʻz narxi kiritilmaganlar asosiy narxni oladi.",
+    "perDoctorHint": "Konsultatsiyalar uchun. Umumiy narx yoʻq: har bir belgilangan shifokorning oʻz narxi boʻladi, Qabulxonada shifokor albatta tanlanadi.",
+    "perDoctorConsultationHint": "Konsultatsiyalar boʻlimida doim yoqilgan: shifokor tanlanmasa, uning ish haqini hisoblab boʻlmaydi.",
     "perDoctorBadge": "Shifokorlar: {{count}}",
     "doctorPrices": "Shifokorlar",
-    "doctorPricesHint": "Bu xizmatni koʻrsatadiganlarni belgilang. Narx boʻsh — asosiy narx.",
+    "doctorPricesHint": "Bu xizmatni koʻrsatadigan shifokorlarni belgilang va har biriga narx kiriting.",
     "noDoctors": "Konsultatsiya yozish huquqiga ega faol xodim yoʻq.",
     "noDoctorsTicked": "Shifokor tanlanmagan",
     "formerDoctor": "Ishdan ketgan xodim",
@@ -1468,8 +1470,8 @@
     "scanFound": "Shtrix-kod №{{no}}",
     "sampleNo": "Namuna №{{no}}",
     "labelOrientation": "Qogʻoz holati",
-    "labelOrientation_landscape": "Yotiq (40×25)",
-    "labelOrientation_portrait": "Tik (25×40)"
+    "labelOrientation_landscape": "Yotiq (40×30)",
+    "labelOrientation_portrait": "Tik (30×40)"
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",
