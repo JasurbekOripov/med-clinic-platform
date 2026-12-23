@@ -116,12 +116,13 @@ export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent wide className="max-w-5xl">
+      {/* As big as the screen allows (owner, 2026-12-23): long price lists, many services per visit. */}
+      <DialogContent wide className="flex h-[calc(100dvh-2rem)] max-h-none max-w-none flex-col">
         <DialogTitle>{adding ? t("visits.addServices", { no: visit!.visitNo }) : t("visits.new")}</DialogTitle>
         {services.isPending || groups.isPending ? (
           <Spinner />
         ) : (
-          <div className="mt-5 grid gap-5 md:grid-cols-[1fr_1.1fr]">
+          <div className="mt-5 grid min-h-0 flex-1 gap-5 md:grid-cols-[1fr_1.1fr]">
             <div className="flex min-h-0 flex-col">
               <div className="relative mb-2">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -141,7 +142,7 @@ export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
                 />
               </div>
               {text ? (
-                <ul className="max-h-96 overflow-y-auto rounded-lg border border-border" aria-label={t("catalog.services")}>
+                <ul className="max-h-96 overflow-y-auto rounded-lg border border-border md:max-h-none md:min-h-0 md:flex-1" aria-label={t("catalog.services")}>
                   {matches.length === 0 ? (
                     <li className="px-4 py-6 text-center text-sm text-muted-foreground">{t("visits.noServiceFound")}</li>
                   ) : (
@@ -155,7 +156,7 @@ export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
                     <Segmented value={shownDept ?? ""} onChange={setDept} options={tabs.map((d) => ({ value: d.key, label: d.label }))} />
                   </div>
                 )}
-                <ul className="max-h-96 overflow-y-auto rounded-lg border border-border" aria-label={t("visits.categories")}>
+                <ul className="max-h-96 overflow-y-auto rounded-lg border border-border md:max-h-none md:min-h-0 md:flex-1" aria-label={t("visits.categories")}>
                   {categories.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">{t("visits.noServiceFound")}</li>}
                   {categories.map((g) => {
                     const open = openGroups.has(g.id);
@@ -187,13 +188,13 @@ export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
               )}
             </div>
 
-            <div className="flex flex-col gap-4">
-              <div className="rounded-lg border border-border">
+            <div className="flex min-h-0 flex-col gap-4">
+              <div className="flex min-h-0 flex-1 flex-col rounded-lg border border-border">
                 <div className="border-b border-border px-4 py-2 text-sm font-medium">{t("visits.chosen", { count: lines.length })}</div>
                 {lines.length === 0 ? (
                   <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t("visits.chooseHint")}</p>
                 ) : (
-                  <ul className="max-h-72 divide-y divide-border overflow-y-auto">
+                  <ul className="max-h-72 divide-y divide-border overflow-y-auto md:max-h-none md:min-h-0 md:flex-1">
                     {priced.map((l) => (
                       <li key={l.key} className="flex items-center gap-3 px-4 py-2">
                         <div className="min-w-0 flex-1">
@@ -252,7 +253,7 @@ export function OrderServicesDialog({ patientId, visit, onClose, onSaved }: {
                 </div>
               )}
 
-              <div className="mt-auto flex items-baseline justify-between rounded-lg bg-muted px-4 py-3">
+              <div className="flex items-baseline justify-between rounded-lg bg-muted px-4 py-3">
                 <span className="text-sm text-muted-foreground">{t("visits.toPay")}</span>
                 <span className="text-2xl font-semibold tabular-nums">
                   {formatAmount(total)} <span className="text-base font-normal text-muted-foreground">{t("common.sum")}</span>
