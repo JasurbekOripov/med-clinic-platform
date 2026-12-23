@@ -17,6 +17,7 @@ import type {
   DiscountTypeRequest,
   Doctor,
   DuplicateCandidate,
+  Floor,
   ImportPreview,
   ImportResult,
   LabPricesRequest,
@@ -897,6 +898,11 @@ export function useWards() {
   return useQuery({ queryKey: ["inpatient", "wards"], queryFn: () => http.get<Ward[]>("/api/v1/inpatient/wards") });
 }
 
+/** Floors of the inpatient department, in their order; wards carry their floor id. */
+export function useFloors() {
+  return useQuery({ queryKey: ["inpatient", "floors"], queryFn: () => http.get<Floor[]>("/api/v1/inpatient/floors") });
+}
+
 export function usePatientStays(patientId: string, enabled: boolean) {
   return useQuery({ queryKey: ["inpatient", "patient", patientId], queryFn: () => http.get<Stay[]>(`/api/v1/inpatient/stays${query({ patientId })}`), enabled });
 }
@@ -905,8 +911,17 @@ export function useInpatientActions() {
   const invalidate = useInvalidate();
   const done = () => invalidate(["inpatient"], ["visits"], ["cashier"]);
   return {
+    saveFloor: useMutation({
+      mutationFn: ({ id, ...b }: { id?: string; name: string; sortOrder: number; version?: number }) =>
+        id ? http.put<Floor>(`/api/v1/inpatient/floors/${id}`, b) : http.post<Floor>("/api/v1/inpatient/floors", b),
+      onSuccess: done,
+    }),
+    deleteFloor: useMutation({
+      mutationFn: ({ id, version }: { id: string; version: number }) => http.delete(`/api/v1/inpatient/floors/${id}${query({ version })}`),
+      onSuccess: done,
+    }),
     saveWard: useMutation({
-      mutationFn: ({ id, ...b }: { id?: string; name: string; beds: number; price?: number; active: boolean; version?: number }) =>
+      mutationFn: ({ id, ...b }: { id?: string; name: string; beds: number; price?: number; active: boolean; floorId?: string | null; version?: number }) =>
         id ? http.put<Ward>(`/api/v1/inpatient/wards/${id}`, b) : http.post<Ward>("/api/v1/inpatient/wards", b),
       onSuccess: done,
     }),

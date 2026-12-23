@@ -1280,6 +1280,69 @@
         }
       }
     },
+    "/api/v1/inpatient/floors/{id}" : {
+      "put" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "updateFloor",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FloorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FloorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "deleteFloor",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "version",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/conclusions/{id}" : {
       "get" : {
         "tags" : [ "conclusion-controller" ],
@@ -3465,6 +3528,53 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/StayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inpatient/floors" : {
+      "get" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "floors",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FloorResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "createFloor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FloorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FloorResponse"
                 }
               }
             }
@@ -7262,6 +7372,10 @@
           "version" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "floorId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
           }
         },
         "required" : [ "active" ]
@@ -7290,6 +7404,10 @@
           "version" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "floorId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
           }
         },
         "required" : [ "active", "beds", "id", "name", "price", "version" ]
@@ -7427,6 +7545,45 @@
           }
         },
         "required" : [ "admittedAt", "bedNo", "billedDays", "id", "notes", "paidDays", "status", "unpaidDays", "usedDays", "version", "visitId", "wardId" ]
+      },
+      "FloorRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 50,
+            "minLength" : 0
+          },
+          "sortOrder" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "FloorResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "name", "sortOrder", "version" ]
       },
       "EditConclusionRequest" : {
         "type" : "object",

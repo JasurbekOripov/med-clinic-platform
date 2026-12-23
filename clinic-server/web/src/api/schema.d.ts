@@ -372,6 +372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient/floors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateFloor"];
+        post?: never;
+        delete: operations["deleteFloor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conclusions/{id}": {
         parameters: {
             query?: never;
@@ -1150,6 +1166,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["addDays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient/floors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["floors"];
+        put?: never;
+        post: operations["createFloor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2845,6 +2877,8 @@ export interface components {
             active: boolean;
             /** Format: int32 */
             version?: number | null;
+            /** Format: uuid */
+            floorId?: string | null;
         };
         WardResponse: {
             /** Format: uuid */
@@ -2857,6 +2891,8 @@ export interface components {
             active: boolean;
             /** Format: int32 */
             version: number;
+            /** Format: uuid */
+            floorId?: string | null;
         };
         StayDoctorRequest: {
             /** Format: uuid */
@@ -2913,6 +2949,22 @@ export interface components {
             /** Format: uuid */
             doctorId?: string | null;
             doctorName?: string | null;
+        };
+        FloorRequest: {
+            name?: string | null;
+            /** Format: int32 */
+            sortOrder?: number | null;
+            /** Format: int32 */
+            version?: number | null;
+        };
+        FloorResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            sortOrder: number;
+            /** Format: int32 */
+            version: number;
         };
         EditConclusionRequest: {
             title?: string | null;
@@ -5214,6 +5266,54 @@ export interface operations {
             };
         };
     };
+    updateFloor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FloorRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FloorResponse"];
+                };
+            };
+        };
+    };
+    deleteFloor: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_7: {
         parameters: {
             query?: never;
@@ -6908,6 +7008,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StayResponse"];
+                };
+            };
+        };
+    };
+    floors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FloorResponse"][];
+                };
+            };
+        };
+    };
+    createFloor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FloorRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FloorResponse"];
                 };
             };
         };

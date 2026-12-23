@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
@@ -14,6 +15,7 @@ import uz.medclinic.clinic.identity.domain.StaffMember
 import uz.medclinic.clinic.support.IntegrationTest
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 
 class InpatientApiTest : IntegrationTest() {
     private lateinit var admin: StaffMember
@@ -103,6 +105,38 @@ class InpatientApiTest : IntegrationTest() {
         val cancelled = (0 until visit.path("items").size()).map { visit.path("items")[it] }.filter { it.path("status").asString() == "CANCELLED" }
         assertThat(cancelled).hasSize(2).allSatisfy { assertThat(it.path("cancelReason").asString()).isEqualTo("STAY_DISCHARGED") }
         assertThat(visit.path("total").asLong()).isEqualTo(800000)
+    }
+
+    @Test
+    fun `the admin adds floors and puts rooms on them, a floor with rooms cannot be deleted`() {
+        post("/api/v1/inpatient/floors", """{"name":"1-qavat","sortOrder":0}""", reception).andExpect { status { isForbidden() } }
+        val second = id(post("/api/v1/inpatient/floors", """{"name":"2-qavat","sortOrder":1}""", admin).andExpect { status { isCreated() } })
+        val first = id(post("/api/v1/inpatient/floors", """{"name":"1-qavat","sortOrder":0}""", admin))
+        post("/api/v1/inpatient/floors", """{"name":"1-QAVAT"}""", admin).andExpect { jsonPath("$.code") { value("floor.name_taken") } }
+        post("/api/v1/inpatient/floors", """{"name":" "}""", admin).andExpect { jsonPath("$.fieldErrors[0].field") { value("name") } }
+        mockMvc.get("/api/v1/inpatient/floors") { with(asStaff(reception)) }.andExpect {
+            jsonPath("$[0].name") { value("1-qavat") }
+            jsonPath("$[1].name") { value("2-qavat") }
+        }
+
+        post("/api/v1/inpatient/wards", """{"name":"201","beds":2,"price":1,"floorId":"${UUID.randomUUID()}"}""", admin)
+            .andExpect { jsonPath("$.fieldErrors[0].code") { value("floor.unknown") } }
+        val room = json(post("/api/v1/inpatient/wards", """{"name":"201","beds":2,"price":150000,"floorId":"$second"}""", admin).andExpect { status { isCreated() } })
+        assertThat(room.path("floorId").asString()).isEqualTo(second)
+        // The ward made before floors moves onto the first floor.
+        mockMvc.put("/api/v1/inpatient/wards/$ward") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"3-palata","beds":2,"price":200000,"floorId":"$first","version":0}"""
+        }.andExpect { jsonPath("$.floorId") { value(first) } }
+        val board = board(reception)
+        val floorOf = (0 until board.size()).map { board[it].path("ward") }.associate { it.path("name").asString() to it.path("floorId").asString() }
+        assertThat(floorOf).containsEntry("201", second).containsEntry("3-palata", first)
+
+        mockMvc.delete("/api/v1/inpatient/floors/$second?version=0") { with(asStaff(admin)) }.andExpect { jsonPath("$.code") { value("floor.not_empty") } }
+        val empty = id(post("/api/v1/inpatient/floors", """{"name":"3-qavat","sortOrder":2}""", admin))
+        mockMvc.delete("/api/v1/inpatient/floors/$empty?version=0") { with(asStaff(admin)) }.andExpect { status { isNoContent() } }
+        val audited = jdbc.sql("select action from audit_log where entity_type = 'floor'").query(String::class.java).list()
+        assertThat(audited).containsExactlyInAnyOrder("floor.created", "floor.created", "floor.created", "floor.deleted")
     }
 
     @Test

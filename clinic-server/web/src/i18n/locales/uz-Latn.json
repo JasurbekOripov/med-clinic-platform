@@ -811,6 +811,11 @@
     "salary": {
       "month_closed": "Bu oy yopilgan: faqat joriy va oʻtgan oyni oʻzgartirish mumkin",
       "unknown_staff": "Xodim topilmadi"
+    },
+    "floor": {
+      "name_taken": "Bunday nomli qavat bor",
+      "not_empty": "Qavatda palatalar bor. Avval ularni boshqa qavatga oʻtkazing.",
+      "unknown": "Qavat topilmadi"
     }
   },
   "gender": {
@@ -1607,7 +1612,7 @@
   "inpatient": {
     "title": "Statsionar",
     "subtitle": "Palatalar va karavotlar. Kun soat 12:00 da almashadi.",
-    "wards": "Palatalar",
+    "wards": "Qavatlar va palatalar",
     "noWards": "Palatalar hali sozlanmagan",
     "freeBeds": "Boʻsh: {{count}} / {{total}}",
     "bed": "{{no}}-karavot",
@@ -1642,7 +1647,7 @@
       "INSTRUCTION": "koʻrsatma",
       "NURSE_NOTE": "hamshira"
     },
-    "wardsHint": "Har bir palata uchun karavotlar soni va bir kunlik narx.",
+    "wardsHint": "Avval qavat qoʻshing, soʻng unga palatalar: karavotlar soni va bir kunlik narx.",
     "newWard": "Yangi palata",
     "editWard": "Palatani tahrirlash",
     "bedsCount": "{{count}} karavot",
@@ -1656,7 +1661,20 @@
     "doctorHint": "Statsionar ulushi shu shifokorga hisoblanadi. Boʻsh qoldirish mumkin.",
     "noDoctor": "— Shifokorsiz —",
     "formerDoctor": "Ishdan ketgan shifokor",
-    "doctorSaved": "Shifokor saqlandi"
+    "doctorSaved": "Shifokor saqlandi",
+    "floor": "Qavat",
+    "newFloor": "Qavat qoʻshish",
+    "editFloor": "Qavatni tahrirlash",
+    "floorName": "Qavat nomi",
+    "floorNameHint": "Masalan: 1-qavat",
+    "floorOrder": "Tartib raqami",
+    "floorOrderHint": "Kichik raqamli qavat yuqorida koʻrsatiladi",
+    "noFloor": "Qavat tanlanmagan",
+    "addWard": "Palata qoʻshish",
+    "wardsCount": "{{count}} ta palata",
+    "noWardsOnFloor": "Bu qavatda hali palata yoʻq",
+    "confirmDeleteFloor": "“{{name}}” qavati oʻchirilsinmi?",
+    "noFloors": "Qavatlar hali qoʻshilmagan. Avval qavat qoʻshing."
   },
   "reports": {
     "title": "Hisobotlar",

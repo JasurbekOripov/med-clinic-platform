@@ -113,6 +113,7 @@ export type Debt = S["DebtResponse"];
 export type BackupStatus = S["BackupStatusResponse"];
 export type BackupRun = S["BackupRunResponse"];
 export type Ward = S["WardResponse"];
+export type Floor = S["FloorResponse"];
 export type WardBoard = S["WardBoardResponse"];
 export type Stay = S["StayResponse"];
 export type Report = S["ReportResponse"];

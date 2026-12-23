@@ -6,6 +6,8 @@ import uz.medclinic.clinic.audit.api.AuditEvent
 import uz.medclinic.clinic.audit.api.AuditRecorder
 import uz.medclinic.clinic.catalog.api.WardPriceList
 import uz.medclinic.clinic.identity.api.StaffDirectory
+import uz.medclinic.clinic.inpatient.domain.Floor
+import uz.medclinic.clinic.inpatient.domain.FloorRepository
 import uz.medclinic.clinic.inpatient.domain.NoteKind
 import uz.medclinic.clinic.inpatient.domain.Stay
 import uz.medclinic.clinic.inpatient.domain.StayNote
@@ -55,6 +57,7 @@ data class WardBoard(val ward: WardView, val beds: List<BedView>)
 @Service
 class InpatientService(
     private val wards: WardRepository,
+    private val floors: FloorRepository,
     private val stays: StayRepository,
     private val visits: VisitOrdering,
     private val wardPrices: WardPriceList,
@@ -63,6 +66,45 @@ class InpatientService(
     private val audit: AuditRecorder,
     private val clock: Clock,
 ) {
+    // ---- floors (Admin)
+
+    @Transactional(readOnly = true)
+    fun floors(): List<Floor> = floors.findAll()
+
+    @Transactional
+    fun saveFloor(id: UUID?, version: Int?, name: String?, sortOrder: Int?): Floor {
+        val n = Floor.validName(name)
+        val order = sortOrder ?: 0
+        val now = clock.instant()
+        if (id == null) {
+            val floor = Floor(Ids.newId(), n, order, now, now, null, 0)
+            floors.insert(floor)
+            audit.record(AuditEvent("floor.created", "floor", floor.id, after = mapOf("name" to n, "sortOrder" to order)))
+            return floor
+        }
+        val current = floors.findById(id) ?: throw NotFoundException("floor", id)
+        if (current.version != version) throw VersionConflictException("floor", id)
+        val updated = floors.update(current.copy(name = n, sortOrder = order, updatedAt = now))
+        audit.record(
+            AuditEvent(
+                "floor.updated", "floor", id,
+                before = mapOf("name" to current.name, "sortOrder" to current.sortOrder), after = mapOf("name" to n, "sortOrder" to order),
+            ),
+        )
+        return updated
+    }
+
+    /** Only a floor with no rooms goes, so no ward silently loses its floor. */
+    @Transactional
+    fun deleteFloor(id: UUID, version: Int) {
+        val current = floors.findById(id) ?: throw NotFoundException("floor", id)
+        if (current.version != version) throw VersionConflictException("floor", id)
+        if (wards.findAll().any { it.floorId == id }) throw DomainException("floor.not_empty", DomainException.Kind.CONFLICT)
+        val now = clock.instant()
+        floors.update(current.copy(deletedAt = now, updatedAt = now))
+        audit.record(AuditEvent("floor.deleted", "floor", id, before = mapOf("name" to current.name)))
+    }
+
     // ---- wards (Admin)
 
     @Transactional(readOnly = true)
@@ -73,14 +115,15 @@ class InpatientService(
      * server (`WardPriceList`), out of the price list. A ward that shares its service with another gets one of its own.
      */
     @Transactional
-    fun saveWard(id: UUID?, version: Int?, name: String?, beds: Int?, price: Long?, active: Boolean): WardView {
+    fun saveWard(id: UUID?, version: Int?, name: String?, beds: Int?, price: Long?, active: Boolean, floorId: UUID? = null): WardView {
         val (n, b, p) = Ward.validated(name, beds, price)
+        if (floorId != null && floors.findById(floorId) == null) throw ValidationException("floorId", "floor.unknown")
         val now = clock.instant()
         if (id == null) {
             val service = wardPrices.saveBedDay(null, false, n, p)
-            val ward = Ward(Ids.newId(), n, b, service, active, now, now, null, 0)
+            val ward = Ward(Ids.newId(), n, b, service, active, now, now, null, 0, floorId)
             wards.insert(ward)
-            audit.record(AuditEvent("ward.created", "ward", ward.id, after = mapOf("name" to n, "beds" to b, "price" to p)))
+            audit.record(AuditEvent("ward.created", "ward", ward.id, after = mapOf("name" to n, "beds" to b, "price" to p, "floorId" to floorId)))
             return WardView(ward, p)
         }
         val current = wards.findById(id) ?: throw NotFoundException("ward", id)
@@ -90,12 +133,12 @@ class InpatientService(
         val before = wardPrices.prices(setOf(current.serviceId))[current.serviceId]
         val shared = wards.findAll().any { it.id != id && it.serviceId == current.serviceId }
         val service = wardPrices.saveBedDay(current.serviceId, shared, n, p)
-        val updated = wards.update(current.copy(name = n, beds = b, serviceId = service, active = active, updatedAt = now))
+        val updated = wards.update(current.copy(name = n, beds = b, serviceId = service, active = active, floorId = floorId, updatedAt = now))
         audit.record(
             AuditEvent(
                 "ward.updated", "ward", id,
-                before = mapOf("name" to current.name, "beds" to current.beds, "price" to before),
-                after = mapOf("name" to n, "beds" to b, "active" to active, "price" to p),
+                before = mapOf("name" to current.name, "beds" to current.beds, "price" to before, "floorId" to current.floorId),
+                after = mapOf("name" to n, "beds" to b, "active" to active, "price" to p, "floorId" to floorId),
             ),
         )
         return WardView(updated, p)

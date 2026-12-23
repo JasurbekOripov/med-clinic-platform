@@ -28,6 +28,25 @@ object BedDays {
     }
 }
 
+/** A floor of the inpatient department; its wards (rooms) are shown under it, floors in [sortOrder]. */
+data class Floor(
+    val id: UUID,
+    val name: String,
+    val sortOrder: Int,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val deletedAt: Instant?,
+    val version: Int,
+) {
+    companion object {
+        fun validName(raw: String?): String {
+            val clean = Text.clean(raw) ?: throw ValidationException("name", "validation.not_blank")
+            if (clean.length > 50) throw ValidationException("name", "validation.size", mapOf("max" to 50))
+            return clean
+        }
+    }
+}
+
 data class Ward(
     val id: UUID,
     val name: String,
@@ -43,6 +62,8 @@ data class Ward(
     val updatedAt: Instant,
     val deletedAt: Instant?,
     val version: Int,
+    /** The floor the ward is on; null for wards made before floors (owner, 2026-12-23). */
+    val floorId: UUID? = null,
 ) {
     companion object {
         /** Same upper bound as every price in the price list (catches a mistyped extra digit). */
@@ -113,6 +134,13 @@ data class StayNote(val id: UUID, val stayId: UUID, val kind: NoteKind, val auth
             return clean
         }
     }
+}
+
+interface FloorRepository {
+    fun insert(floor: Floor)
+    fun findById(id: UUID): Floor?
+    fun findAll(): List<Floor>
+    fun update(floor: Floor): Floor
 }
 
 interface WardRepository {

@@ -3,6 +3,8 @@ package uz.medclinic.clinic.inpatient.infrastructure
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
+import uz.medclinic.clinic.inpatient.domain.Floor
+import uz.medclinic.clinic.inpatient.domain.FloorRepository
 import uz.medclinic.clinic.inpatient.domain.NoteKind
 import uz.medclinic.clinic.inpatient.domain.Stay
 import uz.medclinic.clinic.inpatient.domain.StayNote
@@ -23,17 +25,65 @@ import java.sql.ResultSet
 import java.util.UUID
 
 @Repository
+class JdbcFloorRepository(private val jdbc: JdbcClient, private val clinic: ClinicContext) : FloorRepository {
+    override fun insert(floor: Floor) {
+        val identity = clinic.current()
+        unique {
+            jdbc.sql(
+                """
+                insert into ward_floor (id, clinic_id, branch_id, name, sort_order, created_at, updated_at, version)
+                values (:id, :clinicId, :branchId, :name, :sortOrder, :createdAt, :updatedAt, 0)
+                """,
+            ).param("id", floor.id).param("clinicId", identity.clinicId).param("branchId", identity.branchId).param("name", floor.name)
+                .param("sortOrder", floor.sortOrder).param("createdAt", floor.createdAt.toDb()).param("updatedAt", floor.updatedAt.toDb()).update()
+        }
+    }
+
+    override fun findById(id: UUID): Floor? =
+        jdbc.sql("select * from ward_floor where id = :id and deleted_at is null").param("id", id).query(::map).optional().orElse(null)
+
+    override fun findAll(): List<Floor> =
+        jdbc.sql("select * from ward_floor where deleted_at is null order by sort_order, lower(name), id").query(::map).list()
+
+    override fun update(floor: Floor): Floor {
+        val rows = unique {
+            jdbc.sql(
+                """
+                update ward_floor set name = :name, sort_order = :sortOrder, updated_at = :updatedAt, deleted_at = :deletedAt, version = version + 1
+                where id = :id and version = :version and deleted_at is null
+                """,
+            ).param("id", floor.id).param("name", floor.name).param("sortOrder", floor.sortOrder).param("updatedAt", floor.updatedAt.toDb())
+                .param("deletedAt", floor.deletedAt.toDbOrNull()).param("version", floor.version).update()
+        }
+        requireVersionMatched(rows, "floor", floor.id)
+        return floor.copy(version = floor.version + 1)
+    }
+
+    private inline fun <T> unique(block: () -> T): T =
+        try {
+            block()
+        } catch (_: DuplicateKeyException) {
+            throw DomainException("floor.name_taken", DomainException.Kind.CONFLICT)
+        }
+
+    private fun map(rs: ResultSet, @Suppress("UNUSED_PARAMETER") row: Int) = Floor(
+        rs.uuid("id"), rs.getString("name"), rs.getInt("sort_order"), rs.instant("created_at"), rs.instant("updated_at"),
+        rs.instantOrNull("deleted_at"), rs.getInt("version"),
+    )
+}
+
+@Repository
 class JdbcWardRepository(private val jdbc: JdbcClient, private val clinic: ClinicContext) : WardRepository {
     override fun insert(ward: Ward) {
         val identity = clinic.current()
         unique {
             jdbc.sql(
                 """
-                insert into ward (id, clinic_id, branch_id, name, beds, service_id, active, created_at, updated_at, version)
-                values (:id, :clinicId, :branchId, :name, :beds, :serviceId, :active, :createdAt, :updatedAt, 0)
+                insert into ward (id, clinic_id, branch_id, name, beds, service_id, active, created_at, updated_at, floor_id, version)
+                values (:id, :clinicId, :branchId, :name, :beds, :serviceId, :active, :createdAt, :updatedAt, :floorId, 0)
                 """,
             ).param("id", ward.id).param("clinicId", identity.clinicId).param("branchId", identity.branchId).param("name", ward.name)
-                .param("beds", ward.beds).param("serviceId", ward.serviceId).param("active", ward.active)
+                .param("beds", ward.beds).param("serviceId", ward.serviceId).param("active", ward.active).param("floorId", ward.floorId)
                 .param("createdAt", ward.createdAt.toDb()).param("updatedAt", ward.updatedAt.toDb()).update()
         }
     }
@@ -46,12 +96,12 @@ class JdbcWardRepository(private val jdbc: JdbcClient, private val clinic: Clini
         val rows = unique {
             jdbc.sql(
                 """
-                update ward set name = :name, beds = :beds, service_id = :serviceId, active = :active, updated_at = :updatedAt,
+                update ward set name = :name, beds = :beds, service_id = :serviceId, active = :active, floor_id = :floorId, updated_at = :updatedAt,
                        deleted_at = :deletedAt, version = version + 1
                 where id = :id and version = :version and deleted_at is null
                 """,
             ).param("id", ward.id).param("name", ward.name).param("beds", ward.beds).param("serviceId", ward.serviceId)
-                .param("active", ward.active).param("updatedAt", ward.updatedAt.toDb()).param("deletedAt", ward.deletedAt.toDbOrNull())
+                .param("active", ward.active).param("floorId", ward.floorId).param("updatedAt", ward.updatedAt.toDb()).param("deletedAt", ward.deletedAt.toDbOrNull())
                 .param("version", ward.version).update()
         }
         requireVersionMatched(rows, "ward", ward.id)
@@ -68,6 +118,7 @@ class JdbcWardRepository(private val jdbc: JdbcClient, private val clinic: Clini
     private fun map(rs: ResultSet, @Suppress("UNUSED_PARAMETER") row: Int) = Ward(
         rs.uuid("id"), rs.getString("name"), rs.getInt("beds"), rs.uuid("service_id"), rs.getBoolean("active"),
         rs.instant("created_at"), rs.instant("updated_at"), rs.instantOrNull("deleted_at"), rs.getInt("version"),
+        rs.uuidOrNull("floor_id"),
     )
 }
 
