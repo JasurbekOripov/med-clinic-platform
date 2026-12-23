@@ -37,6 +37,8 @@ data class StayView(
     val paidDays: Int,
     val unpaidDays: Int,
     val notes: List<StayNote>,
+    /** Name of the doctor who sent the patient in, if one was chosen. */
+    val doctorName: String? = null,
 )
 
 data class BedView(val bedNo: Int, val stay: StayView?)
@@ -107,7 +109,7 @@ class InpatientService(
     // ---- stays (Reception)
 
     @Transactional
-    fun admit(patientId: UUID?, wardId: UUID?, bedNo: Int?, days: Int?): StayView {
+    fun admit(patientId: UUID?, wardId: UUID?, bedNo: Int?, days: Int?, doctorId: UUID? = null): StayView {
         val pid = patientId ?: throw ValidationException("patientId", "validation.not_null")
         patients.find(pid) ?: throw ValidationException("patientId", "visit.unknown_patient")
         val ward = wardId?.let(wards::findById)?.takeIf { it.active } ?: throw ValidationException("wardId", "ward.unknown")
@@ -116,11 +118,30 @@ class InpatientService(
         if (count !in 1..60) throw ValidationException("days", "validation.range", mapOf("min" to 1, "max" to 60))
         if (stays.currentOf(pid) != null) throw DomainException("stay.already_admitted", DomainException.Kind.CONFLICT)
         if (bed in stays.occupiedBeds(ward.id)) throw DomainException("stay.bed_taken", DomainException.Kind.CONFLICT)
+        doctorId?.let(::checkDoctor)
         val visitId = visits.open(pid, ward.serviceId, count)
-        val stay = Stay(Ids.newId(), pid, ward.id, bed, visitId, ward.serviceId, StayStatus.ADMITTED, clock.instant(), CurrentActor.get().actorId, null, null, count, 0)
+        val stay = Stay(Ids.newId(), pid, ward.id, bed, visitId, ward.serviceId, StayStatus.ADMITTED, clock.instant(), CurrentActor.get().actorId, null, null, count, 0, doctorId)
         stays.insert(stay)
-        audit.record(AuditEvent("stay.admitted", ENTITY, stay.id, after = mapOf("ward" to ward.name, "bed" to bed, "days" to count)))
+        audit.record(AuditEvent("stay.admitted", ENTITY, stay.id, after = mapOf("ward" to ward.name, "bed" to bed, "days" to count, "doctorId" to doctorId)))
         return view(stay)
+    }
+
+    /**
+     * Reception sets or clears the doctor who sent the patient in, also after discharge (a forgotten choice can be fixed
+     * later). Their inpatient pay follows the stay's paid bed-days, so the change counts for the whole stay.
+     */
+    @Transactional
+    fun setDoctor(id: UUID, version: Int, doctorId: UUID?): StayView {
+        val current = load(id, version)
+        if (current.doctorId == doctorId) return view(current)
+        doctorId?.let(::checkDoctor)
+        val updated = stays.update(current.withDoctor(doctorId))
+        audit.record(AuditEvent("stay.doctor_changed", ENTITY, id, before = mapOf("doctorId" to current.doctorId), after = mapOf("doctorId" to doctorId)))
+        return view(updated)
+    }
+
+    private fun checkDoctor(doctorId: UUID) {
+        if (staff.activeWith(Permission.CONSULTATION_WRITE).none { it.id == doctorId }) throw ValidationException("doctorId", "catalog.unknown_doctor")
     }
 
     /** Bills more bed-days (e.g. the patient pays a few days ahead). */
@@ -202,6 +223,7 @@ class InpatientService(
         return StayView(
             stay, ward, patients.find(stay.patientId), stay.usedDays(clock.instant(), TashkentTime.ZONE),
             dayItems.count { it.status == "PAID" }, dayItems.count { it.status == "UNPAID" }, stays.notes(stay.id),
+            stay.doctorId?.let { staff.find(it)?.fullName },
         )
     }
 

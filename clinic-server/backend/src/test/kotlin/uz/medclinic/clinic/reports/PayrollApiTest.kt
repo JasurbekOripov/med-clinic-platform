@@ -62,6 +62,55 @@ class PayrollApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `the doctor who sent a patient to the ward earns their own inpatient rule on the paid bed-days, apart from consultations`() {
+        paidConsultation()
+        val ward = json(post("/api/v1/inpatient/wards", """{"name":"3-palata","beds":2,"price":200000}""")).path("id").asString()
+        val patient = json(post("/api/v1/patients", """{"lastName":"Aliyev","firstName":"Vali","gender":"MALE","birthDate":"1955-01-01","phone":"901112233"}""", reception)).path("id").asString()
+        // An unknown doctor is refused; the doctor may also be left empty and chosen later.
+        post("/api/v1/inpatient/stays", """{"patientId":"$patient","wardId":"$ward","bedNo":1,"days":3,"doctorId":"${cashier.id}"}""", reception)
+            .andExpect { jsonPath("$.fieldErrors[0].field") { value("doctorId") } }
+        val stay = json(post("/api/v1/inpatient/stays", """{"patientId":"$patient","wardId":"$ward","bedNo":1,"days":3}""", reception).andExpect { status { isCreated() } })
+        assertThat(stay.path("doctorId").isNull).isTrue()
+
+        // Two of the three bed-days are paid.
+        val visit = json(mockMvc.get("/api/v1/visits/${stay.path("visitId").asString()}") { with(asStaff(reception)) })
+        val two = (0 until 2).map { visit.path("items")[it].path("id").asString() }
+        post("/api/v1/cashier/payments", """{"visitId":"${visit.path("id").asString()}","itemIds":[${two.joinToString { "\"$it\"" }}],"method":"CASH","amount":400000}""", cashier)
+            .andExpect { status { isCreated() } }
+
+        setPay(cardio, """{"monthly":5000000,"shareKind":"PERCENT","shareValue":30,"inpatientKind":"PERCENT","inpatientValue":101}""")
+            .andExpect { jsonPath("$.fieldErrors[0].field") { value("inpatientValue") } }
+        setPay(cardio, """{"monthly":5000000,"shareKind":"PERCENT","shareValue":30,"inpatientKind":"FIXED","inpatientValue":50000}""").andExpect { status { isNoContent() } }
+        // No doctor on the stay yet: no inpatient pay.
+        assertThat(line(sheet(), cardio).path("inpatientShare").asLong()).isZero()
+
+        mockMvc.put("/api/v1/inpatient/stays/${stay.path("id").asString()}/doctor") {
+            with(asStaff(reception)); contentType = MediaType.APPLICATION_JSON; content = """{"doctorId":"${cardio.id}","version":0}"""
+        }.andExpect { jsonPath("$.doctorName") { value(cardio.profile.fullName) } }
+
+        var c = line(sheet(), cardio)
+        assertThat(c.path("inpatientDays").asInt()).isEqualTo(2)
+        assertThat(c.path("inpatientNet").asLong()).isEqualTo(400_000)
+        assertThat(c.path("inpatientShare").asLong()).isEqualTo(100_000)
+        // The consultation share is unchanged: bed-days are not counted as the doctor's services.
+        assertThat(c.path("services").asInt()).isEqualTo(1)
+        assertThat(c.path("share").asLong()).isEqualTo(45_000)
+        assertThat(c.path("total").asLong()).isEqualTo(5_000_000 + 45_000 + 100_000)
+
+        setPay(cardio, """{"monthly":5000000,"inpatientKind":"PERCENT","inpatientValue":10}""")
+        c = line(sheet(), cardio)
+        assertThat(c.path("inpatientShare").asLong()).isEqualTo(40_000)
+        assertThat(c.path("share").asLong()).isZero()
+
+        val xlsx = mockMvc.get("/api/v1/payroll/export?month=2026-11&lang=uz-Latn") { with(asStaff(admin)) }.andExpect { status { isOk() } }.andReturn().response.contentAsByteArray
+        XSSFWorkbook(xlsx.inputStream()).use { wb ->
+            val sh = wb.getSheetAt(0)
+            assertThat(sh.getRow(0).getCell(9).stringCellValue).isEqualTo("Statsionar ulushi")
+            assertThat(sh.getRow(sh.lastRowNum).getCell(9).numericCellValue).isEqualTo(40_000.0)
+        }
+    }
+
+    @Test
     fun `fixed monthly pay by default, a share of services on top, bonus minus advance and fine, and the Excel sheet`() {
         paidConsultation()
         // Everyone is on the sheet from the start, at zero.
@@ -102,10 +151,10 @@ class PayrollApiTest : IntegrationTest() {
         val xlsx = mockMvc.get("/api/v1/payroll/export?month=2026-11&lang=ru") { with(asStaff(admin)) }.andExpect { status { isOk() } }.andReturn().response.contentAsByteArray
         XSSFWorkbook(xlsx.inputStream()).use { wb ->
             val sh = wb.getSheetAt(0)
-            assertThat(sh.getRow(0).getCell(10).stringCellValue).isEqualTo("К выплате")
+            assertThat(sh.getRow(0).getCell(13).stringCellValue).isEqualTo("К выплате")
             // Only people with money this month: the cashier and the cardiologist, then the total row.
             assertThat(sh.lastRowNum).isEqualTo(3)
-            assertThat(sh.getRow(3).getCell(10).numericCellValue).isEqualTo((3_000_000 + 5_000_000 + 500_000 - 1_000_000).toDouble())
+            assertThat(sh.getRow(3).getCell(13).numericCellValue).isEqualTo((3_000_000 + 5_000_000 + 500_000 - 1_000_000).toDouble())
         }
         assertThat(jdbc.sql("select count(*) from audit_log where action like 'salary.%'").query(Long::class.java).single()).isEqualTo(7)
     }

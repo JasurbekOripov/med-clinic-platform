@@ -49,9 +49,16 @@ data class PayslipResponse(
     val advance: Long,
     val fine: Long,
     val total: Long,
+    /** Paid bed-days of the stays this doctor sent in this month, what was paid for them, the inpatient rule and its earnings. */
+    val inpatientDays: Int,
+    val inpatientNet: Long,
+    val inpatientKind: PayKind?,
+    val inpatientValue: Long?,
+    val inpatientShare: Long,
 ) {
     constructor(l: PayslipLine) : this(
         l.staffId, l.fullName, l.agreed, l.daysWorked, l.daysInMonth, l.monthly, l.services, l.servicesNet, l.rule?.kind, l.rule?.value, l.share, l.bonus, l.advance, l.fine, l.total,
+        l.inpatientDays, l.inpatientNet, l.inpatientRule?.kind, l.inpatientRule?.value, l.inpatientShare,
     )
 }
 
@@ -78,7 +85,14 @@ data class PayrollResponse(
     val adjustments: List<AdjustmentResponse>,
 )
 
-data class PayRequest(val monthly: Long?, val shareKind: PayKind? = null, val shareValue: Long? = null)
+/** [inpatientKind]/[inpatientValue]: pay for the bed-days of the stays the doctor sent in; null kind removes it. */
+data class PayRequest(
+    val monthly: Long?,
+    val shareKind: PayKind? = null,
+    val shareValue: Long? = null,
+    val inpatientKind: PayKind? = null,
+    val inpatientValue: Long? = null,
+)
 
 data class AdjustmentRequest(
     val staffId: UUID?,
@@ -113,7 +127,7 @@ class PayrollController(private val payroll: PayrollService) {
     @PutMapping("/staff/{staffId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize(Permissions.HAS_SALARY_MANAGE)
-    fun setPay(@PathVariable staffId: UUID, @RequestBody body: PayRequest) = payroll.setPay(staffId, body.monthly, body.shareKind, body.shareValue)
+    fun setPay(@PathVariable staffId: UUID, @RequestBody body: PayRequest) = payroll.setPay(staffId, body.monthly, body.shareKind, body.shareValue, body.inpatientKind, body.inpatientValue)
 
     @PostMapping("/adjustments")
     @ResponseStatus(HttpStatus.CREATED)

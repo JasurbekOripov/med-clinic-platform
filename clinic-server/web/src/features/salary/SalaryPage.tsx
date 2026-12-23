@@ -34,7 +34,7 @@ export function SalaryPage() {
   const [showAll, setShowAll] = React.useState(false);
 
   const lines = data?.lines ?? [];
-  const paid = lines.filter((l) => l.agreed || l.monthly || l.share || l.bonus || l.advance || l.fine);
+  const paid = lines.filter((l) => l.agreed || l.monthly || l.share || l.inpatientShare || l.bonus || l.advance || l.fine);
   const shown = showAll ? lines : paid;
   const sum = (f: (l: Payslip) => number) => paid.reduce((a, l) => a + f(l), 0);
   const selected = lines.find((l) => l.staffId === open);
@@ -71,6 +71,7 @@ export function SalaryPage() {
                   <th className="px-5 py-2.5">{t("salary.staff")}</th>
                   <th className="px-3 py-2.5 text-right">{t("salary.monthly")}</th>
                   <th className="px-3 py-2.5 text-right">{t("salary.share")}</th>
+                  <th className="px-3 py-2.5 text-right">{t("salary.inpatientShare")}</th>
                   <th className="px-3 py-2.5 text-right">{t("salary.kind.BONUS")}</th>
                   <th className="px-3 py-2.5 text-right">{t("salary.kind.ADVANCE")}</th>
                   <th className="px-3 py-2.5 text-right">{t("salary.kind.FINE")}</th>
@@ -79,7 +80,7 @@ export function SalaryPage() {
               </thead>
               <tbody className="divide-y divide-border">
                 {shown.length === 0 && (
-                  <tr><td colSpan={7} className="px-5 py-4 text-muted-foreground">{t("salary.empty")}</td></tr>
+                  <tr><td colSpan={8} className="px-5 py-4 text-muted-foreground">{t("salary.empty")}</td></tr>
                 )}
                 {shown.map((l) => (
                   <tr key={l.staffId} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpen(l.staffId)}>
@@ -100,6 +101,16 @@ export function SalaryPage() {
                         </>
                       ) : <span className="text-muted-foreground">—</span>}
                     </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      {l.inpatientKind || l.inpatientShare ? (
+                        <>
+                          {formatAmount(l.inpatientShare)}
+                          <div className="text-xs text-muted-foreground">
+                            {l.inpatientKind ? `${inpatientRule(t, l.inpatientKind, l.inpatientValue)} · ` : ""}{t("salary.bedDaysCount", { count: l.inpatientDays })}
+                          </div>
+                        </>
+                      ) : <span className="text-muted-foreground">—</span>}
+                    </td>
                     <Money value={l.bonus} />
                     <Money value={l.advance} minus />
                     <Money value={l.fine} minus />
@@ -113,6 +124,7 @@ export function SalaryPage() {
                     <td className="px-5 py-2.5">{t("salary.sum")}</td>
                     <Money value={sum((l) => l.monthly)} />
                     <Money value={sum((l) => l.share)} />
+                    <Money value={sum((l) => l.inpatientShare)} />
                     <Money value={sum((l) => l.bonus)} />
                     <Money value={sum((l) => l.advance)} minus />
                     <Money value={sum((l) => l.fine)} minus />
@@ -141,6 +153,11 @@ function shareRule(t: TFunction, kind: PayKind, value: number | null | undefined
   return kind === "PERCENT" ? `${value}%` : t("salary.perServiceShort", { amount: formatAmount(value ?? 0) });
 }
 
+/** "10%" or "50 000 soʻm / kun": the inpatient rule pays per paid bed-day. */
+function inpatientRule(t: TFunction, kind: PayKind, value: number | null | undefined): string {
+  return kind === "PERCENT" ? `${value}%` : t("salary.perDayShort", { amount: formatAmount(value ?? 0) });
+}
+
 function StaffPayDialog({ line, sheet, onClose }: { line: Payslip; sheet: Payroll; onClose: () => void }) {
   const { t } = useTranslation();
   const { setPay, add, remove } = usePayrollActions();
@@ -148,6 +165,9 @@ function StaffPayDialog({ line, sheet, onClose }: { line: Payslip; sheet: Payrol
   const [withShare, setWithShare] = React.useState(line.shareKind != null);
   const [shareKind, setShareKind] = React.useState<PayKind>(line.shareKind ?? "PERCENT");
   const [shareValue, setShareValue] = React.useState<number | null>(line.shareValue ?? null);
+  const [withInpatient, setWithInpatient] = React.useState(line.inpatientKind != null);
+  const [inpatientKind, setInpatientKind] = React.useState<PayKind>(line.inpatientKind ?? "PERCENT");
+  const [inpatientValue, setInpatientValue] = React.useState<number | null>(line.inpatientValue ?? null);
   const [kind, setKind] = React.useState<AdjustmentKind>("BONUS");
   const [amount, setAmount] = React.useState<number | null>(null);
   const [note, setNote] = React.useState("");
@@ -155,6 +175,7 @@ function StaffPayDialog({ line, sheet, onClose }: { line: Payslip; sheet: Payrol
   const addErrors = fieldErrors(t, add.error);
   const adjustments = sheet.adjustments.filter((a) => a.staffId === line.staffId);
   const shareOk = !withShare || (shareValue !== null && (shareKind === "FIXED" || shareValue <= 100));
+  const inpatientOk = !withInpatient || (inpatientValue !== null && (inpatientKind === "FIXED" || inpatientValue <= 100));
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -165,7 +186,12 @@ function StaffPayDialog({ line, sheet, onClose }: { line: Payslip; sheet: Payrol
           onSubmit={(e) => {
             e.preventDefault();
             setPay.mutate(
-              { staffId: line.staffId, monthly: monthly ?? 0, ...(withShare && shareValue !== null ? { shareKind, shareValue } : {}) },
+              {
+                staffId: line.staffId,
+                monthly: monthly ?? 0,
+                ...(withShare && shareValue !== null ? { shareKind, shareValue } : {}),
+                ...(withInpatient && inpatientValue !== null ? { inpatientKind, inpatientValue } : {}),
+              },
               { onSuccess: () => toast.success(t("common.saved")) },
             );
           }}
@@ -190,9 +216,26 @@ function StaffPayDialog({ line, sheet, onClose }: { line: Payslip; sheet: Payrol
               </Field>
             </div>
           )}
+          <label className="flex cursor-pointer items-center gap-3 text-sm">
+            <input type="checkbox" className="size-4 accent-primary" checked={withInpatient} onChange={(e) => setWithInpatient(e.target.checked)} />
+            {t("salary.addInpatient")}
+          </label>
+          {withInpatient && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t("salary.shareKind")} hint={t("salary.inpatientHint")}>
+                <Select value={inpatientKind} onChange={(e) => { setInpatientKind(e.target.value as PayKind); setInpatientValue(null); }}>
+                  <option value="PERCENT">{t("salary.inpatientPercentOption")}</option>
+                  <option value="FIXED">{t("salary.perDayOption")}</option>
+                </Select>
+              </Field>
+              <Field label={inpatientKind === "PERCENT" ? t("salary.percent") : t("salary.perDay")} error={payErrors.inpatientValue}>
+                <MoneyInput value={inpatientValue} onValueChange={setInpatientValue} suffix={inpatientKind === "PERCENT" ? "%" : t("common.sum")} />
+              </Field>
+            </div>
+          )}
           <FormError error={setPay.error} />
           <div className="flex justify-end">
-            <Button type="submit" disabled={setPay.isPending || !shareOk}>{t("salary.savePay")}</Button>
+            <Button type="submit" disabled={setPay.isPending || !shareOk || !inpatientOk}>{t("salary.savePay")}</Button>
           </div>
         </form>
 

@@ -50,11 +50,14 @@ data class StayResponse(
     val unpaidDays: Int,
     val notes: List<StayNoteResponse>,
     val version: Int,
+    /** The doctor who sent the patient in (earns the inpatient pay rule), or null. */
+    val doctorId: UUID?,
+    val doctorName: String?,
 ) {
     constructor(v: StayView) : this(
         v.stay.id, v.patient?.let { StayPatient(it.id, it.cardNo, it.fullName, it.gender) }, v.stay.wardId, v.ward?.name, v.stay.bedNo,
         v.stay.visitId, v.stay.status, v.stay.admittedAt, v.stay.dischargedAt, v.usedDays, v.stay.billedDays, v.paidDays, v.unpaidDays,
-        v.notes.map { StayNoteResponse(it.id, it.kind, it.authorName, it.text, it.createdAt) }, v.stay.version,
+        v.notes.map { StayNoteResponse(it.id, it.kind, it.authorName, it.text, it.createdAt) }, v.stay.version, v.stay.doctorId, v.doctorName,
     )
 }
 
@@ -62,7 +65,10 @@ data class BedResponse(val bedNo: Int, val stay: StayResponse?)
 
 data class WardBoardResponse(val ward: WardResponse, val beds: List<BedResponse>)
 
-data class AdmitRequest(val patientId: UUID?, val wardId: UUID?, val bedNo: Int?, val days: Int? = 1)
+data class AdmitRequest(val patientId: UUID?, val wardId: UUID?, val bedNo: Int?, val days: Int? = 1, val doctorId: UUID? = null)
+
+/** [doctorId] null clears the doctor. */
+data class StayDoctorRequest(val doctorId: UUID?, val version: Int?)
 
 data class DaysRequest(val days: Int?, val version: Int?)
 
@@ -95,7 +101,7 @@ class InpatientController(private val inpatient: InpatientService) {
     @PostMapping("/stays")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(Permissions.HAS_VISIT_CREATE)
-    fun admit(@RequestBody b: AdmitRequest) = StayResponse(inpatient.admit(b.patientId, b.wardId, b.bedNo, b.days))
+    fun admit(@RequestBody b: AdmitRequest) = StayResponse(inpatient.admit(b.patientId, b.wardId, b.bedNo, b.days, b.doctorId))
 
     @GetMapping("/stays/{id}")
     @PreAuthorize(Permissions.HAS_INPATIENT_READ)
@@ -109,6 +115,11 @@ class InpatientController(private val inpatient: InpatientService) {
     @PreAuthorize(Permissions.HAS_VISIT_CREATE)
     fun addDays(@PathVariable id: UUID, @RequestBody b: DaysRequest) =
         StayResponse(inpatient.addDays(id, b.version ?: throw ValidationException("version", "validation.not_null"), b.days))
+
+    @PutMapping("/stays/{id}/doctor")
+    @PreAuthorize(Permissions.HAS_VISIT_CREATE)
+    fun setDoctor(@PathVariable id: UUID, @RequestBody b: StayDoctorRequest) =
+        StayResponse(inpatient.setDoctor(id, b.version ?: throw ValidationException("version", "validation.not_null"), b.doctorId))
 
     @PostMapping("/stays/{id}/discharge")
     @PreAuthorize(Permissions.HAS_VISIT_CREATE)

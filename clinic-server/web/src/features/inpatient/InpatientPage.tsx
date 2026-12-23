@@ -15,7 +15,7 @@ import { errorMessage, fieldErrors } from "@medclinic/web-ui/lib/errors";
 import { formatDateTime } from "@medclinic/web-ui/lib/format";
 import { formatAmount } from "@medclinic/web-ui/lib/money";
 import { cn } from "@medclinic/web-ui/lib/utils";
-import { useInpatientActions, usePatients, useWardBoard, useWards } from "@/api/hooks";
+import { useDoctors, useInpatientActions, usePatients, useWardBoard, useWards } from "@/api/hooks";
 import type { Stay, Ward } from "@/api/types";
 import { usePermissions } from "@/features/auth/permissions";
 
@@ -111,6 +111,7 @@ export function AdmitDialog({ ward, bedNo, patient, onClose }: { ward?: Ward; be
   const [chosen, setChosen] = React.useState<{ id: string; fullName: string } | null>(patient ?? null);
   const [wardId, setWardId] = React.useState(ward?.id ?? "");
   const [bed, setBed] = React.useState<number | null>(bedNo ?? null);
+  const [doctorId, setDoctorId] = React.useState("");
   const [days, setDays] = React.useState("1");
   const search = usePatients({ q: text.trim() || undefined, page: 0 });
   const freeBeds = (board.data ?? []).find((w) => w.ward.id === wardId)?.beds.filter((b) => !b.stay).map((b) => b.bedNo) ?? [];
@@ -161,6 +162,7 @@ export function AdmitDialog({ ward, bedNo, patient, onClose }: { ward?: Ward; be
               </Select>
             </Field>
           </div>
+          <DoctorSelect value={doctorId} onChange={setDoctorId} />
           <Field label={t("inpatient.daysToBill")} hint={t("inpatient.daysHint")}>
             <Input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 2))} className="w-24 text-right" />
           </Field>
@@ -171,7 +173,7 @@ export function AdmitDialog({ ward, bedNo, patient, onClose }: { ward?: Ward; be
           <Button
             disabled={!chosen || !wardId || !bed || !days || admit.isPending}
             onClick={() =>
-              admit.mutate({ patientId: chosen!.id, wardId, bedNo: bed!, days: Number(days) }, { onSuccess: () => { toast.success(t("inpatient.admitted")); onClose(); } })
+              admit.mutate({ patientId: chosen!.id, wardId, bedNo: bed!, days: Number(days), doctorId: doctorId || null }, { onSuccess: () => { toast.success(t("inpatient.admitted")); onClose(); } })
             }
           >
             <BedDouble /> {t("inpatient.admit")}
@@ -182,10 +184,28 @@ export function AdmitDialog({ ward, bedNo, patient, onClose }: { ward?: Ward; be
   );
 }
 
+/**
+ * The doctor who sent the patient in (owner, 2026-12-23): earns the inpatient pay the Admin sets on the salary page.
+ * May stay empty, when nobody sent the patient.
+ */
+function DoctorSelect({ value, onChange, disabled }: { value: string; onChange: (id: string) => void; disabled?: boolean }) {
+  const { t } = useTranslation();
+  const doctors = useDoctors();
+  return (
+    <Field label={t("inpatient.doctor")} hint={t("inpatient.doctorHint")}>
+      <Select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{t("inpatient.noDoctor")}</option>
+        {(doctors.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
+        {value && doctors.data && !doctors.data.some((d) => d.id === value) && <option value={value}>{t("inpatient.formerDoctor")}</option>}
+      </Select>
+    </Field>
+  );
+}
+
 function StayDialog({ stay, onClose }: { stay: Stay; onClose: () => void }) {
   const { t } = useTranslation();
   const { can } = usePermissions();
-  const { addDays, discharge, note } = useInpatientActions();
+  const { addDays, discharge, note, setDoctor } = useInpatientActions();
   const [days, setDays] = React.useState("1");
   const [text, setText] = React.useState("");
   const [discharging, setDischarging] = React.useState(false);
@@ -207,6 +227,19 @@ function StayDialog({ stay, onClose }: { stay: Stay; onClose: () => void }) {
           <Stat label={t("inpatient.paidDays")} value={stay.paidDays} />
           <Stat label={t("inpatient.unpaidDaysLabel")} value={stay.unpaidDays} warn={stay.unpaidDays > 0} />
         </div>
+        {reception ? (
+          <div className="mt-4 max-w-sm">
+            <DoctorSelect
+              value={stay.doctorId ?? ""}
+              disabled={setDoctor.isPending}
+              onChange={(id) =>
+                setDoctor.mutate({ id: stay.id, doctorId: id || null, version: stay.version }, { onSuccess: () => toast.success(t("inpatient.doctorSaved")), onError: (e) => toast.error(errorMessage(t, e)) })
+              }
+            />
+          </div>
+        ) : (
+          stay.doctorName && <div className="mt-3 text-sm"><span className="text-muted-foreground">{t("inpatient.doctor")}:</span> <span className="font-medium">{stay.doctorName}</span></div>
+        )}
         {reception && stay.status === "ADMITTED" && (
           <div className="mt-4 flex flex-wrap items-end gap-2 rounded-lg bg-muted/60 p-3">
             <Field label={t("inpatient.addDays")}>

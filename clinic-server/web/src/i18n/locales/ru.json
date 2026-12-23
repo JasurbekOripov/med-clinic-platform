@@ -1041,7 +1041,15 @@
     "amount": "Сумма",
     "note": "Комментарий",
     "add": "Добавить",
-    "daysWorked": "{{days}}/{{of}} дн. из {{amount}}"
+    "daysWorked": "{{days}}/{{of}} дн. из {{amount}}",
+    "inpatientShare": "Стационар",
+    "bedDaysCount": "койко-дней: {{count}}",
+    "perDayShort": "по {{amount}} в день",
+    "addInpatient": "Доля за стационар (направившему врачу, за каждый оплаченный койко-день)",
+    "inpatientHint": "С оплаченных койко-дней пациентов, у которых при поступлении выбран этот врач.",
+    "inpatientPercentOption": "Процент от цены дня (%)",
+    "perDayOption": "Сумма за день",
+    "perDay": "За каждый день"
   },
   "paymentMethod": {
     "CASH": "Наличные",
@@ -1458,7 +1466,10 @@
     "scanLabel": "Отсканируйте штрихкод или введите номер",
     "scanNotFound": "Анализ по штрихкоду №{{no}} не найден",
     "scanFound": "Штрихкод №{{no}}",
-    "sampleNo": "Образец №{{no}}"
+    "sampleNo": "Образец №{{no}}",
+    "labelOrientation": "Положение бумаги",
+    "labelOrientation_landscape": "Альбомная (40×25)",
+    "labelOrientation_portrait": "Книжная (25×40)"
   },
   "shift": {
     "closedTitle": "Смена не открыта",
@@ -1638,7 +1649,12 @@
     "bedDayPrice": "Цена за сутки",
     "bedDayPriceHint": "За одну койку в сутки. Добавлять услугу в прайс-лист не нужно.",
     "pricePerDay": "{{price}} сум в сутки",
-    "paidUpTo": "Оплачено: {{count}} дн."
+    "paidUpTo": "Оплачено: {{count}} дн.",
+    "doctor": "Направивший врач",
+    "doctorHint": "Этому врачу начисляется доля за стационар. Можно оставить пустым.",
+    "noDoctor": "— Без врача —",
+    "formerDoctor": "Уволенный врач",
+    "doctorSaved": "Врач сохранён"
   },
   "reports": {
     "title": "Отчёты",

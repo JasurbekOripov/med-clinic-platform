@@ -62,13 +62,52 @@ export function TubeLabel({ label }: { label: SampleLabel }) {
   );
 }
 
-/** Labels one per page, for `printDocument("label")`. */
-export function TubeLabels({ labels }: { labels: SampleLabel[] }) {
+/**
+ * How the label paper lies in the printer (owner, 2026-12-23): landscape 40 x 25 mm, or portrait 25 x 40 mm, where the
+ * label is turned a quarter turn to fit. Each computer remembers its own choice, as each has its own printer and paper.
+ */
+export type LabelOrientation = "landscape" | "portrait";
+
+const ORIENTATION_KEY = "clinic.labelOrientation";
+
+export function savedLabelOrientation(): LabelOrientation {
+  try {
+    return window.localStorage.getItem(ORIENTATION_KEY) === "portrait" ? "portrait" : "landscape";
+  } catch {
+    return "landscape";
+  }
+}
+
+export function saveLabelOrientation(o: LabelOrientation): void {
+  try {
+    window.localStorage.setItem(ORIENTATION_KEY, o);
+  } catch {
+    // Storage off (private window): the choice lasts until the dialog closes.
+  }
+}
+
+/** The paper size to print [o] labels with. */
+export const labelPaper = (o: LabelOrientation) => (o === "portrait" ? "labelPortrait" : "label");
+
+/** One label as it comes out of the printer: as it is, or turned clockwise onto 25 x 40 mm portrait paper. */
+export function OrientedTubeLabel({ label, orientation }: { label: SampleLabel; orientation: LabelOrientation }) {
+  if (orientation === "landscape") return <TubeLabel label={label} />;
+  return (
+    <div className="relative h-[40mm] w-[25mm] overflow-hidden bg-white" data-orientation="portrait">
+      <div className="absolute left-0 top-0 origin-top-left" style={{ transform: "translateX(25mm) rotate(90deg)" }}>
+        <TubeLabel label={label} />
+      </div>
+    </div>
+  );
+}
+
+/** Labels one per page, for `printDocument(labelPaper(orientation))`. */
+export function TubeLabels({ labels, orientation = "landscape" }: { labels: SampleLabel[]; orientation?: LabelOrientation }) {
   return (
     <>
       {labels.map((l) => (
         <div key={labelKey(l)} className="print-page">
-          <TubeLabel label={l} />
+          <OrientedTubeLabel label={l} orientation={orientation} />
         </div>
       ))}
     </>

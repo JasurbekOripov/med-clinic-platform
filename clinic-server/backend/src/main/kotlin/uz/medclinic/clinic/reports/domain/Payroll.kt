@@ -72,13 +72,18 @@ data class PayslipLine(
     val bonus: Long,
     val advance: Long,
     val fine: Long,
+    /** Paid bed-days of the stays this doctor sent in, what was paid for them, the inpatient rule and its earnings. */
+    val inpatientDays: Int = 0,
+    val inpatientNet: Long = 0,
+    val inpatientRule: DoctorPayRule? = null,
+    val inpatientShare: Long = 0,
 ) {
-    val total: Long get() = monthly + share + bonus - advance - fine
+    val total: Long get() = monthly + share + inpatientShare + bonus - advance - fine
 
     companion object {
         fun of(
             staffId: UUID, fullName: String, agreed: Long, daysWorked: Int, daysInMonth: Int, services: Int, servicesNet: Long, rule: DoctorPayRule?,
-            adjustments: List<SalaryAdjustment>,
+            adjustments: List<SalaryAdjustment>, inpatient: InpatientEarnings = InpatientEarnings.NONE,
         ): PayslipLine {
             require(daysWorked in 0..daysInMonth) { "days worked out of range" }
             fun sum(kind: AdjustmentKind) = adjustments.filter { it.kind == kind }.sumOf { it.amount }
@@ -86,8 +91,16 @@ data class PayslipLine(
             return PayslipLine(
                 staffId, fullName, agreed, daysWorked, daysInMonth, prorated, services, servicesNet, rule, rule?.earnings(services, servicesNet) ?: 0,
                 sum(AdjustmentKind.BONUS), sum(AdjustmentKind.ADVANCE), sum(AdjustmentKind.FINE),
+                inpatient.days, inpatient.net, inpatient.rule, inpatient.rule?.earnings(inpatient.days, inpatient.net) ?: 0,
             )
         }
+    }
+}
+
+/** Paid bed-days of a doctor's stays in the month, what was paid for them, and the doctor's inpatient rule. */
+data class InpatientEarnings(val days: Int, val net: Long, val rule: DoctorPayRule?) {
+    companion object {
+        val NONE = InpatientEarnings(0, 0, null)
     }
 }
 

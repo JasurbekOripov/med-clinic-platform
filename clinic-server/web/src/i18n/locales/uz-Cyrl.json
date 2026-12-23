@@ -1041,7 +1041,15 @@
     "amount": "Сумма",
     "note": "Изоҳ",
     "add": "Қўшиш",
-    "daysWorked": "{{days}}/{{of}} кун · {{amount}} дан"
+    "daysWorked": "{{days}}/{{of}} кун · {{amount}} дан",
+    "inpatientShare": "Стационар",
+    "bedDaysCount": "{{count}} кун",
+    "perDayShort": "кунига {{amount}}",
+    "addInpatient": "Стационар учун улуш (беморни юборган шифокорга, ҳар тўланган кун учун)",
+    "inpatientHint": "Қабулда шу шифокор танланган беморларнинг тўланган кунларидан.",
+    "inpatientPercentOption": "Кун нархидан фоиз (%)",
+    "perDayOption": "Ҳар кун учун сумма",
+    "perDay": "Ҳар бир кун учун"
   },
   "paymentMethod": {
     "CASH": "Нақд",
@@ -1458,7 +1466,10 @@
     "scanLabel": "Штрих-кодни сканерланг ёки рақамини ёзинг",
     "scanNotFound": "№{{no}} штрих-код бўйича таҳлил топилмади",
     "scanFound": "Штрих-код №{{no}}",
-    "sampleNo": "Намуна №{{no}}"
+    "sampleNo": "Намуна №{{no}}",
+    "labelOrientation": "Қоғоз ҳолати",
+    "labelOrientation_landscape": "Ётиқ (40×25)",
+    "labelOrientation_portrait": "Тик (25×40)"
   },
   "shift": {
     "closedTitle": "Смена очилмаган",
@@ -1638,7 +1649,12 @@
     "bedDayPrice": "Бир кунлик нарх",
     "bedDayPriceHint": "Бир караватга бир кун учун. Нархлар бўлимида хизмат қўшиш шарт эмас.",
     "pricePerDay": "кунига {{price}} сўм",
-    "paidUpTo": "Тўланган: {{count}} кун"
+    "paidUpTo": "Тўланган: {{count}} кун",
+    "doctor": "Юборган шифокор",
+    "doctorHint": "Стационар улуши шу шифокорга ҳисобланади. Бўш қолдириш мумкин.",
+    "noDoctor": "— Шифокорсиз —",
+    "formerDoctor": "Ишдан кетган шифокор",
+    "doctorSaved": "Шифокор сақланди"
   },
   "reports": {
     "title": "Ҳисоботлар",

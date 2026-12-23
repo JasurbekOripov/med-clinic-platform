@@ -29,3 +29,13 @@ interface DoctorPayRuleRepository {
     fun save(rule: DoctorPayRule)
     fun delete(staffId: UUID)
 }
+
+/**
+ * A doctor's pay for the bed-days of the stays they sent in (owner, 2026-12-23), separate from [DoctorPayRule]: a
+ * percentage of each paid bed-day, or a fixed sum per paid bed-day. Set by the Admin on the salary page.
+ */
+interface InpatientPayRuleRepository {
+    fun findAll(): List<DoctorPayRule>
+    fun save(rule: DoctorPayRule)
+    fun delete(staffId: UUID)
+}

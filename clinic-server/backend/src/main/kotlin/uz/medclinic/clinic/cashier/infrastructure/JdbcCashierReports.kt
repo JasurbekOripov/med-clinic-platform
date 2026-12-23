@@ -13,6 +13,7 @@ import uz.medclinic.platform.persistence.uuid
 import uz.medclinic.platform.persistence.uuidOrNull
 import java.time.Instant
 import java.time.LocalDate
+import java.util.UUID
 
 /**
  * Aggregations in SQL (periods can hold tens of thousands of payments). Days are Tashkent dates. Service and doctor
@@ -95,4 +96,19 @@ class JdbcCashierReports(private val jdbc: JdbcClient) : CashierReports {
         ).param("f", from.toDb()).param("t", to.toDb()).query { rs, _ ->
             DoctorIncome(rs.uuid("doctor_id"), rs.getString("doctor_name") ?: "", rs.getInt("cnt"), rs.getLong("net"))
         }.list()
+
+    override fun paidItems(from: Instant, to: Instant, itemIds: Collection<UUID>): Map<UUID, Long> {
+        if (itemIds.isEmpty()) return emptyMap()
+        return itemIds.chunked(1000).flatMap { chunk ->
+            jdbc.sql(
+                """
+                select l.visit_item_id, l.amount
+                from payment_line l
+                join payment p on p.id = l.payment_id
+                left join refund r on r.visit_item_id = l.visit_item_id
+                where p.created_at >= :f and p.created_at < :t and r.id is null and l.visit_item_id in (:ids)
+                """,
+            ).param("f", from.toDb()).param("t", to.toDb()).param("ids", chunk).query { rs, _ -> rs.uuid("visit_item_id") to rs.getLong("amount") }.list()
+        }.toMap()
+    }
 }

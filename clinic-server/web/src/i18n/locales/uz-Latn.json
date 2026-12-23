@@ -1041,7 +1041,15 @@
     "amount": "Summa",
     "note": "Izoh",
     "add": "Qoʻshish",
-    "daysWorked": "{{days}}/{{of}} kun · {{amount}} dan"
+    "daysWorked": "{{days}}/{{of}} kun · {{amount}} dan",
+    "inpatientShare": "Statsionar",
+    "bedDaysCount": "{{count}} kun",
+    "perDayShort": "kuniga {{amount}}",
+    "addInpatient": "Statsionar uchun ulush (bemorni yuborgan shifokorga, har toʻlangan kun uchun)",
+    "inpatientHint": "Qabulda shu shifokor tanlangan bemorlarning toʻlangan kunlaridan.",
+    "inpatientPercentOption": "Kun narxidan foiz (%)",
+    "perDayOption": "Har kun uchun summa",
+    "perDay": "Har bir kun uchun"
   },
   "paymentMethod": {
     "CASH": "Naqd",
@@ -1458,7 +1466,10 @@
     "scanLabel": "Shtrix-kodni skanerlang yoki raqamini yozing",
     "scanNotFound": "№{{no}} shtrix-kod boʻyicha tahlil topilmadi",
     "scanFound": "Shtrix-kod №{{no}}",
-    "sampleNo": "Namuna №{{no}}"
+    "sampleNo": "Namuna №{{no}}",
+    "labelOrientation": "Qogʻoz holati",
+    "labelOrientation_landscape": "Yotiq (40×25)",
+    "labelOrientation_portrait": "Tik (25×40)"
   },
   "shift": {
     "closedTitle": "Smena ochilmagan",
@@ -1638,7 +1649,12 @@
     "bedDayPrice": "Bir kunlik narx",
     "bedDayPriceHint": "Bir karavotga bir kun uchun. Narxlar boʻlimida xizmat qoʻshish shart emas.",
     "pricePerDay": "kuniga {{price}} soʻm",
-    "paidUpTo": "Toʻlangan: {{count}} kun"
+    "paidUpTo": "Toʻlangan: {{count}} kun",
+    "doctor": "Yuborgan shifokor",
+    "doctorHint": "Statsionar ulushi shu shifokorga hisoblanadi. Boʻsh qoldirish mumkin.",
+    "noDoctor": "— Shifokorsiz —",
+    "formerDoctor": "Ishdan ketgan shifokor",
+    "doctorSaved": "Shifokor saqlandi"
   },
   "reports": {
     "title": "Hisobotlar",

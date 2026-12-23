@@ -1,7 +1,17 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { SampleLabel } from "@/api/types";
-import { barcodeText, firstNameOf, labelKey, shortFullName, TubeLabel } from "./TubeLabel";
+import {
+  barcodeText,
+  firstNameOf,
+  labelKey,
+  labelPaper,
+  OrientedTubeLabel,
+  saveLabelOrientation,
+  savedLabelOrientation,
+  shortFullName,
+  TubeLabel,
+} from "./TubeLabel";
 
 const label: SampleLabel = {
   sampleNo: 100001, lastName: "Karimova", firstName: "dilnoza", fullName: "Karimova Dilnoza Aliyevna", cardNo: 12, sectionName: "Biokimyo", tubeName: "Zardob",
@@ -52,5 +62,20 @@ describe("tube label", () => {
     const { container } = render(<TubeLabel label={{ ...label, sectionName: null, tubeName: null, collectedAt: null }} />);
     expect(container.textContent).not.toContain("·");
     expect(container.textContent).toContain("100001");
+  });
+
+  it("prints on landscape paper by default, or turned onto portrait paper, and each computer remembers the choice", () => {
+    window.localStorage.clear();
+    expect(savedLabelOrientation()).toBe("landscape");
+    expect(labelPaper("landscape")).toBe("label");
+    saveLabelOrientation("portrait");
+    expect(savedLabelOrientation()).toBe("portrait");
+    expect(labelPaper("portrait")).toBe("labelPortrait");
+    const { container } = render(<OrientedTubeLabel label={label} orientation="portrait" />);
+    const page = container.querySelector<HTMLElement>("[data-orientation=portrait]")!;
+    expect(page.className).toContain("w-[25mm]");
+    expect((page.firstElementChild as HTMLElement).style.transform).toBe("translateX(25mm) rotate(90deg)");
+    expect(container.querySelector(".tube-label")).toBeTruthy();
+    window.localStorage.clear();
   });
 });

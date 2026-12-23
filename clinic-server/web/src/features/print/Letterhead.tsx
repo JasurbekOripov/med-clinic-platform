@@ -117,7 +117,7 @@ export function SignatureFooter({ role, name, signatureUrl, clinic, compact = fa
         </div>
       </div>
       <div className={cn(compact ? "mt-6" : "mt-8", "border-t border-neutral-300 pt-1.5 text-center font-sans text-[8pt] text-neutral-600")}>
-        {[clinic?.name, clinic?.phone && formatPhone(clinic.phone)].filter(Boolean).join(" · ")}
+        {[clinic?.name, clinic?.address, clinic?.phone && formatPhone(clinic.phone)].filter(Boolean).join(" · ")}
       </div>
     </footer>
   );

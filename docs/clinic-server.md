@@ -191,6 +191,8 @@ A web page cannot list printers itself; choosing printers once inside the progra
 printing without the dialog needs the **Print Agent** on PCs with printers (planned with the installer, M9).
 Receipts and room slips can be reprinted from the visit ("Cheklar", cashier and Reception); copies are marked **NUSXA**
 and every reprint is audited (`payment.reprinted`). No fiscal receipts for now (owner, 2026-11).
+Every A4 document (lab results, conclusions) prints the clinic's **address and phone** from Settings in the letterhead,
+and again in the footer line (owner, 2026-12-23). They print only once they are filled in under Sozlamalar.
 
 ## 11. M4 as built so far — laboratory forms
 
@@ -282,6 +284,9 @@ several forms or sections lists them (`GET /api/v1/lab/history?sampleNo=`).
 ASSUMPTION: 40 x 25 mm thermal labels, 203 dpi (checked: the barcode decodes at that resolution); the label printer and
 its size are not known yet; its driver needs the same paper size. Printing goes through the browser dialog until the
 Print Agent exists.
+**Paper orientation** (owner, 2026-12-23): the labels dialog offers "Yotiq (40×25)" or "Tik (25×40)", because the lab has
+label paper both ways. Portrait prints the same label turned a quarter turn clockwise onto a 25 x 40 mm page. Each
+computer remembers its own choice in the browser (`clinic.labelOrientation`), as each has its own printer and paper.
 
 Lab categories and prices (owner's decision, 2026-12-12: "reception sees Bioximiya, clicks it and sees ALT, AST"; the
 lab sets its own prices): every lab section is also a price-list group of the same name (V35 links existing sections,
@@ -432,6 +437,7 @@ free-text instructions, nurses add short notes.
 | Bed-days | ordinary services on the stay's visit → paid at the cashier, on receipts, refundable, in shift reports. Discharge counts the days used (noon rule): missing days are billed, unpaid extra days are cancelled (reason code `STAY_DISCHARGED`), paid extra days stay paid (Admin refunds if needed). |
 | Board | every ward with its beds; Reception and cashiers see all stays, medical staff only stays with a paid (or allowed) bed-day. |
 | Notes | doctors' instructions (`CONSULTATION_WRITE`), nurses' notes (`INPATIENT_WORK`), dated and signed, audited. |
+| Doctor | Reception may choose **the doctor who sent the patient in** at admission, or leave it empty (owner, 2026-12-23), and can set, change or clear it later, also after discharge (`PUT /stays/{id}/doctor`, audited `stay.doctor_changed`; `stay.doctor_id`, V41). Any active staff member with `CONSULTATION_WRITE` can be chosen. That doctor earns their **inpatient pay rule** on the stay's paid bed-days (§21). |
 
 ## 15. M7 as built — reports
 
@@ -532,9 +538,13 @@ Kept deliberately simple: one list of items (name, unit, minimum), each with a b
 - **Optional share of services**, ticked per person: a percentage of what patients paid for their services, or a sum per
   paid service. It is the same pay rule the doctors' report uses (`doctor_pay_rule`), so both always agree; refunded
   services do not count.
+- **Inpatient pay** (owner, 2026-12-23), separate from the share of services and set by the Admin per doctor
+  (`inpatient_pay_rule`, V42): a percentage of each paid bed-day, or a sum per paid bed-day, of the stays where
+  Reception chose that doctor as the one who sent the patient in (§14). Bed-days paid in the month count, refunded ones
+  do not; they are never counted as the doctor's services. Changing the stay's doctor moves its days to the new doctor.
 - **Per month**: bonuses (+), advances (−, already paid out) and fines (−). Advances and fines need a note. Entries
   are soft-deleted and audited with who/when.
-- **Sheet**: Pay = fixed (for the days worked) + share + bonuses − advances − fines; a negative total is shown as it is. Rows: all active
+- **Sheet**: Pay = fixed (for the days worked) + share + inpatient pay + bonuses − advances − fines; a negative total is shown as it is. Rows: all active
   staff (the vendor's account never), plus anyone who worked part of that month or still has money in it. Excel export in the
   Admin's language with a total row.
 - **Months**: only the current and the previous month can be changed; older months are history; future months do not

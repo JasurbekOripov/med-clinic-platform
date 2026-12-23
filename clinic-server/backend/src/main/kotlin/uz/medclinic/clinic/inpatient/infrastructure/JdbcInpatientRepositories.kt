@@ -78,13 +78,13 @@ class JdbcStayRepository(private val jdbc: JdbcClient, private val clinic: Clini
         try {
             jdbc.sql(
                 """
-                insert into stay (id, clinic_id, branch_id, patient_id, ward_id, bed_no, visit_id, service_id, status, admitted_at, admitted_by, billed_days, version)
-                values (:id, :clinicId, :branchId, :patientId, :wardId, :bedNo, :visitId, :serviceId, 'ADMITTED', :admittedAt, :admittedBy, :billedDays, 0)
+                insert into stay (id, clinic_id, branch_id, patient_id, ward_id, bed_no, visit_id, service_id, status, admitted_at, admitted_by, billed_days, doctor_id, version)
+                values (:id, :clinicId, :branchId, :patientId, :wardId, :bedNo, :visitId, :serviceId, 'ADMITTED', :admittedAt, :admittedBy, :billedDays, :doctorId, 0)
                 """,
             ).param("id", stay.id).param("clinicId", identity.clinicId).param("branchId", identity.branchId)
                 .param("patientId", stay.patientId).param("wardId", stay.wardId).param("bedNo", stay.bedNo).param("visitId", stay.visitId)
                 .param("serviceId", stay.serviceId)
-                .param("admittedAt", stay.admittedAt.toDb()).param("admittedBy", stay.admittedBy).param("billedDays", stay.billedDays).update()
+                .param("admittedAt", stay.admittedAt.toDb()).param("admittedBy", stay.admittedBy).param("billedDays", stay.billedDays).param("doctorId", stay.doctorId).update()
         } catch (_: DuplicateKeyException) {
             throw DomainException("stay.bed_or_patient_taken", DomainException.Kind.CONFLICT)
         }
@@ -97,12 +97,13 @@ class JdbcStayRepository(private val jdbc: JdbcClient, private val clinic: Clini
     override fun update(stay: Stay): Stay {
         val rows = jdbc.sql(
             """
-            update stay set status = :status, discharged_at = :dischargedAt, discharged_by = :dischargedBy, billed_days = :billedDays,
+            update stay set status = :status, discharged_at = :dischargedAt, discharged_by = :dischargedBy, billed_days = :billedDays, doctor_id = :doctorId,
                    version = version + 1
             where id = :id and version = :version
             """,
         ).param("id", stay.id).param("status", stay.status.name).param("dischargedAt", stay.dischargedAt.toDbOrNull())
-            .param("dischargedBy", stay.dischargedBy).param("billedDays", stay.billedDays).param("version", stay.version).update()
+            .param("dischargedBy", stay.dischargedBy).param("billedDays", stay.billedDays).param("doctorId", stay.doctorId)
+            .param("version", stay.version).update()
         requireVersionMatched(rows, "stay", stay.id)
         return stay.copy(version = stay.version + 1)
     }
@@ -130,6 +131,8 @@ class JdbcStayRepository(private val jdbc: JdbcClient, private val clinic: Clini
             StayNote(rs.uuid("id"), rs.uuid("stay_id"), NoteKind.valueOf(rs.getString("kind")), rs.uuid("author_id"), rs.getString("author_name"), rs.getString("text"), rs.instant("created_at"))
         }.list()
 
+    override fun withDoctor(): List<Stay> = jdbc.sql("select * from stay where doctor_id is not null").query(::map).list()
+
     private fun map(rs: ResultSet, @Suppress("UNUSED_PARAMETER") row: Int) = Stay(
         id = rs.uuid("id"),
         patientId = rs.uuid("patient_id"),
@@ -144,5 +147,6 @@ class JdbcStayRepository(private val jdbc: JdbcClient, private val clinic: Clini
         dischargedBy = rs.uuidOrNull("discharged_by"),
         billedDays = rs.getInt("billed_days"),
         version = rs.getInt("version"),
+        doctorId = rs.uuidOrNull("doctor_id"),
     )
 }

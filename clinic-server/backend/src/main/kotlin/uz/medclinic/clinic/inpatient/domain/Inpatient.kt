@@ -81,6 +81,11 @@ data class Stay(
     /** Bed-days added to the visit so far (paid or not). */
     val billedDays: Int,
     val version: Int,
+    /**
+     * The doctor who sent the patient in, chosen by Reception (owner, 2026-12-23); may be left empty. They earn their
+     * inpatient pay rule on the paid bed-days of this stay.
+     */
+    val doctorId: UUID? = null,
 ) {
     fun usedDays(now: Instant, zone: ZoneId): Int = BedDays.count(admittedAt, dischargedAt ?: now, zone)
 
@@ -89,6 +94,8 @@ data class Stay(
         if (n !in 1..60) throw ValidationException("days", "validation.range", mapOf("min" to 1, "max" to 60))
         return copy(billedDays = billedDays + n)
     }
+
+    fun withDoctor(doctor: UUID?): Stay = copy(doctorId = doctor)
 
     fun discharged(by: UUID, now: Instant, billedDays: Int): Stay {
         if (status != StayStatus.ADMITTED) throw DomainException("stay.discharged")
@@ -126,4 +133,7 @@ interface StayRepository {
     fun occupiedBeds(wardId: UUID): Set<Int>
     fun addNote(note: StayNote)
     fun notes(stayId: UUID): List<StayNote>
+
+    /** Every stay that has a doctor (for their inpatient pay). */
+    fun withDoctor(): List<Stay>
 }

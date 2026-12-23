@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient/stays/{id}/doctor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setDoctor"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conclusions/{id}": {
         parameters: {
             query?: never;
@@ -2462,6 +2478,10 @@ export interface components {
             shareKind?: "PERCENT" | "FIXED" | null;
             /** Format: int64 */
             shareValue?: number | null;
+            /** @enum {string|null} */
+            inpatientKind?: "PERCENT" | "FIXED" | null;
+            /** Format: int64 */
+            inpatientValue?: number | null;
         };
         PatientRequest: {
             lastName?: string | null;
@@ -2837,6 +2857,62 @@ export interface components {
             active: boolean;
             /** Format: int32 */
             version: number;
+        };
+        StayDoctorRequest: {
+            /** Format: uuid */
+            doctorId?: string | null;
+            /** Format: int32 */
+            version?: number | null;
+        };
+        StayNoteResponse: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "INSTRUCTION" | "NURSE_NOTE";
+            authorName: string;
+            text: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StayPatient: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            cardNo: number;
+            fullName: string;
+            gender: string;
+        };
+        StayResponse: {
+            /** Format: uuid */
+            id: string;
+            patient?: components["schemas"]["StayPatient"] | null;
+            /** Format: uuid */
+            wardId: string;
+            wardName?: string | null;
+            /** Format: int32 */
+            bedNo: number;
+            /** Format: uuid */
+            visitId: string;
+            /** @enum {string} */
+            status: "ADMITTED" | "DISCHARGED";
+            /** Format: date-time */
+            admittedAt: string;
+            /** Format: date-time */
+            dischargedAt?: string | null;
+            /** Format: int32 */
+            usedDays: number;
+            /** Format: int32 */
+            billedDays: number;
+            /** Format: int32 */
+            paidDays: number;
+            /** Format: int32 */
+            unpaidDays: number;
+            notes: components["schemas"]["StayNoteResponse"][];
+            /** Format: int32 */
+            version: number;
+            /** Format: uuid */
+            doctorId?: string | null;
+            doctorName?: string | null;
         };
         EditConclusionRequest: {
             title?: string | null;
@@ -3261,53 +3337,8 @@ export interface components {
             bedNo?: number | null;
             /** Format: int32 */
             days?: number | null;
-        };
-        StayNoteResponse: {
             /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "INSTRUCTION" | "NURSE_NOTE";
-            authorName: string;
-            text: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        StayPatient: {
-            /** Format: uuid */
-            id: string;
-            /** Format: int64 */
-            cardNo: number;
-            fullName: string;
-            gender: string;
-        };
-        StayResponse: {
-            /** Format: uuid */
-            id: string;
-            patient?: components["schemas"]["StayPatient"] | null;
-            /** Format: uuid */
-            wardId: string;
-            wardName?: string | null;
-            /** Format: int32 */
-            bedNo: number;
-            /** Format: uuid */
-            visitId: string;
-            /** @enum {string} */
-            status: "ADMITTED" | "DISCHARGED";
-            /** Format: date-time */
-            admittedAt: string;
-            /** Format: date-time */
-            dischargedAt?: string | null;
-            /** Format: int32 */
-            usedDays: number;
-            /** Format: int32 */
-            billedDays: number;
-            /** Format: int32 */
-            paidDays: number;
-            /** Format: int32 */
-            unpaidDays: number;
-            notes: components["schemas"]["StayNoteResponse"][];
-            /** Format: int32 */
-            version: number;
+            doctorId?: string | null;
         };
         NoteRequest: {
             /** @enum {string|null} */
@@ -3936,6 +3967,16 @@ export interface components {
             fine: number;
             /** Format: int64 */
             total: number;
+            /** Format: int32 */
+            inpatientDays: number;
+            /** Format: int64 */
+            inpatientNet: number;
+            /** @enum {string|null} */
+            inpatientKind?: "PERCENT" | "FIXED" | null;
+            /** Format: int64 */
+            inpatientValue?: number | null;
+            /** Format: int64 */
+            inpatientShare: number;
         };
         PageResponsePatientResponse: {
             items: components["schemas"]["PatientResponse"][];
@@ -5143,6 +5184,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WardResponse"];
+                };
+            };
+        };
+    };
+    setDoctor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StayDoctorRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StayResponse"];
                 };
             };
         };

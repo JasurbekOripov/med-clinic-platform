@@ -911,7 +911,12 @@ export function useInpatientActions() {
       onSuccess: done,
     }),
     admit: useMutation({
-      mutationFn: (b: { patientId: string; wardId: string; bedNo: number; days: number }) => http.post<Stay>("/api/v1/inpatient/stays", b),
+      mutationFn: (b: { patientId: string; wardId: string; bedNo: number; days: number; doctorId?: string | null }) => http.post<Stay>("/api/v1/inpatient/stays", b),
+      onSuccess: done,
+    }),
+    /** The doctor who sent the patient in (earns the inpatient pay); null clears it. */
+    setDoctor: useMutation({
+      mutationFn: ({ id, ...b }: { id: string; doctorId: string | null; version: number }) => http.put<Stay>(`/api/v1/inpatient/stays/${id}/doctor`, b),
       onSuccess: done,
     }),
     addDays: useMutation({
@@ -948,7 +953,7 @@ export function usePayrollActions() {
   const done = () => invalidate(["payroll"], ["reports"]);
   return {
     setPay: useMutation({
-      mutationFn: ({ staffId, ...body }: { staffId: string; monthly: number; shareKind?: PayKind; shareValue?: number }) =>
+      mutationFn: ({ staffId, ...body }: { staffId: string; monthly: number; shareKind?: PayKind; shareValue?: number; inpatientKind?: PayKind; inpatientValue?: number }) =>
         http.put<void>(`/api/v1/payroll/staff/${staffId}`, body),
       onSuccess: done,
     }),

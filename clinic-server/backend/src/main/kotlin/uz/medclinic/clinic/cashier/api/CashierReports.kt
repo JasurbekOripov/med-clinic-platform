@@ -37,4 +37,7 @@ interface CashierReports {
     fun byDay(from: Instant, to: Instant): List<DayMoney>
     fun byService(from: Instant, to: Instant): List<ServiceIncome>
     fun byDoctor(from: Instant, to: Instant): List<DoctorIncome>
+
+    /** What was paid for each of [itemIds] (visit item ids) in the period, leaving out services refunded later. */
+    fun paidItems(from: Instant, to: Instant, itemIds: Collection<UUID>): Map<UUID, Long>
 }

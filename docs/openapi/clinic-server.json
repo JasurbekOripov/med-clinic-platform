@@ -1243,6 +1243,43 @@
         }
       }
     },
+    "/api/v1/inpatient/stays/{id}/doctor" : {
+      "put" : {
+        "tags" : [ "inpatient-controller" ],
+        "operationId" : "setDoctor",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StayDoctorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/conclusions/{id}" : {
       "get" : {
         "tags" : [ "conclusion-controller" ],
@@ -6213,6 +6250,14 @@
           "shareValue" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
+          },
+          "inpatientKind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PERCENT", "FIXED" ]
+          },
+          "inpatientValue" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
           }
         }
       },
@@ -7248,6 +7293,140 @@
           }
         },
         "required" : [ "active", "beds", "id", "name", "price", "version" ]
+      },
+      "StayDoctorRequest" : {
+        "type" : "object",
+        "properties" : {
+          "doctorId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
+      "StayNoteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INSTRUCTION", "NURSE_NOTE" ]
+          },
+          "authorName" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "authorName", "createdAt", "id", "kind", "text" ]
+      },
+      "StayPatient" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cardNo" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "gender" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "cardNo", "fullName", "gender", "id" ]
+      },
+      "StayResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "patient" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/StayPatient"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "wardId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "wardName" : {
+            "type" : [ "string", "null" ]
+          },
+          "bedNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ADMITTED", "DISCHARGED" ]
+          },
+          "admittedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "dischargedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "usedDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "billedDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paidDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unpaidDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StayNoteResponse"
+            }
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doctorId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "doctorName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "admittedAt", "bedNo", "billedDays", "id", "notes", "paidDays", "status", "unpaidDays", "usedDays", "version", "visitId", "wardId" ]
       },
       "EditConclusionRequest" : {
         "type" : "object",
@@ -8421,122 +8600,12 @@
           "days" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "doctorId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
           }
         }
-      },
-      "StayNoteResponse" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "INSTRUCTION", "NURSE_NOTE" ]
-          },
-          "authorName" : {
-            "type" : "string"
-          },
-          "text" : {
-            "type" : "string"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        },
-        "required" : [ "authorName", "createdAt", "id", "kind", "text" ]
-      },
-      "StayPatient" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "cardNo" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "fullName" : {
-            "type" : "string"
-          },
-          "gender" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "cardNo", "fullName", "gender", "id" ]
-      },
-      "StayResponse" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "patient" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/StayPatient"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "wardId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "wardName" : {
-            "type" : [ "string", "null" ]
-          },
-          "bedNo" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "visitId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "ADMITTED", "DISCHARGED" ]
-          },
-          "admittedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "dischargedAt" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time"
-          },
-          "usedDays" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "billedDays" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "paidDays" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "unpaidDays" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "notes" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/StayNoteResponse"
-            }
-          },
-          "version" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "admittedAt", "bedNo", "billedDays", "id", "notes", "paidDays", "status", "unpaidDays", "usedDays", "version", "visitId", "wardId" ]
       },
       "NoteRequest" : {
         "type" : "object",
@@ -10167,9 +10236,29 @@
           "total" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "inpatientDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inpatientNet" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inpatientKind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PERCENT", "FIXED" ]
+          },
+          "inpatientValue" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "inpatientShare" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "advance", "agreed", "bonus", "daysInMonth", "daysWorked", "fine", "fullName", "monthly", "services", "servicesNet", "share", "staffId", "total" ]
+        "required" : [ "advance", "agreed", "bonus", "daysInMonth", "daysWorked", "fine", "fullName", "inpatientDays", "inpatientNet", "inpatientShare", "monthly", "services", "servicesNet", "share", "staffId", "total" ]
       },
       "PageResponsePatientResponse" : {
         "type" : "object",
