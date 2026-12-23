@@ -216,7 +216,12 @@
     "granted": "qoʻshilgan",
     "denied": "olib qoʻyilgan",
     "saveFirst": "Imzoni xodim saqlangandan keyin yuklash mumkin.",
-    "searchPlaceholder": "Ism, login yoki telefon"
+    "searchPlaceholder": "Ism, login yoki telefon",
+    "delete": "Oʻchirish",
+    "confirmDelete": "{{name}} oʻchirilsinmi?",
+    "confirmDeleteHint": "Xodim roʻyxatdan yoʻqoladi va tizimga kira olmaydi. Uning tarixi (tashriflar, xulosalar, maosh) saqlanadi. “{{login}}” loginini boshqa xodimga berish mumkin boʻladi.",
+    "deleted": "{{name}} oʻchirildi",
+    "loginChangeHint": "Loginni oʻzgartirsangiz, xodim keyingi safar yangi login bilan kiradi. Login takrorlanmasligi kerak."
   },
   "roles": {
     "title": "Rollar",
@@ -564,7 +569,9 @@
       "login_taken": "Bu login band.",
       "last_admin": "Kamida bitta faol administrator qolishi kerak.",
       "cannot_deactivate_self": "Oʻzingizni faolsizlantira olmaysiz.",
-      "use_change_password": "Oʻz hisobingiz uchun “Parolni oʻzgartirish”dan foydalaning."
+      "use_change_password": "Oʻz hisobingiz uchun “Parolni oʻzgartirish”dan foydalaning.",
+      "cannot_delete_self": "Oʻzingizni oʻchira olmaysiz.",
+      "cannot_delete_support": "Yetkazib beruvchining texnik yordam hisobini oʻchirib boʻlmaydi."
     },
     "role": {
       "system_locked": "Tizim rolini oʻzgartirib boʻlmaydi.",

@@ -94,7 +94,7 @@ export function StaffDialog({
           onSubmit={handleSubmit((v) => {
             const keep = (set: Set<string>) => (role?.system ? [] : [...set]);
             const body = {
-              login: staff ? undefined : v.login,
+              login: staff && v.login.trim().toLowerCase() === staff.login ? undefined : v.login,
               password: staff ? undefined : v.password,
               fullName: v.fullName,
               position: v.position || null,
@@ -119,11 +119,9 @@ export function StaffDialog({
           <Field label={t("staff.fullName")} error={required("fullName")} className="sm:col-span-2">
             <Input autoFocus {...register("fullName", { required: true })} />
           </Field>
-          {!staff && (
-            <Field label={t("staff.login")} hint={t("staff.loginHint")} error={server.login ?? (formState.errors.login && t("errors.validation.login_format"))}>
-              <Input autoCapitalize="none" spellCheck={false} {...register("login", { required: true, pattern: /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,49}$/ })} />
-            </Field>
-          )}
+          <Field label={t("staff.login")} hint={staff ? t("staff.loginChangeHint") : t("staff.loginHint")} error={server.login ?? (formState.errors.login && t("errors.validation.login_format"))}>
+            <Input autoCapitalize="none" spellCheck={false} {...register("login", { required: true, pattern: /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,49}$/ })} />
+          </Field>
           {!staff && (
             <>
               <Field

@@ -128,14 +128,17 @@ class StaffService(
         return member
     }
 
+    /** [login] null keeps the current one; a new login must be free among accounts that are not deleted. */
     @Transactional
-    fun update(id: UUID, version: Int, command: StaffCommand): StaffMember {
+    fun update(id: UUID, version: Int, command: StaffCommand, login: String? = null): StaffMember {
         val current = load(id, version)
+        val newLogin = login?.let { StaffLogin.validate(it) } ?: current.login
         val currentRole = roles.findById(current.roleId) ?: throw NotFoundException("role", current.roleId)
         val newRole = if (command.roleId == current.roleId) currentRole else assignableRole(command.roleId)
         if (currentRole.template == RoleTemplate.ADMIN && newRole.template != RoleTemplate.ADMIN) ensureAnotherAdmin(current)
         val updated = staff.update(
             current.copy(
+                login = newLogin,
                 roleId = newRole.id,
                 profile = StaffProfile.of(command.fullName, command.position, command.phone),
                 granted = if (newRole.system) emptySet() else parsePermissions(command.granted, "granted"),
@@ -145,8 +148,27 @@ class StaffService(
         )
         audit.record(AuditEvent("staff.updated", ENTITY, id, before = StaffSnapshot(current), after = StaffSnapshot(updated)))
         val rightsChanged = current.roleId != updated.roleId || current.granted != updated.granted || current.denied != updated.denied
-        if (rightsChanged) sessions.terminateAll(id)
+        // A renamed login signs that person out, so they sign in again with the new one (the Admin editing their own
+        // login stays signed in).
+        if (rightsChanged || (newLogin != current.login && id != CurrentActor.staffId())) sessions.terminateAll(id)
         return updated
+    }
+
+    /**
+     * Owner's decision (2026-12): the Admin may delete an account. A soft delete: the person is deactivated and hidden,
+     * their history stays, and the login becomes free. Not oneself, not the last Admin, not the vendor's support account.
+     */
+    @Transactional
+    fun delete(id: UUID, version: Int) {
+        val current = load(id, version)
+        if (id == CurrentActor.staffId()) throw DomainException("staff.cannot_delete_self")
+        val template = roles.findById(current.roleId)?.template
+        if (template == RoleTemplate.VENDOR_SUPPORT) throw DomainException("staff.cannot_delete_support")
+        if (template == RoleTemplate.ADMIN) ensureAnotherAdmin(current)
+        val now = clock.instant()
+        staff.update(current.copy(active = false, deletedAt = now, updatedAt = now))
+        audit.record(AuditEvent("staff.deleted", ENTITY, id, before = StaffSnapshot(current)))
+        sessions.terminateAll(id)
     }
 
     @Transactional
@@ -242,6 +264,7 @@ class StaffService(
 
     private fun load(id: UUID, version: Int): StaffMember {
         val member = get(id)
+        if (member.deletedAt != null) throw NotFoundException(ENTITY, id)
         if (member.version != version) throw VersionConflictException(ENTITY, id)
         return member
     }

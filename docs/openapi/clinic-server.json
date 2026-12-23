@@ -194,6 +194,32 @@
             }
           }
         }
+      },
+      "delete" : {
+        "tags" : [ "staff-controller" ],
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "version",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
       }
     },
     "/api/v1/staff/{id}/signature" : {
@@ -411,7 +437,7 @@
       },
       "delete" : {
         "tags" : [ "role-controller" ],
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -573,7 +599,7 @@
       },
       "delete" : {
         "tags" : [ "queue-controller" ],
-        "operationId" : "delete_2",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -691,7 +717,7 @@
       },
       "delete" : {
         "tags" : [ "patient-controller" ],
-        "operationId" : "delete_3",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -916,7 +942,7 @@
       },
       "delete" : {
         "tags" : [ "lab-tube-type-controller" ],
-        "operationId" : "delete_4",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1004,7 +1030,7 @@
       },
       "delete" : {
         "tags" : [ "lab-template-controller" ],
-        "operationId" : "delete_5",
+        "operationId" : "delete_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1104,7 +1130,7 @@
       },
       "delete" : {
         "tags" : [ "lab-section-controller" ],
-        "operationId" : "delete_6",
+        "operationId" : "delete_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1786,7 +1812,7 @@
       },
       "delete" : {
         "tags" : [ "agent-controller" ],
-        "operationId" : "delete_7",
+        "operationId" : "delete_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -10168,11 +10194,11 @@
             "type" : "integer",
             "format" : "int64"
           },
-          "income" : {
+          "net" : {
             "type" : "integer",
             "format" : "int64"
           },
-          "net" : {
+          "income" : {
             "type" : "integer",
             "format" : "int64"
           }

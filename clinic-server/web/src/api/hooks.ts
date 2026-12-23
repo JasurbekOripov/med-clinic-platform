@@ -292,8 +292,8 @@ export function useSaveStaff() {
 export function useStaffAction() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, action, version }: { id: string; action: "activate" | "deactivate"; version: number }) =>
-      http.post<Staff>(`/api/v1/staff/${id}/${action}`, { version }),
+    mutationFn: ({ id, action, version }: { id: string; action: "activate" | "deactivate" | "delete"; version: number }): Promise<Staff | undefined> =>
+      action === "delete" ? http.delete(`/api/v1/staff/${id}?version=${version}`).then(() => undefined) : http.post<Staff>(`/api/v1/staff/${id}/${action}`, { version }),
     onSuccess: () => invalidate(["staff"], ["roles"]),
   });
 }

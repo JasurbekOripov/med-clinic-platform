@@ -1,4 +1,4 @@
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -17,7 +17,7 @@ import { roleText } from "@/features/roles/RoleLabel";
 import { SetPasswordDialog } from "./SetPasswordDialog";
 import { StaffDialog } from "./StaffDialog";
 
-type Pending = { staff: Staff; action: "activate" | "deactivate" };
+type Pending = { staff: Staff; action: "activate" | "deactivate" | "delete" };
 
 export function StaffPage() {
   const { t } = useTranslation();
@@ -140,6 +140,18 @@ export function StaffPage() {
                                   {t("staff.activate")}
                                 </Button>
                               ))}
+                            {!self && role?.template !== "VENDOR_SUPPORT" && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-danger"
+                                onClick={() => setPending({ staff: s, action: "delete" })}
+                                aria-label={t("staff.delete")}
+                                title={t("staff.delete")}
+                              >
+                                <Trash2 />
+                              </Button>
+                            )}
                           </div>
                         </Td>
                       )}
@@ -167,15 +179,18 @@ export function StaffPage() {
           pending
             ? pending.action === "deactivate"
               ? t("staff.confirmDeactivate", { name: pending.staff.fullName })
-              : t("staff.activate")
+              : pending.action === "delete"
+                ? t("staff.confirmDelete", { name: pending.staff.fullName })
+                : t("staff.activate")
             : ""
         }
+        description={pending?.action === "delete" ? t("staff.confirmDeleteHint", { login: pending.staff.login }) : undefined}
         confirmLabel={pending ? t(`staff.${pending.action}`) : ""}
         danger={pending?.action !== "activate"}
         onConfirm={async () => {
           if (!pending) return;
           await action.mutateAsync({ id: pending.staff.id, action: pending.action, version: pending.staff.version });
-          toast.success(t("common.saved"));
+          toast.success(pending.action === "delete" ? t("staff.deleted", { name: pending.staff.fullName }) : t("common.saved"));
         }}
       />
       <SetPasswordDialog staff={passwordFor} onClose={() => setPasswordFor(null)} />

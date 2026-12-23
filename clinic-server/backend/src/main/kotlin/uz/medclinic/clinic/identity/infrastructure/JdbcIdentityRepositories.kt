@@ -123,10 +123,10 @@ class JdbcStaffRepository(private val jdbc: JdbcClient, private val clinic: Clin
 
     override fun findById(id: UUID): StaffMember? = one("select $COLUMNS from staff where id = :v", id)
 
-    override fun findByLogin(login: String): StaffMember? = one("select $COLUMNS from staff where lower(login) = lower(:v)", login)
+    override fun findByLogin(login: String): StaffMember? = one("select $COLUMNS from staff where lower(login) = lower(:v) and deleted_at is null", login)
 
     override fun search(filter: StaffFilter, page: PageQuery): Page<StaffMember> {
-        val conditions = mutableListOf("(:includeInactive or active)")
+        val conditions = mutableListOf("deleted_at is null", "(:includeInactive or active)")
         val params = mutableMapOf<String, Any?>("includeInactive" to filter.includeInactive)
         filter.roleId?.let { conditions += "role_id = :roleId"; params["roleId"] = it }
         filter.query?.let { q ->
@@ -151,12 +151,18 @@ class JdbcStaffRepository(private val jdbc: JdbcClient, private val clinic: Clin
         val rows = jdbc.sql(
             """
             update staff
-            set role_id = :roleId, full_name = :fullName, position = :position, phone = :phone, password_hash = :passwordHash,
+            set role_id = :roleId, login = :login, full_name = :fullName, position = :position, phone = :phone, password_hash = :passwordHash,
                 active = :active, must_change_password = :mustChangePassword, password_changed_at = :passwordChangedAt,
-                granted = :granted, denied = :denied, updated_at = :updatedAt, version = version + 1
+                granted = :granted, denied = :denied, updated_at = :updatedAt, deleted_at = :deletedAt, version = version + 1
             where id = :id and version = :version
             """,
-        ).params(params(staff)).param("version", staff.version).update()
+        ).params(params(staff)).param("version", staff.version).param("deletedAt", staff.deletedAt?.toDb()).let {
+            try {
+                it.update()
+            } catch (_: DuplicateKeyException) {
+                throw DomainException("staff.login_taken", DomainException.Kind.CONFLICT, mapOf("login" to staff.login))
+            }
+        }
         requireVersionMatched(rows, "staff", staff.id)
         return staff.copy(version = staff.version + 1)
     }
@@ -178,7 +184,7 @@ class JdbcStaffRepository(private val jdbc: JdbcClient, private val clinic: Clin
             .param("t", template.name).query(Long::class.java).single()
 
     override fun idsWithRole(roleId: UUID): List<UUID> =
-        jdbc.sql("select id from staff where role_id = :id").param("id", roleId).query { rs, _ -> rs.uuid("id") }.list()
+        jdbc.sql("select id from staff where role_id = :id and deleted_at is null").param("id", roleId).query { rs, _ -> rs.uuid("id") }.list()
 
     override fun activeWith(permission: Permission): List<Pair<UUID, String>> =
         jdbc.sql(
@@ -265,11 +271,12 @@ class JdbcStaffRepository(private val jdbc: JdbcClient, private val clinic: Clin
         createdAt = rs.instant("created_at"),
         updatedAt = rs.instant("updated_at"),
         version = rs.getInt("version"),
+        deletedAt = rs.instantOrNull("deleted_at"),
     )
 
     private companion object {
         /** Never selects the signature bytes in lists. */
         const val COLUMNS = "id, role_id, login, full_name, position, phone, password_hash, active, must_change_password, " +
-            "password_changed_at, last_login_at, granted, denied, signature is not null as has_signature, created_at, updated_at, version"
+            "password_changed_at, last_login_at, granted, denied, signature is not null as has_signature, created_at, updated_at, version, deleted_at"
     }
 }

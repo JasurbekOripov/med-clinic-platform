@@ -110,7 +110,7 @@ Later milestones (M2–M9) follow the original plan; their module-specific quest
 
 | Module (`clinic-server/backend`) | Contents |
 |---|---|
-| `identity` | role templates per clinic (Admin, Vendor support locked), custom roles, per-person granted/denied permissions, staff (never deleted), signatures, sessions (`CSESSION`), throttled login, last-Admin rule, license user limit (vendor account not counted) |
+| `identity` | role templates per clinic (Admin, Vendor support locked), custom roles, per-person granted/denied permissions, staff (Admin may change a login, unique among accounts not deleted; deactivate or soft-delete, the row is never removed), signatures, sessions (`CSESSION`), throttled login, last-Admin rule, license user limit (vendor account not counted) |
 | `settings` | clinic profile, logo, letterhead and receipt texts, working hours, idle lock minutes; public subset for the login page |
 | `audit` | append-only, rows carry `clinic_id`/`branch_id` from `ClinicContext` |
 | `vendorlink` | first-run setup (pair → first Admin), AES-GCM encrypted device token, heartbeat every minute (technical data only), automatic renewal/revocation, offline verification against build-time keys (`license/keyring.properties`), grace banner then stop, clock rollback guard (vendor time resets it), `.lic` upload |
@@ -542,8 +542,12 @@ Kept deliberately simple: one list of items (name, unit, minimum), each with a b
   from the registration date and stopping on deactivation; re-activation starts a new period. Employment periods are
   kept in `staff_employment` by a trigger on `staff`, so they cannot drift from the staff record. The sheet shows
   "days/days in month" under the amount when it is not a full month.
-- **Resigned staff are deactivated, never deleted**: a database trigger refuses `DELETE` on `staff` and
-  `staff_employment`, so their name stays on visits, payments, audit and salary history.
+- **Resigned staff are deactivated or soft-deleted, never removed**: a database trigger refuses `DELETE` on `staff` and
+  `staff_employment`, so their name stays on visits, payments, audit and salary history. The Admin's "Delete"
+  (`DELETE /api/v1/staff/{id}?version=`, not oneself, not the last Admin, not the vendor's support account) sets
+  `deleted_at` and deactivates: the account leaves the staff list, cannot sign in, and its login becomes free for someone
+  new. The Admin may also change anyone's login (`PUT /api/v1/staff/{id}` with `login`); the person is signed out and
+  signs in with the new one.
 - **Optional share of services**, ticked per person: a percentage of what patients paid for their services, or a sum per
   paid service. It is the same pay rule the doctors' report uses (`doctor_pay_rule`), so both always agree; refunded
   services do not count.

@@ -328,6 +328,52 @@ class IdentityApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `admin changes a login - still unique, the person signs in with the new one`() {
+        val admin = createStaff()
+        val doctor = createStaff("doctor", RoleTemplate.DOCTOR)
+        createStaff("nurse", RoleTemplate.NURSE)
+        val oldSession = login("doctor")
+        val body = { login: String, version: Int ->
+            """{"login":"$login","fullName":"Doktor","roleId":"${roleId(RoleTemplate.DOCTOR)}","version":$version}"""
+        }
+
+        mockMvc.put("/api/v1/staff/${doctor.id}") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = body("NURSE", 0)
+        }.andExpect { jsonPath("$.code") { value("staff.login_taken") } }
+        mockMvc.put("/api/v1/staff/${doctor.id}") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = body("a", 0)
+        }.andExpect { jsonPath("$.fieldErrors[0].code") { value("validation.login_format") } }
+        mockMvc.put("/api/v1/staff/${doctor.id}") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = body("Dr.Aliyev", 0)
+        }.andExpect { jsonPath("$.login") { value("dr.aliyev") } }
+
+        mockMvc.get("/api/v1/auth/me") { with(oldSession.apply()) }.andExpect { status { isUnauthorized() } }
+        mockMvc.get("/api/v1/patients") { with(login("dr.aliyev").apply()) }.andExpect { status { isOk() } }
+        assertThat(staffRepository.findByLogin("doctor")).isNull()
+    }
+
+    @Test
+    fun `admin deletes an account - a soft delete that hides it, ends its sessions and frees the login`() {
+        val admin = createStaff()
+        val doctor = createStaff("doctor", RoleTemplate.DOCTOR)
+        val session = login("doctor")
+
+        mockMvc.delete("/api/v1/staff/${admin.id}?version=0") { with(asStaff(admin)) }
+            .andExpect { jsonPath("$.code") { value("staff.cannot_delete_self") } }
+        mockMvc.delete("/api/v1/staff/${doctor.id}?version=0") { with(asStaff(admin)) }.andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/auth/me") { with(session.apply()) }.andExpect { status { isUnauthorized() } }
+        mockMvc.get("/api/v1/staff?includeInactive=true") { with(asStaff(admin)) }.andExpect { jsonPath("$.totalItems") { value(1) } }
+        mockMvc.post("/api/v1/staff/${doctor.id}/activate") {
+            with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON; content = """{"version":1}"""
+        }.andExpect { status { isNotFound() } }
+        assertThat(jdbc.sql("select active from staff where id = :id").param("id", doctor.id).query(Boolean::class.java).single()).isFalse()
+        assertThat(jdbc.sql("select count(*) from audit_log where action = 'staff.deleted'").query(Long::class.java).single()).isEqualTo(1)
+
+        createVia(login = "doctor", template = RoleTemplate.DOCTOR).andExpect { status { isCreated() } }
+    }
+
+    @Test
     fun `resigned staff are kept - the database refuses to delete staff or their work history`() {
         val member = createStaff("leaver", RoleTemplate.NURSE)
         val admin = createStaff()

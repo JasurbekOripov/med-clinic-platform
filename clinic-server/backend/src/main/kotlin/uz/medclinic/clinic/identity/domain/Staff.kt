@@ -27,7 +27,10 @@ data class StaffProfile(val fullName: String, val position: String?, val phone: 
     }
 }
 
-/** A clinic employee. Never deleted, only deactivated (history must keep their name). */
+/**
+ * A clinic employee. The row is never removed (history must keep their name): the Admin deactivates or soft-deletes it.
+ * A deleted account is hidden, cannot sign in, and its login may be reused.
+ */
 data class StaffMember(
     val id: UUID,
     val roleId: UUID,
@@ -44,6 +47,7 @@ data class StaffMember(
     val createdAt: Instant,
     val updatedAt: Instant,
     val version: Int,
+    val deletedAt: Instant? = null,
 ) {
     /** Role permissions plus individual grants minus individual denials (system roles ignore overrides). */
     fun effectivePermissions(role: Role): Set<Permission> =

@@ -56,6 +56,7 @@ data class StaffResponse(
 }
 
 data class StaffRequest(
+    /** Required when creating; when editing, a new login (null keeps the current one). */
     @field:Size(max = 50) val login: String? = null,
     /** Only when creating: the password the Admin chose (the staff member is not forced to change it). */
     @field:Size(max = 200) val password: String? = null,
@@ -103,7 +104,13 @@ class StaffController(private val staff: StaffService) {
     @PutMapping("/{id}")
     @PreAuthorize(Permissions.HAS_STAFF_MANAGE)
     fun update(@PathVariable id: UUID, @Valid @RequestBody body: StaffRequest) =
-        StaffResponse(staff.update(id, body.version ?: throw ValidationException("version", "validation.not_null"), body.command()))
+        StaffResponse(staff.update(id, body.version ?: throw ValidationException("version", "validation.not_null"), body.command(), body.login))
+
+    /** Soft delete: the person is hidden and cannot sign in; their history stays. */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize(Permissions.HAS_STAFF_MANAGE)
+    fun delete(@PathVariable id: UUID, @RequestParam version: Int) = staff.delete(id, version)
 
     @PostMapping("/{id}/deactivate")
     @PreAuthorize(Permissions.HAS_STAFF_MANAGE)
