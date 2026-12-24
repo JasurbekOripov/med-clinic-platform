@@ -38,14 +38,14 @@ class JdbcSettingsRepository(private val jdbc: JdbcClient, private val mapper: J
             update clinic_settings
             set name = :name, legal_name = :legalName, address = :address, phone = :phone, letterhead = :letterhead,
                 receipt_header = :receiptHeader, receipt_footer = :receiptFooter, working_hours = cast(:hours as jsonb),
-                idle_lock_minutes = :idle, updated_at = :at, version = version + 1
+                idle_lock_minutes = :idle, map_url = :mapUrl, updated_at = :at, version = version + 1
             where id = 1 and version = :version
             """,
         )
             .param("name", edit.name).param("legalName", edit.legalName).param("address", edit.address)
             .param("phone", edit.phone?.e164).param("letterhead", edit.letterhead).param("receiptHeader", edit.receiptHeader)
             .param("receiptFooter", edit.receiptFooter).param("hours", mapper.writeValueAsString(edit.workingHours))
-            .param("idle", edit.idleLockMinutes).param("at", at.toDb()).param("version", expectedVersion)
+            .param("idle", edit.idleLockMinutes).param("mapUrl", edit.mapUrl).param("at", at.toDb()).param("version", expectedVersion)
             .update()
         requireVersionMatched(rows, "settings", SETTINGS_ID)
     }
@@ -72,6 +72,7 @@ class JdbcSettingsRepository(private val jdbc: JdbcClient, private val mapper: J
         hasLogo = rs.getBoolean("has_logo"),
         updatedAt = rs.instant("updated_at"),
         version = rs.getInt("version"),
+        mapUrl = rs.getString("map_url"),
     )
 
     private companion object {

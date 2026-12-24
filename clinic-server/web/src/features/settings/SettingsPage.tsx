@@ -21,6 +21,7 @@ interface Values {
   letterhead: string;
   receiptHeader: string;
   receiptFooter: string;
+  mapUrl: string;
   idleLockMinutes: number;
   hours: { closed: boolean; opensAt: string; closesAt: string }[];
 }
@@ -36,6 +37,7 @@ function toValues(s: Settings): Values {
     letterhead: s.letterhead ?? "",
     receiptHeader: s.receiptHeader ?? "",
     receiptFooter: s.receiptFooter ?? "",
+    mapUrl: s.mapUrl ?? "",
     idleLockMinutes: s.idleLockMinutes,
     hours: DAYS.map((day) => {
       const d = s.workingHours.find((w) => w.day === day);
@@ -78,6 +80,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
             letterhead: v.letterhead || null,
             receiptHeader: v.receiptHeader || null,
             receiptFooter: v.receiptFooter || null,
+            mapUrl: v.mapUrl.trim() || null,
             idleLockMinutes: Number(v.idleLockMinutes),
             workingHours: DAYS.map((day, i): WorkingDay => {
               const h = v.hours[i]!;
@@ -120,6 +123,9 @@ function SettingsForm({ settings }: { settings: Settings }) {
               <Textarea rows={3} {...register("receiptFooter")} />
             </Field>
           </div>
+          <Field label={t("settings.mapUrl")} hint={t("settings.mapUrlHint")} optional error={server.mapUrl}>
+            <Input type="url" inputMode="url" spellCheck={false} placeholder="https://yandex.uz/maps/..." {...register("mapUrl")} />
+          </Field>
         </div>
       </Section>
 

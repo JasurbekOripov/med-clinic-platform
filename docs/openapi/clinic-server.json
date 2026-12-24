@@ -5887,6 +5887,10 @@
           "version" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "dayNo" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
         "required" : [ "createdAt", "id", "items", "paid", "patientId", "total", "unpaid", "version", "visitNo" ]
@@ -6117,6 +6121,11 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "mapUrl" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "minLength" : 0
+          },
           "version" : {
             "type" : [ "integer", "null" ],
             "format" : "int32",
@@ -6189,6 +6198,9 @@
           "version" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "mapUrl" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "hasLogo", "idleLockMinutes", "name", "updatedAt", "version", "workingHours" ]
@@ -9780,6 +9792,9 @@
           },
           "hasLogo" : {
             "type" : "boolean"
+          },
+          "mapUrl" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "hasLogo", "name" ]
@@ -10851,13 +10866,13 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
           "token" : {
             "type" : "string"
           },
           "parameterName" : {
-            "type" : "string"
-          },
-          "headerName" : {
             "type" : "string"
           }
         },

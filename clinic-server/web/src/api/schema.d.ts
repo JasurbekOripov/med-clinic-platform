@@ -2348,6 +2348,8 @@ export interface components {
             createdAt: string;
             /** Format: int32 */
             version: number;
+            /** Format: int32 */
+            dayNo?: number | null;
         };
         StockItemRequest: {
             name?: string | null;
@@ -2417,6 +2419,7 @@ export interface components {
             workingHours?: components["schemas"]["WorkingDay"][] | null;
             /** Format: int32 */
             idleLockMinutes?: number | null;
+            mapUrl?: string | null;
             /** Format: int32 */
             version?: number | null;
         };
@@ -2445,6 +2448,7 @@ export interface components {
             updatedAt: string;
             /** Format: int32 */
             version: number;
+            mapUrl?: string | null;
         };
         RoleRequest: {
             name?: string | null;
@@ -3760,6 +3764,7 @@ export interface components {
             receiptHeader?: string | null;
             receiptFooter?: string | null;
             hasLogo: boolean;
+            mapUrl?: string | null;
         };
         AgentReferral: {
             /** Format: uuid */
@@ -4187,8 +4192,8 @@ export interface components {
             stale: boolean;
         };
         CsrfToken: {
-            token: string;
             headerName: string;
+            token: string;
             parameterName: string;
         };
         CsrfResponse: {

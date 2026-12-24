@@ -1,4 +1,5 @@
 import JsBarcode from "jsbarcode";
+import QRCode from "qrcode";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { formatDateTime, formatPhone } from "@medclinic/web-ui/lib/format";
@@ -9,7 +10,8 @@ import type { Patient, PrintSettings, TicketSlip, Visit } from "@/api/types";
  * 80 mm check Reception prints after registration: the services, the amount to pay and the queue number of every
  * room. The patient takes it to the cashier, who signs it by hand when the money is taken (the cashier prints nothing).
  * Owner (2026-12-24): the check was too small to read; large type, roomy lines, the visit number as a barcode and blank
- * paper at the end make it a proper, longer check.
+ * paper at the end make it a proper, longer check. It also shows the visit's number of the day and, when the Admin set
+ * the clinic's map link, a QR code the patient scans to find the clinic next time.
  */
 export function VisitCheck({ visit, patient, slips, clinic }: {
   visit: Visit;
@@ -28,6 +30,12 @@ export function VisitCheck({ visit, patient, slips, clinic }: {
         {clinic?.address && <div>{clinic.address}</div>}
         {clinic?.phone && <div>{formatPhone(clinic.phone)}</div>}
         <div className="mt-2 text-[16px] font-bold uppercase">{t("receipt.registration")}</div>
+        {visit.dayNo != null && (
+          <div className="mx-auto mt-3 w-fit border-2 border-black px-4 py-1">
+            <div className="text-[12px] uppercase">{t("receipt.dayNo")}</div>
+            <div className="text-[34px] font-bold leading-none">{visit.dayNo}</div>
+          </div>
+        )}
       </div>
       <Rule />
       <Row left={`${t("receipt.visit")} № ${visit.visitNo}`} right={formatDateTime(visit.createdAt)} />
@@ -70,6 +78,12 @@ export function VisitCheck({ visit, patient, slips, clinic }: {
           <div className="whitespace-pre-line text-center">{clinic.receiptFooter}</div>
         </>
       )}
+      {clinic?.mapUrl && (
+        <>
+          <Rule />
+          <MapQr url={clinic.mapUrl} />
+        </>
+      )}
       <Rule />
       <VisitBarcode visitNo={visit.visitNo} />
       <div className="mt-2 text-center text-[12px]">{formatDateTime(new Date().toISOString())}</div>
@@ -104,6 +118,29 @@ function VisitBarcode({ visitNo }: { visitNo: number }) {
     <div className="text-center">
       <svg ref={svg} role="img" aria-label={String(visitNo)} className="mx-auto block" />
       <div className="mt-1 tracking-widest">№ {visitNo}</div>
+    </div>
+  );
+}
+
+/** The clinic's map link as a QR code with a caption: the patient scans it with a phone camera. */
+function MapQr({ url }: { url: string }) {
+  const { t } = useTranslation();
+  const [svg, setSvg] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let live = true;
+    QRCode.toString(url, { type: "svg", margin: 0, errorCorrectionLevel: "M" })
+      .then((s) => live && setSvg(s))
+      .catch(() => live && setSvg(null));
+    return () => {
+      live = false;
+    };
+  }, [url]);
+  if (!svg) return null;
+  return (
+    <div className="text-center" data-testid="map-qr">
+      <div className="mx-auto size-[34mm] [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className="mt-2 font-bold">{t("receipt.mapQr")}</div>
+      <div className="text-[12px]">{t("receipt.mapQrHint")}</div>
     </div>
   );
 }

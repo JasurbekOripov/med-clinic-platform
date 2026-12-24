@@ -80,6 +80,8 @@ data class Visit(
     val createdAt: Instant,
     val updatedAt: Instant,
     val version: Int,
+    /** Number of the visit within its day (Tashkent time), from 1; printed on the reception check. */
+    val dayNo: Int? = null,
 ) {
     /** Services the patient still gets: not cancelled and not refunded. */
     val activeItems: List<VisitItem> get() = items.filter { it.status != ItemStatus.CANCELLED && it.status != ItemStatus.REFUNDED }

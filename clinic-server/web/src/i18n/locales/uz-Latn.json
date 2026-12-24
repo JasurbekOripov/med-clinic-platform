@@ -308,7 +308,9 @@
     "idleLockHint": "Shuncha vaqt harakatsizlikdan keyin ekran qulflanadi, shunda boshqa odam sizning nomingizdan ishlay olmaydi.",
     "closed": "Dam olish",
     "opensAt": "Ochiladi",
-    "closesAt": "Yopiladi"
+    "closesAt": "Yopiladi",
+    "mapUrl": "Xaritadagi manzil havolasi",
+    "mapUrlHint": "Yandex yoki Google xaritadan klinika joyining havolasi. Roʻyxatga olish chekida QR-kod boʻlib chiqadi."
   },
   "day": {
     "MONDAY": "Dushanba",
@@ -648,7 +650,8 @@
       "birth_date_future": "Sana kelajakda boʻlishi mumkin emas",
       "birth_date_too_old": "Sanani tekshiring",
       "service_code": "Faqat lotin harflari, raqamlar, nuqta va chiziqcha",
-      "queue_prefix": "1–2 ta lotin harfi"
+      "queue_prefix": "1–2 ta lotin harfi",
+      "url": "Havola http:// yoki https:// bilan boshlanishi va boʻsh joysiz boʻlishi kerak."
     },
     "patient": {
       "possible_duplicate": "Bu bemor allaqachon roʻyxatda boʻlishi mumkin.",
@@ -1158,7 +1161,10 @@
     "registration": "ROʻYXATGA OLISH CHEKI",
     "alreadyPaid": "toʻlangan",
     "toPay": "TOʻLANADI",
-    "cashierSign": "Kassir imzosi: ____________"
+    "cashierSign": "Kassir imzosi: ____________",
+    "dayNo": "Bugungi tartib raqami",
+    "mapQr": "Bizning manzil",
+    "mapQrHint": "Telefon kamerasi bilan skanerlang"
   },
   "queues": {
     "title": "Navbat",

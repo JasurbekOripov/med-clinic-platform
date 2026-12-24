@@ -39,10 +39,11 @@ data class SettingsResponse(
     val hasLogo: Boolean,
     val updatedAt: Instant,
     val version: Int,
+    val mapUrl: String?,
 ) {
     constructor(s: ClinicSettings) : this(
         s.name, s.legalName, s.address, s.phone?.e164, s.letterhead, s.receiptHeader, s.receiptFooter, s.workingHours,
-        s.idleLockMinutes, s.hasLogo, s.updatedAt, s.version,
+        s.idleLockMinutes, s.hasLogo, s.updatedAt, s.version, s.mapUrl,
     )
 }
 
@@ -57,8 +58,11 @@ data class PrintSettingsResponse(
     val receiptHeader: String?,
     val receiptFooter: String?,
     val hasLogo: Boolean,
+    val mapUrl: String?,
 ) {
-    constructor(s: ClinicSettings) : this(s.name, s.legalName, s.address, s.phone?.e164, s.letterhead, s.receiptHeader, s.receiptFooter, s.hasLogo)
+    constructor(s: ClinicSettings) : this(
+        s.name, s.legalName, s.address, s.phone?.e164, s.letterhead, s.receiptHeader, s.receiptFooter, s.hasLogo, s.mapUrl,
+    )
 }
 
 data class PublicSettingsResponse(val name: String?, val hasLogo: Boolean, val idleLockMinutes: Int)
@@ -73,6 +77,7 @@ data class SettingsRequest(
     @field:Size(max = 1000) val receiptFooter: String?,
     @field:Size(max = 7) val workingHours: List<WorkingDay>?,
     val idleLockMinutes: Int?,
+    @field:Size(max = 500) val mapUrl: String? = null,
     @field:PositiveOrZero val version: Int?,
 )
 
@@ -98,7 +103,7 @@ class SettingsController(private val settings: SettingsService) {
     fun update(@Valid @RequestBody body: SettingsRequest): SettingsResponse {
         val edit = ClinicSettings.validated(
             body.name, body.legalName, body.address, body.phone, body.letterhead, body.receiptHeader, body.receiptFooter,
-            body.workingHours, body.idleLockMinutes,
+            body.workingHours, body.idleLockMinutes, body.mapUrl,
         )
         return SettingsResponse(settings.update(edit, body.version ?: throw ValidationException("version", "validation.not_null")))
     }

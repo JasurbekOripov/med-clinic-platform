@@ -72,6 +72,8 @@ data class VisitResponse(
     val unpaid: Long,
     val createdAt: Instant,
     val version: Int,
+    /** Number of the visit within its day, from 1 (null only for visits older than this field). */
+    val dayNo: Int? = null,
 )
 
 data class ServiceOrderRequest(val serviceId: UUID?, val doctorId: UUID? = null)
@@ -193,14 +195,14 @@ class VisitController(private val visits: VisitService, private val patients: Pa
         val paid = visible.filter { it.status == ItemStatus.PAID }.sumOf { it.amount }
         val total = visible.sumOf { it.amount }
         // Discount and referral details are reception/cashier business.
-        return VisitResponse(v.id, v.visitNo, v.patientId, null, null, visible.map(::VisitItemResponse), total, paid, total - paid, v.createdAt, v.version)
+        return VisitResponse(v.id, v.visitNo, v.patientId, null, null, visible.map(::VisitItemResponse), total, paid, total - paid, v.createdAt, v.version, v.dayNo)
     }
 
     private fun full(v: Visit) = VisitResponse(
         v.id, v.visitNo, v.patientId,
         v.discount?.let { VisitDiscountResponse(it.typeId, it.name, it.percent) },
         v.agent?.let { VisitAgentResponse(it.id, it.name, it.fee) },
-        v.items.map(::VisitItemResponse), v.total, v.paid, v.unpaid, v.createdAt, v.version,
+        v.items.map(::VisitItemResponse), v.total, v.paid, v.unpaid, v.createdAt, v.version, v.dayNo,
     )
 
     private fun seesUnpaid() = CurrentPermissions.hasAny(

@@ -35,7 +35,7 @@ class SettingsApiTest : IntegrationTest() {
 
         mockMvc.put("/api/v1/settings") {
             with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON
-            content = """{"name":"Shifo Med Plus","phone":"+998 71 200 00 00","receiptFooter":"Rahmat!\nSogʻ boʻling","workingHours":[$hours],"idleLockMinutes":5,"version":0}"""
+            content = """{"name":"Shifo Med Plus","phone":"+998 71 200 00 00","receiptFooter":"Rahmat!\nSogʻ boʻling","workingHours":[$hours],"idleLockMinutes":5,"mapUrl":"https://yandex.uz/maps/?ll=65.78%2C38.84","version":0}"""
         }.andExpect {
             status { isOk() }
             jsonPath("$.name") { value("Shifo Med Plus") }
@@ -43,13 +43,14 @@ class SettingsApiTest : IntegrationTest() {
             jsonPath("$.receiptFooter") { value("Rahmat!\nSogʻ boʻling") }
             jsonPath("$.workingHours[6].closed") { value(true) }
             jsonPath("$.version") { value(1) }
+            jsonPath("$.mapUrl") { value("https://yandex.uz/maps/?ll=65.78%2C38.84") }
         }
         mockMvc.put("/api/v1/settings") {
             with(asStaff(admin)); contentType = MediaType.APPLICATION_JSON
-            content = """{"name":"","phone":"12","workingHours":[{"day":"MONDAY","closed":false,"opensAt":"18:00","closesAt":"08:00"}],"idleLockMinutes":0,"version":1}"""
+            content = """{"name":"","phone":"12","workingHours":[{"day":"MONDAY","closed":false,"opensAt":"18:00","closesAt":"08:00"}],"idleLockMinutes":0,"mapUrl":"yandex maps","version":1}"""
         }.andExpect {
             status { isBadRequest() }
-            jsonPath("$.fieldErrors.length()") { value(5) }
+            jsonPath("$.fieldErrors.length()") { value(6) }
         }
         mockMvc.put("/api/v1/settings") {
             with(asStaff(cashier)); contentType = MediaType.APPLICATION_JSON; content = """{"name":"X","version":1}"""
@@ -59,6 +60,7 @@ class SettingsApiTest : IntegrationTest() {
             jsonPath("$.name") { value("Shifo Med Plus") }
             jsonPath("$.receiptFooter") { value("Rahmat!\nSogʻ boʻling") }
         }
+            .andExpect { jsonPath("$.mapUrl") { value("https://yandex.uz/maps/?ll=65.78%2C38.84") } }
         mockMvc.get("/api/v1/settings") { with(asStaff(cashier)) }.andExpect { status { isForbidden() } }
         mockMvc.get("/api/v1/settings/print") { with(asStaff(createStaff("nurse", RoleTemplate.NURSE))) }.andExpect { status { isForbidden() } }
     }

@@ -69,6 +69,8 @@ class VisitCashierApiTest : IntegrationTest() {
     fun `reception orders services with the doctor's own price and the visit discount`() {
         val visit = createVisit()
         assertThat(visit.path("visitNo").asLong()).isEqualTo(1)
+        assertThat(visit.path("dayNo").asInt()).isEqualTo(1)
+        assertThat(createVisit().path("dayNo").asInt()).isEqualTo(2)
         val items = visit.path("items")
         assertThat(items[0].path("price").asLong()).isEqualTo(200_000)
         assertThat(items[0].path("discount").asLong()).isEqualTo(40_000)

@@ -79,7 +79,7 @@ class SettingsService(
     private fun snapshot(s: ClinicSettings) = mapOf(
         "name" to s.name, "legalName" to s.legalName, "address" to s.address, "phone" to s.phone?.e164,
         "letterhead" to s.letterhead, "receiptHeader" to s.receiptHeader, "receiptFooter" to s.receiptFooter,
-        "workingHours" to s.workingHours, "idleLockMinutes" to s.idleLockMinutes,
+        "workingHours" to s.workingHours, "idleLockMinutes" to s.idleLockMinutes, "mapUrl" to s.mapUrl,
     )
 
     private companion object {

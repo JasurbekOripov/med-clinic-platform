@@ -15,6 +15,7 @@ import uz.medclinic.clinic.visits.domain.VisitItem
 import uz.medclinic.clinic.visits.domain.VisitRepository
 import uz.medclinic.clinic.visits.domain.VisitSort
 import uz.medclinic.clinic.visits.domain.VisitSummary
+import uz.medclinic.common.TashkentTime
 import uz.medclinic.platform.persistence.instant
 import uz.medclinic.platform.persistence.instantOrNull
 import uz.medclinic.platform.persistence.longOrNull
@@ -30,19 +31,26 @@ import java.util.UUID
 class JdbcVisitRepository(private val jdbc: JdbcClient, private val clinic: ClinicContext) : VisitRepository {
     override fun insert(visit: Visit): Visit {
         val identity = clinic.current()
+        val dayNo = jdbc.sql(
+            """
+            insert into visit_day_counter (branch_id, day, last_no) values (:branchId, :day, 1)
+            on conflict (branch_id, day) do update set last_no = visit_day_counter.last_no + 1
+            returning last_no
+            """,
+        ).param("branchId", identity.branchId).param("day", TashkentTime.dateOf(visit.createdAt)).query(Int::class.java).single()
         val visitNo = jdbc.sql(
             """
             insert into visit (id, clinic_id, branch_id, visit_no, patient_id, discount_type_id, discount_name, discount_percent,
-                               agent_id, agent_name, agent_fee, created_by, created_at, updated_at, version)
+                               agent_id, agent_name, agent_fee, created_by, created_at, updated_at, version, day_no)
             values (:id, :clinicId, :branchId, nextval('visit_no_seq'), :patientId, :discountTypeId, :discountName,
-                    :discountPercent, :agentId, :agentName, :agentFee, :createdBy, :createdAt, :updatedAt, 0)
+                    :discountPercent, :agentId, :agentName, :agentFee, :createdBy, :createdAt, :updatedAt, 0, :dayNo)
             returning visit_no
             """,
         ).params(visitParams(visit)).param("clinicId", identity.clinicId).param("branchId", identity.branchId)
             .param("patientId", visit.patientId).param("createdBy", visit.createdBy).param("createdAt", visit.createdAt.toDb())
-            .query(Long::class.java).single()
+            .param("dayNo", dayNo).query(Long::class.java).single()
         visit.items.forEach { upsertItem(visit.id, it) }
-        return visit.copy(visitNo = visitNo)
+        return visit.copy(visitNo = visitNo, dayNo = dayNo)
     }
 
     override fun findById(id: UUID): Visit? = load("select * from visit where id = :id", id)
@@ -197,6 +205,7 @@ class JdbcVisitRepository(private val jdbc: JdbcClient, private val clinic: Clin
             createdAt = rs.instant("created_at"),
             updatedAt = rs.instant("updated_at"),
             version = rs.getInt("version"),
+            dayNo = rs.getInt("day_no").takeIf { !rs.wasNull() },
         )
     }
 
