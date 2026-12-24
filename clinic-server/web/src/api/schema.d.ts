@@ -2417,8 +2417,6 @@ export interface components {
             receiptHeader?: string | null;
             receiptFooter?: string | null;
             workingHours?: components["schemas"]["WorkingDay"][] | null;
-            /** Format: int32 */
-            idleLockMinutes?: number | null;
             mapUrl?: string | null;
             /** Format: int32 */
             version?: number | null;
@@ -2441,8 +2439,6 @@ export interface components {
             receiptHeader?: string | null;
             receiptFooter?: string | null;
             workingHours: components["schemas"]["WorkingDay"][];
-            /** Format: int32 */
-            idleLockMinutes: number;
             hasLogo: boolean;
             /** Format: date-time */
             updatedAt: string;
@@ -3752,8 +3748,6 @@ export interface components {
         PublicSettingsResponse: {
             name?: string | null;
             hasLogo: boolean;
-            /** Format: int32 */
-            idleLockMinutes: number;
         };
         PrintSettingsResponse: {
             name: string;
@@ -4192,9 +4186,9 @@ export interface components {
             stale: boolean;
         };
         CsrfToken: {
-            headerName: string;
             token: string;
             parameterName: string;
+            headerName: string;
         };
         CsrfResponse: {
             headerName: string;

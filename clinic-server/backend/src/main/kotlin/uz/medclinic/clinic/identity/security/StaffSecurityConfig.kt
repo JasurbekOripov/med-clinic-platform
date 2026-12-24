@@ -19,7 +19,6 @@ import org.springframework.security.web.csrf.CsrfException
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter
 import org.springframework.session.web.http.CookieSerializer
 import org.springframework.session.web.http.DefaultCookieSerializer
-import uz.medclinic.clinic.settings.api.IdleLockSettings
 import uz.medclinic.platform.web.ProblemWriter
 import java.time.Clock
 
@@ -54,7 +53,6 @@ class StaffSecurityConfig {
         properties: IdentityProperties,
         problems: ProblemWriter,
         clock: Clock,
-        idleLock: IdleLockSettings,
     ): SecurityFilterChain {
         http
             .csrf { it.spa() }
@@ -99,7 +97,7 @@ class StaffSecurityConfig {
                 AbsoluteSessionTimeoutFilter(properties.sessionAbsoluteTimeout, clock, problems),
                 SecurityContextHolderFilter::class.java,
             )
-            .addFilterBefore(ScreenLockFilter(problems, idleLock::idleLockMinutes, clock), AuthorizationFilter::class.java)
+            .addFilterBefore(ScreenLockFilter(problems), AuthorizationFilter::class.java)
             .addFilterBefore(PasswordChangeRequiredFilter(problems), AuthorizationFilter::class.java)
         return http.build()
     }

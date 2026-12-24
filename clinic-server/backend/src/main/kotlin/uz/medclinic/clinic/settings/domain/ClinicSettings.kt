@@ -26,7 +26,6 @@ data class ClinicSettings(
     val receiptHeader: String?,
     val receiptFooter: String?,
     val workingHours: List<WorkingDay>,
-    val idleLockMinutes: Int,
     val hasLogo: Boolean,
     val updatedAt: Instant,
     val version: Int,
@@ -34,7 +33,6 @@ data class ClinicSettings(
     val mapUrl: String? = null,
 ) {
     companion object {
-        const val DEFAULT_IDLE_LOCK_MINUTES = 10
         private val WEB_LINK = Regex("""^https?://\S+$""", RegexOption.IGNORE_CASE)
 
         /** Validates and normalises editable fields; all problems are reported together. */
@@ -47,7 +45,6 @@ data class ClinicSettings(
             receiptHeader: String?,
             receiptFooter: String?,
             workingHours: List<WorkingDay>?,
-            idleLockMinutes: Int?,
             mapUrl: String? = null,
         ): Edit {
             val errors = mutableListOf<FieldViolation>()
@@ -68,13 +65,11 @@ data class ClinicSettings(
             }
             val cleanMap = text("mapUrl", mapUrl, 500)
             if (cleanMap != null && !WEB_LINK.matches(cleanMap)) errors += FieldViolation("mapUrl", "validation.url")
-            val idle = idleLockMinutes ?: DEFAULT_IDLE_LOCK_MINUTES
-            if (idle !in 1..240) errors += FieldViolation("idleLockMinutes", "validation.range", mapOf("min" to 1, "max" to 240))
             val edit = Edit(
                 cleanName.orEmpty(), text("legalName", legalName, 300), text("address", address, 500), parsedPhone,
                 text("letterhead", letterhead, 2000, true), text("receiptHeader", receiptHeader, 1000, true),
                 text("receiptFooter", receiptFooter, 1000, true),
-                hours.sortedBy { it.day }.map { if (it.closed) it.copy(opensAt = null, closesAt = null) else it }, idle, cleanMap,
+                hours.sortedBy { it.day }.map { if (it.closed) it.copy(opensAt = null, closesAt = null) else it }, cleanMap,
             )
             if (errors.isNotEmpty()) throw ValidationException(errors)
             return edit
@@ -90,7 +85,6 @@ data class ClinicSettings(
         val receiptHeader: String?,
         val receiptFooter: String?,
         val workingHours: List<WorkingDay>,
-        val idleLockMinutes: Int,
         val mapUrl: String? = null,
     )
 }

@@ -242,25 +242,14 @@ export function useLogout() {
 }
 
 /**
- * This browser remembers who locked the screen until they sign in again. The server's lock is what protects the data;
- * this only covers a lock request that has not reached the server yet (network drop, server restarting) when the page
- * is reloaded: the console then starts on the lock screen and sends the lock again.
+ * Older versions remembered in this browser who had locked the screen. Owner (2026-12-24): there is no idle lock any
+ * more; signing in still clears what an older version left behind.
  */
 const SCREEN_LOCK_KEY = "clinic.screenLockedBy";
 export const screenLockMarker = {
   get: (): string | null => storage.get(SCREEN_LOCK_KEY),
-  set: (staffId: string): void => storage.set(SCREEN_LOCK_KEY, staffId),
   clear: (): void => storage.remove(SCREEN_LOCK_KEY),
 };
-
-/** Idle lock: the server refuses this session's data requests until the user signs in again. Retried until it lands. */
-export function useLockScreen() {
-  return useMutation({
-    mutationFn: () => http.post<void>("/api/v1/auth/lock"),
-    retry: 5,
-    retryDelay: (attempt) => Math.min(1_000 * 2 ** attempt, 30_000),
-  });
-}
 
 export function useChangePassword() {
   const qc = useQueryClient();

@@ -35,7 +35,6 @@ data class SettingsResponse(
     val receiptHeader: String?,
     val receiptFooter: String?,
     val workingHours: List<WorkingDay>,
-    val idleLockMinutes: Int,
     val hasLogo: Boolean,
     val updatedAt: Instant,
     val version: Int,
@@ -43,7 +42,7 @@ data class SettingsResponse(
 ) {
     constructor(s: ClinicSettings) : this(
         s.name, s.legalName, s.address, s.phone?.e164, s.letterhead, s.receiptHeader, s.receiptFooter, s.workingHours,
-        s.idleLockMinutes, s.hasLogo, s.updatedAt, s.version, s.mapUrl,
+        s.hasLogo, s.updatedAt, s.version, s.mapUrl,
     )
 }
 
@@ -65,7 +64,7 @@ data class PrintSettingsResponse(
     )
 }
 
-data class PublicSettingsResponse(val name: String?, val hasLogo: Boolean, val idleLockMinutes: Int)
+data class PublicSettingsResponse(val name: String?, val hasLogo: Boolean)
 
 data class SettingsRequest(
     @field:Size(max = 200) val name: String?,
@@ -76,7 +75,6 @@ data class SettingsRequest(
     @field:Size(max = 1000) val receiptHeader: String?,
     @field:Size(max = 1000) val receiptFooter: String?,
     @field:Size(max = 7) val workingHours: List<WorkingDay>?,
-    val idleLockMinutes: Int?,
     @field:Size(max = 500) val mapUrl: String? = null,
     @field:PositiveOrZero val version: Int?,
 )
@@ -87,7 +85,7 @@ class SettingsController(private val settings: SettingsService) {
     @GetMapping("/public")
     fun publicSettings(): PublicSettingsResponse {
         val s = settings.findOrNull()
-        return PublicSettingsResponse(s?.name, s?.hasLogo ?: false, s?.idleLockMinutes ?: ClinicSettings.DEFAULT_IDLE_LOCK_MINUTES)
+        return PublicSettingsResponse(s?.name, s?.hasLogo ?: false)
     }
 
     @GetMapping("/print")
@@ -103,7 +101,7 @@ class SettingsController(private val settings: SettingsService) {
     fun update(@Valid @RequestBody body: SettingsRequest): SettingsResponse {
         val edit = ClinicSettings.validated(
             body.name, body.legalName, body.address, body.phone, body.letterhead, body.receiptHeader, body.receiptFooter,
-            body.workingHours, body.idleLockMinutes, body.mapUrl,
+            body.workingHours, body.mapUrl,
         )
         return SettingsResponse(settings.update(edit, body.version ?: throw ValidationException("version", "validation.not_null")))
     }

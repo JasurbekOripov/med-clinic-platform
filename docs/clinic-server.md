@@ -44,17 +44,11 @@ Owner's decisions (2026-12):
   **not forced** to change it (older staff could not copy generated passwords). The reset ends the person's open
   sessions and is audited (`staff.password_reset`, never the password). The Admin changes their own password on the
   change-password page. The Excel staff import still gives one-time passwords that must be changed at first sign-in.
-- **The idle lock is enforced by the server.** When the screen locks, the browser calls `POST /api/v1/auth/lock`; from
-  then on that session gets 423 `auth.screen_locked` for every request except who-am-I, sign-in, sign-out and the
-  public settings, and `GET /auth/me` returns `locked: true`, so reloading the page shows the lock screen again
-  instead of the data. Unlocking is a fresh sign-in (new session). Found on the first clinic server: before this, a
-  page reload skipped the lock.
-  The lock request is retried, and the browser remembers who locked it until they sign in again, so a reload before
-  the request reached the server (network drop, server restarting) still starts on the lock screen.
-  **The server also locks on its own** (owner's decision, 2026-12-18): a session that sent no request for the idle
-  minutes plus 2 minutes is locked at its next request (tab closed, PC asleep). Any API request counts as activity;
-  an open console asks for the license status every minute while visible, so only the browser's own timer (mouse and
-  keyboard) locks an open tab. The last activity is kept in the session (`clinic.lastActivityAt`).
+- **No idle screen lock** (owner's decision, 2026-12-24, replacing the lock of 2026-12-17/18): a person who signed in
+  with their password stays signed in until they sign out, or the session's limits end it (12 h without requests,
+  14 h in all). The idle-minutes setting and its column are gone (V46). The server still honours a session marked
+  locked (`POST /api/v1/auth/lock` → 423 `auth.screen_locked`, `me.locked`; unlocking is a fresh sign-in), but
+  nothing in the console sets it now.
 - **A forgotten Admin password is set from the vendor** (owner's decision, 2026-12-18: the owner is older; the vendor
   types the new password and tells him, and he is **not** asked to change it). Vendor console → clinic → branch →
   "Admin paroli": login + new password. The vendor keeps only its bcrypt hash; the branch's server receives it with
@@ -97,7 +91,7 @@ upload → preview with errors and possible duplicates → confirm. Nothing is s
 
 1. Project setup (same stack and conventions as the Vendor Platform), shared web UI pieces.
 2. Identity: staff CRUD with deactivation (never delete), signature image, roles from templates, per-user
-   permission overrides, login, switch user, idle lock, login throttling.
+   permission overrides, login, switch user, login throttling.
 3. Clinic settings: name, logo, letterhead, address, receipt texts, working hours.
 4. Audit log (Admin only).
 5. Vendor link: pairing, heartbeat, license install + offline check, grace warning and stop screen, clock guard.
@@ -111,7 +105,7 @@ Later milestones (M2–M9) follow the original plan; their module-specific quest
 | Module (`clinic-server/backend`) | Contents |
 |---|---|
 | `identity` | role templates per clinic (Admin, Vendor support locked), custom roles, per-person granted/denied permissions, staff (Admin may change a login, unique among accounts not deleted; deactivate or soft-delete, the row is never removed), signatures, sessions (`CSESSION`), throttled login, last-Admin rule, license user limit (vendor account not counted) |
-| `settings` | clinic profile, logo, letterhead and receipt texts, working hours, idle lock minutes; public subset for the login page |
+| `settings` | clinic profile, logo, letterhead and receipt texts, working hours, map link; public subset for the login page |
 | `audit` | append-only, rows carry `clinic_id`/`branch_id` from `ClinicContext` |
 | `vendorlink` | first-run setup (pair → first Admin), AES-GCM encrypted device token, heartbeat every minute (technical data only), automatic renewal/revocation, offline verification against build-time keys (`license/keyring.properties`), grace banner then stop, clock rollback guard (vendor time resets it), `.lic` upload |
 | `imports` | Excel template in the user's language → preview with per-row problems → confirm valid rows; staff import with one-time passwords |
@@ -499,7 +493,7 @@ Checked across both apps:
 | Data scoping | Doctors see only paid services, their own and room queues; lab work only for the lab; reports only with `REPORTS_VIEW`. |
 | SQL | All values are bound parameters; dynamic SQL uses fixed fragments only. |
 | XSS / browser | React escaping, no raw HTML; CSP `default-src 'self'`, `frame-ancestors 'none'`, same-origin referrer; uploads accept PNG/JPEG by content only (no SVG). |
-| Sessions | CSRF (SPA mode), HttpOnly cookies (Secure in production), idle + absolute timeouts, screen lock on shared PCs. |
+| Sessions | CSRF (SPA mode), HttpOnly cookies (Secure in production), idle (12 h) + absolute (14 h) timeouts; no idle screen lock (owner, 2026-12-24). |
 | Passwords | Delegating encoder (bcrypt); clinic min 4 (owner's decision), vendor min 8; login lock after 5 failures per login / 20 per IP for 15 min. |
 | Secrets | Vendor device token and Telegram token AES-GCM encrypted with a local key file; never logged; errors return codes only, no stack traces or messages. |
 | Logs | No patient data or secrets in log lines. |

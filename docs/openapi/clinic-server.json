@@ -6117,10 +6117,6 @@
             "maxItems" : 7,
             "minItems" : 0
           },
-          "idleLockMinutes" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
           "mapUrl" : {
             "type" : [ "string", "null" ],
             "maxLength" : 500,
@@ -6184,10 +6180,6 @@
               "$ref" : "#/components/schemas/WorkingDay"
             }
           },
-          "idleLockMinutes" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
           "hasLogo" : {
             "type" : "boolean"
           },
@@ -6203,7 +6195,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "hasLogo", "idleLockMinutes", "name", "updatedAt", "version", "workingHours" ]
+        "required" : [ "hasLogo", "name", "updatedAt", "version", "workingHours" ]
       },
       "RoleRequest" : {
         "type" : "object",
@@ -9758,13 +9750,9 @@
           },
           "hasLogo" : {
             "type" : "boolean"
-          },
-          "idleLockMinutes" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         },
-        "required" : [ "hasLogo", "idleLockMinutes" ]
+        "required" : [ "hasLogo" ]
       },
       "PrintSettingsResponse" : {
         "type" : "object",
@@ -10866,13 +10854,13 @@
       "CsrfToken" : {
         "type" : "object",
         "properties" : {
-          "headerName" : {
-            "type" : "string"
-          },
           "token" : {
             "type" : "string"
           },
           "parameterName" : {
+            "type" : "string"
+          },
+          "headerName" : {
             "type" : "string"
           }
         },

@@ -1,4 +1,4 @@
-import { Building2, Clock, ImageUp, Printer, ShieldCheck, Trash2 } from "lucide-react";
+import { Building2, Clock, ImageUp, Printer, Trash2 } from "lucide-react";
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -22,7 +22,6 @@ interface Values {
   receiptHeader: string;
   receiptFooter: string;
   mapUrl: string;
-  idleLockMinutes: number;
   hours: { closed: boolean; opensAt: string; closesAt: string }[];
 }
 
@@ -38,7 +37,6 @@ function toValues(s: Settings): Values {
     receiptHeader: s.receiptHeader ?? "",
     receiptFooter: s.receiptFooter ?? "",
     mapUrl: s.mapUrl ?? "",
-    idleLockMinutes: s.idleLockMinutes,
     hours: DAYS.map((day) => {
       const d = s.workingHours.find((w) => w.day === day);
       return { closed: d?.closed ?? true, opensAt: d?.opensAt?.slice(0, 5) ?? "08:00", closesAt: d?.closesAt?.slice(0, 5) ?? "18:00" };
@@ -81,7 +79,6 @@ function SettingsForm({ settings }: { settings: Settings }) {
             receiptHeader: v.receiptHeader || null,
             receiptFooter: v.receiptFooter || null,
             mapUrl: v.mapUrl.trim() || null,
-            idleLockMinutes: Number(v.idleLockMinutes),
             workingHours: DAYS.map((day, i): WorkingDay => {
               const h = v.hours[i]!;
               return h.closed ? { day, closed: true } : { day, closed: false, opensAt: h.opensAt, closesAt: h.closesAt };
@@ -149,12 +146,6 @@ function SettingsForm({ settings }: { settings: Settings }) {
             </div>
           ))}
         </div>
-      </Section>
-
-      <Section icon={ShieldCheck} title={t("settings.security")}>
-        <Field label={t("settings.idleLock")} hint={t("settings.idleLockHint")} error={server.idleLockMinutes} className="max-w-sm">
-          <Input type="number" min={1} max={240} {...register("idleLockMinutes")} />
-        </Field>
       </Section>
 
       {Object.keys(server).length === 0 && <FormError error={save.error} />}
